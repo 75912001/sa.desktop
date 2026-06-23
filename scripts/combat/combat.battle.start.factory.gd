@@ -5,7 +5,6 @@ extends RefCounted
 # 当前只负责自动遇敌的第一版开战快照: 从运行期账号记录生成己方可见单位,
 # 从敌人组配置随机生成敌方宠物. 回合指令和结算流程后续再接入.
 
-const MAX_SIDE_UNITS := PB.CombatCampPosition.CombatCampPosition_Count
 const MAX_CARRIED_PETS := 5
 const INITIATOR_CHARACTER_POSITION_START := 0
 const CARRIED_PET_POSITION_START := 5
@@ -112,7 +111,7 @@ func _add_pet_units(battle_start, character_record, character_uuid: int, charact
 func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGroup.EnemyGroupEntry, character_asset_records: Dictionary) -> void:
     assert(enemy_group != null, "自动遇敌敌人组不能为空.")
     var selected_enemies := _select_enemies(enemy_group)
-    for index in range(mini(selected_enemies.size(), MAX_SIDE_UNITS)):
+    for index in range(mini(selected_enemies.size(), PB.CombatCampPosition.CombatCampPosition_Count)):
         var enemy = selected_enemies[index]
         assert(enemy != null, "自动遇敌敌人选择结果包含空值: group=%d index=%d" % [enemy_group.id, index])
 
@@ -136,7 +135,7 @@ func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGrou
         unit.set_MountPetID(0)
 
         var attribute = unit.new_Attribute()
-        attribute.set_Exp(GCfgMgr.exp.get_level_min_exp(level))
+        attribute.set_Exp(GCfgMgr.experience.get_level_min_exp(level))
         attribute.set_HP(GPetCalculator.calculate_pet_hp(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_Attack(GPetCalculator.calculate_pet_attack(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_Defense(GPetCalculator.calculate_pet_defense(raw_vital, raw_str, raw_tough, raw_dex))
@@ -165,7 +164,7 @@ func _select_enemies(enemy_group: ConfigEnemyGroup.EnemyGroupEntry) -> Array:
     assert(not enemies.is_empty(), "自动遇敌敌人组没有 enemies: %d" % enemy_group.id)
 
     if enemy_group.is_boss:
-        return enemies.slice(0, mini(enemies.size(), MAX_SIDE_UNITS))
+        return enemies.slice(0, mini(enemies.size(), PB.CombatCampPosition.CombatCampPosition_Count))
 
     var target_count := _enemy_target_count(enemy_group)
     var required := []
@@ -180,11 +179,11 @@ func _select_enemies(enemy_group: ConfigEnemyGroup.EnemyGroupEntry) -> Array:
 
     var selected := []
     for enemy in required:
-        if selected.size() >= MAX_SIDE_UNITS:
+        if selected.size() >= PB.CombatCampPosition.CombatCampPosition_Count:
             break
         selected.append(enemy)
 
-    target_count = clampi(maxi(target_count, selected.size()), 1, MAX_SIDE_UNITS)
+    target_count = clampi(maxi(target_count, selected.size()), 1, PB.CombatCampPosition.CombatCampPosition_Count)
     while selected.size() < target_count:
         var next_enemy = _choose_weighted_enemy(weighted)
         if next_enemy == null:
@@ -195,8 +194,8 @@ func _select_enemies(enemy_group: ConfigEnemyGroup.EnemyGroupEntry) -> Array:
     return selected
 
 func _enemy_target_count(enemy_group: ConfigEnemyGroup.EnemyGroupEntry) -> int:
-    var min_count := clampi(enemy_group.count_range.x, 1, MAX_SIDE_UNITS)
-    var max_count := clampi(enemy_group.count_range.y, min_count, MAX_SIDE_UNITS)
+    var min_count := clampi(enemy_group.count_range.x, 1, PB.CombatCampPosition.CombatCampPosition_Count)
+    var max_count := clampi(enemy_group.count_range.y, min_count, PB.CombatCampPosition.CombatCampPosition_Count)
     return rng.randi_range(min_count, max_count)
 
 func _enemy_level(enemy_group: ConfigEnemyGroup.EnemyGroupEntry, enemy: ConfigEnemyGroup.EnemyEntry, character_asset_records: Dictionary) -> int:
@@ -205,7 +204,7 @@ func _enemy_level(enemy_group: ConfigEnemyGroup.EnemyGroupEntry, enemy: ConfigEn
 
     if enemy_group.role_level_offset != Vector2i.ZERO:
         var character_exp := _record_value(character_asset_records, GPB.AssetIDRecord.AssetIDRecord_Exp)
-        var character_level := GCfgMgr.exp.get_level(character_exp)
+        var character_level := GCfgMgr.experience.get_level(character_exp)
         var offset := rng.randi_range(enemy_group.role_level_offset.x, enemy_group.role_level_offset.y)
         return clampi(character_level + offset, GPB.LevelRange.LevelRange_Min, GPB.LevelRange.LevelRange_Max)
 

@@ -22,7 +22,7 @@ var petskill: ConfigPetSkill
 var pet: ConfigPet
 var character: ConfigCharacter
 var enemy_group: ConfigEnemyGroup
-var exp: ConfigExp
+var experience: ConfigExp
 
 # 共享配置总入口, 保留旧 wrapper 的访问形态, 方便业务脚本通过 GCfgMgr.config_manager 明确拿到自身.
 var config_manager: ConfigManager:
@@ -56,7 +56,7 @@ func _init() -> void:
     pet = ConfigPet.new()
     character = ConfigCharacter.new()
     enemy_group = ConfigEnemyGroup.new()
-    exp = ConfigExp.new()
+    experience = ConfigExp.new()
 
 # Autoload 节点进入场景树时, 先把自身登记为共享配置实例.
 # 这样初始化过程中 ConfigPet/ConfigCharacter 再调用 ConfigManager.get_shared() 时, 会拿到同一个 GCfgMgr 节点.
@@ -98,7 +98,7 @@ func _ensure_initialized() -> void:
     pet.load()
     character.load()
     enemy_group.load()
-    exp.load()
+    experience.load()
 
     # 第三阶段做校验.
     # 这里资源索引和所有配置都已经完成 load, 可以做跨配置和配置到资源的检查.
@@ -106,7 +106,7 @@ func _ensure_initialized() -> void:
     pet.check(petskill)
     character.check()
     enemy_group.check(pet)
-    exp.check()
+    experience.check()
 
     # 第四阶段做组装.
     # 这里适合生成派生缓存或跨配置引用, 例如宠物和角色会挂载同 ID 帧表引用.
@@ -114,7 +114,7 @@ func _ensure_initialized() -> void:
     pet.assemble()
     character.assemble()
     enemy_group.assemble()
-    exp.assemble()
+    experience.assemble()
 
     _is_initialized = true
     _is_initializing = false

@@ -306,19 +306,19 @@ func _is_core_config_complete(config_data) -> bool:
 func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary) -> void:
     if config_data.has("setting"):
         assert(config_data["setting"] is Dictionary, "托盘配置 setting 必须是字典: %s" % Constants.CONFIG_TRAY_PATH)
-        var setting_state := (config_data["setting"] as Dictionary).duplicate(true)
+        var existing_setting_state := (config_data["setting"] as Dictionary).duplicate(true)
         var should_write := false
-        if _apply_legacy_window_scale(config_data, setting_state):
+        if _apply_legacy_window_scale(config_data, existing_setting_state):
             should_write = true
-        if _apply_legacy_window_opacity(config_data, setting_state):
+        if _apply_legacy_window_opacity(config_data, existing_setting_state):
             should_write = true
-        if _apply_legacy_window_click_through(config_data, setting_state):
+        if _apply_legacy_window_click_through(config_data, existing_setting_state):
             should_write = true
-        if not _setting_state_matches_default_shape(setting_state):
-            config_data["setting"] = _upgrade_setting_state(setting_state)
+        if not _setting_state_matches_default_shape(existing_setting_state):
+            config_data["setting"] = _upgrade_setting_state(existing_setting_state)
             should_write = true
         else:
-            config_data["setting"] = _normalize_setting_state(setting_state)
+            config_data["setting"] = _normalize_setting_state(existing_setting_state)
 
         if config_data.has("battle_dialog"):
             config_data.erase("battle_dialog")
@@ -348,11 +348,11 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
         _write_raw_config(config_data)
         return
 
-    var setting_state := _template_setting_state(template_data)
-    _apply_legacy_window_scale(config_data, setting_state, true)
-    _apply_legacy_window_opacity(config_data, setting_state, true)
-    _apply_legacy_window_click_through(config_data, setting_state, true)
-    config_data["setting"] = setting_state
+    var template_setting_state := _template_setting_state(template_data)
+    _apply_legacy_window_scale(config_data, template_setting_state, true)
+    _apply_legacy_window_opacity(config_data, template_setting_state, true)
+    _apply_legacy_window_click_through(config_data, template_setting_state, true)
+    config_data["setting"] = template_setting_state
     _erase_legacy_window_scale(config_data)
     _erase_legacy_window_opacity(config_data)
     _erase_legacy_window_click_through(config_data)

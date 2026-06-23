@@ -102,7 +102,7 @@ func _add_default_pet_record(character_record, pet_record_data: Dictionary) -> v
     pet_record.set_UUID(pet_uuid)
     pet_record.set_Nick(pet_nick)
 
-    var level := GCfgMgr.exp.get_level(pet_exp)
+    var level := GCfgMgr.experience.get_level(pet_exp)
     var generated_attributes := GPetCalculator.create_pet(pet_asset_id, level)
     var asset_records: Dictionary = {
         GPB.AssetIDRecord.AssetIDRecord_AssetID: pet_asset_id,

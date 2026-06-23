@@ -92,7 +92,7 @@ func calculate_pet_attack(raw_vital: int, raw_str: int, raw_tough: int, raw_dex:
 func calculate_pet_defense(raw_vital: int, raw_str: int, raw_tough: int, raw_dex: int) -> int:
     return int(float(raw_tough) * 0.01 + float(raw_str) * 0.001 + float(raw_vital) * 0.001 + float(raw_dex) * 0.0005)
 
-func calculate_pet_agility(raw_vital: int, raw_str: int, raw_tough: int, raw_dex: int) -> int:
+func calculate_pet_agility(_raw_vital: int, _raw_str: int, _raw_tough: int, raw_dex: int) -> int:
     return int(float(raw_dex) * 0.01)
 
 # 按升级次数累加宠物 Raw.

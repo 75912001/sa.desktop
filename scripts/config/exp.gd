@@ -35,8 +35,8 @@ func load() -> void:
     assert(raw_levels is Dictionary, "经验配置 levels 段不是对象: %s" % Constants.CONFIG_EXP_PATH)
     assert(not (raw_levels as Dictionary).is_empty(), "经验配置中没有解析到 levels 数据: %s" % Constants.CONFIG_EXP_PATH)
 
-    var min_level := GPB.LevelRange.LevelRange_Min
-    var max_level := GPB.LevelRange.LevelRange_Max
+    var min_level := int(GPB.LevelRange.LevelRange_Min)
+    var max_level := int(GPB.LevelRange.LevelRange_Max)
     var level_numbers: Array[int] = []
     var raw_level_data_by_key := raw_levels as Dictionary
     for raw_level_key in raw_level_data_by_key.keys():
@@ -64,7 +64,7 @@ func load() -> void:
     assert(level_numbers[0] == min_level, "经验等级必须从协议最小等级开始: expected:%d actual:%d" % [min_level, level_numbers[0]])
     assert(level_numbers[level_numbers.size() - 1] == max_level, "经验等级必须覆盖到协议最大等级: expected:%d actual:%d" % [max_level, level_numbers[level_numbers.size() - 1]])
 
-    var expected_level := min_level
+    var expected_level: int = min_level
     var previous: LevelEntry = null
     for level in level_numbers:
         assert(level == expected_level, "经验等级必须连续: expected:%d actual:%d" % [expected_level, level])
