@@ -7,7 +7,7 @@ extends Node
 # 菜单不用 StatusIndicator.menu, 而是用 force_native Window 自绘, 目的是避免 Windows 原生 popup 阻塞 Godot 主循环.
 
 # 账号登录在托盘设置窗口完成, 由主场景决定登录后显示哪个页面.
-signal account_login_completed
+signal account_login_completed(session: Dictionary)
 # 设置窗口中的调试边框开关变化后, 由主场景负责实际绘制或隐藏.
 signal debug_border_changed(enabled: bool)
 
@@ -529,10 +529,10 @@ func _on_options_pressed() -> void:
     if options_dialog != null:
         options_dialog.show_dialog()
 
-# 设置窗口自动登入完成后, 托盘控制器只转发信号.
+# 设置窗口登录完成后, 托盘控制器只转发信号.
 # 具体进入游戏页由 GTray 处理.
-func _on_setting_account_login_completed() -> void:
-    account_login_completed.emit()
+func _on_setting_account_login_completed(session: Dictionary) -> void:
+    account_login_completed.emit(session)
 
 # 设置窗口调试边框开关变化后, 托盘控制器只转发给主场景重绘.
 func _on_setting_debug_border_changed(enabled: bool) -> void:

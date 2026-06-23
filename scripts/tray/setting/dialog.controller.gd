@@ -19,18 +19,23 @@ const BLANK_ROW_HEIGHT := 12
 const WINDOW_SLIDER_LABEL_WIDTH := 34.0
 const WINDOW_SLIDER_VALUE_WIDTH := 42.0
 const WINDOW_SLIDER_WIDTH := 118.0
+const LOGIN_INPUT_WIDTH := 126.0
+const LOGIN_BUTTON_WIDTH := 58.0
+const LOGIN_STATUS_WIDTH := 140.0
 const PANEL_COLOR := Color(0.86, 0.86, 0.86, 1.0)
 const GROUP_COLOR := Color(0.91, 0.91, 0.91, 1.0)
 const INPUT_COLOR := Color(0.98, 0.98, 0.98, 1.0)
 const INPUT_PRESSED_COLOR := Color(0.84, 0.84, 0.84, 1.0)
 const BORDER_COLOR := Color(0.56, 0.56, 0.56, 1.0)
 const TEXT_COLOR := Color(0.0, 0.0, 0.0, 1.0)
+const ERROR_TEXT_COLOR := Color(0.72, 0.0, 0.0, 1.0)
 
 const MODE_TABS := ["主控", "战况", "脚本"]
 const SWITCH_PET_OPTIONS := ["1:无"]
+const LoginClientScript := preload("res://scripts/net/login.client.gd")
 
-# `自动登入` 勾选后会创建运行期账号记录, 再通知上层切换到游戏页.
-signal account_login_completed
+# `自动登入` 或登录按钮成功拿到 login HTTP session 后, 通知上层创建记录并切换到游戏页.
+signal account_login_completed(session: Dictionary)
 # `调试` 勾选状态直接写入 window.debug_border, 上层只负责让主窗口重绘.
 signal debug_border_changed(enabled: bool)
 
@@ -38,12 +43,16 @@ var dialog_window: Window
 var state: Dictionary = {}
 var window_controller: WindowController
 var native_window_helper := WindowsClickThroughHelper.new()
+var login_client
+var login_button: Button
+var login_status_label: Label
 
 # 初始化时创建窗口和控件树.
 # 之后重复打开只同步配置状态并 show, 不在托盘点击路径里重新构建整棵 UI.
 func initialize(controller: WindowController) -> void:
     window_controller = controller
     _build_dialog()
+    _ensure_login_client()
 
 # 显示复古设置辅助面板.
 # 每次显示前都重新读取 tray.yaml, 让用户手工改配置或旧配置补段后能立即反映到 UI.
@@ -144,6 +153,8 @@ func _disable_native_maximize() -> void:
 # 当前控件数量较多, 但窗口尺寸很小; 重新构建比维护一大批控件引用更直接, 也能避免旧 signal 状态残留.
 func _reload_dialog_content() -> void:
     state = GTrayConfig.get_setting_state()
+    login_button = null
+    login_status_label = null
     _clear_window_content()
     _rebuild_content()
 
@@ -152,7 +163,17 @@ func _reload_dialog_content() -> void:
 func run_auto_login_if_enabled() -> void:
     state = GTrayConfig.get_setting_state()
     if _section_bool("login", "auto_login"):
-        _complete_account_login()
+        _start_configured_login()
+
+func _ensure_login_client() -> void:
+    if login_client != null and is_instance_valid(login_client):
+        return
+
+    login_client = LoginClientScript.new()
+    login_client.name = "LoginClient"
+    add_child(login_client)
+    login_client.login_succeeded.connect(_on_login_succeeded)
+    login_client.login_failed.connect(_on_login_failed)
 
 func _clear_window_content() -> void:
     if dialog_window == null:
@@ -261,22 +282,10 @@ func _build_login_group() -> Control:
         _debug_border_check(),
         _blank_control(100.0),
     ]))
-    box.add_child(_row([
-        _blank_control(100.0),
-        _blank_control(100.0),
-    ]))
-    box.add_child(_row([
-        _blank_control(100.0),
-        _blank_control(100.0),
-    ]))
-    box.add_child(_row([
-        _blank_control(100.0),
-        _blank_control(100.0),
-    ]))
-    box.add_child(_row([
-        _blank_control(100.0),
-        _blank_control(100.0),
-    ]))
+    box.add_child(_labeled_line_edit_row("服务器:", "login", "server_url", LOGIN_INPUT_WIDTH))
+    box.add_child(_labeled_line_edit_row("邮箱:", "login", "email", LOGIN_INPUT_WIDTH))
+    box.add_child(_labeled_line_edit_row("密码:", "login", "password", LOGIN_INPUT_WIDTH, true))
+    box.add_child(_login_action_row())
 
     box.add_child(_blank_row())
     return _group_panel(box)
@@ -443,12 +452,13 @@ func _labeled_option_row(label_text: String, options: Array, section: String, ke
     option.item_selected.connect(_on_option_selected.bind(option, section, key))
     return _row([label, option])
 
-func _labeled_line_edit_row(label_text: String, section: String, key: String, width: float) -> Control:
+func _labeled_line_edit_row(label_text: String, section: String, key: String, width: float, secret: bool = false) -> Control:
     var label := _label(label_text)
     label.custom_minimum_size = Vector2(72.0, CONTROL_HEIGHT)
 
     var edit := LineEdit.new()
     edit.text = _section_string(section, key)
+    edit.secret = secret
     edit.custom_minimum_size = Vector2(width, CONTROL_HEIGHT)
     edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     edit.add_theme_font_size_override("font_size", UI_FONT_SIZE)
@@ -459,6 +469,22 @@ func _labeled_line_edit_row(label_text: String, section: String, key: String, wi
     _apply_line_edit_theme(edit)
     edit.text_changed.connect(_on_line_text_changed.bind(section, key))
     return _row([label, edit])
+
+func _login_action_row() -> Control:
+    login_button = Button.new()
+    login_button.text = "登入"
+    login_button.focus_mode = Control.FOCUS_NONE
+    login_button.custom_minimum_size = Vector2(LOGIN_BUTTON_WIDTH, CONTROL_HEIGHT)
+    login_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    _apply_text_theme(login_button)
+    _apply_button_box_theme(login_button)
+    login_button.pressed.connect(_on_login_button_pressed)
+
+    login_status_label = _label("")
+    login_status_label.custom_minimum_size = Vector2(LOGIN_STATUS_WIDTH, CONTROL_HEIGHT)
+    login_status_label.clip_text = true
+    login_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    return _row([login_button, login_status_label])
 
 func _scale_slider_row() -> Control:
     var current_scale := _section_float("window", "scale")
@@ -633,7 +659,7 @@ func _on_check_toggled(pressed: bool, section: String, key: String) -> void:
         return
 
     if section == "login" and key == "auto_login" and pressed:
-        _complete_account_login()
+        _start_configured_login()
     elif section == "login" and key == "hide_stoneage":
         _apply_hide_stoneage(pressed)
     elif section == "login" and key == "click_through":
@@ -658,6 +684,9 @@ func _on_line_text_changed(text: String, section: String, key: String) -> void:
     section_data[key] = text
     state[section] = section_data
     _save_state()
+
+func _on_login_button_pressed() -> void:
+    _start_configured_login()
 
 func _on_scale_slider_value_changed(percent: float, label: Label) -> void:
     var value := clampf(percent / 100.0, Constants.WINDOW_MIN_SCALE, Constants.WINDOW_MAX_SCALE)
@@ -734,11 +763,44 @@ func _apply_click_through(enabled: bool) -> void:
 
     window_controller.set_click_through(enabled)
 
-# 当前登录仍是第一版本地测试登录, 不连接后端.
-# 自动登入只是把原登录按钮的“创建本次运行账号记录并进入游戏页”行为移到设置窗口.
-func _complete_account_login() -> void:
-    GRecord.create_record()
-    account_login_completed.emit()
+# 从 setting.login 读取当前登录配置并发起 HTTP 登录.
+# 输入框变化已经即时写回 tray.yaml, 这里重新取 state 是为了让按钮登录和启动自动登入走同一份数据.
+func _start_configured_login() -> void:
+    var login := _section("login")
+    var server_url := str(login["server_url"])
+    var email := str(login["email"])
+    var password := str(login["password"])
+
+    _ensure_login_client()
+    _set_login_pending(true)
+    _set_login_status("登陆中...", false)
+    login_client.login_with_email(server_url, email, password)
+
+func _on_login_succeeded(session: Dictionary) -> void:
+    _set_login_pending(false)
+    _set_login_status("登陆成功", false)
+    GRecord.create_record_with_login_session(session)
+    account_login_completed.emit(session)
+
+func _on_login_failed(message: String) -> void:
+    _set_login_pending(false)
+    _set_login_status(message, true)
+    push_warning(message)
+
+func _set_login_pending(pending: bool) -> void:
+    if login_button != null and is_instance_valid(login_button):
+        login_button.disabled = pending
+
+func _set_login_status(message: String, is_error: bool) -> void:
+    if login_status_label == null or not is_instance_valid(login_status_label):
+        return
+
+    login_status_label.text = message
+    if is_error:
+        login_status_label.add_theme_color_override("font_color", ERROR_TEXT_COLOR)
+        return
+
+    login_status_label.add_theme_color_override("font_color", TEXT_COLOR)
 
 func _section(section: String) -> Dictionary:
     assert(state.get(section) is Dictionary, "设置窗口状态缺少分组: %s" % section)

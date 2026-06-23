@@ -35,7 +35,8 @@ menu:
 
 setting:
   # 设置窗口保存托盘 `设置...` 打开的复古辅助面板 UI 状态.
-  # setting.window.scale/opacity, login.auto_login, login.hide_stoneage 和 login.click_through 控制登录或主窗口行为.
+  # setting.window.scale/opacity, login.server_url/email/password, login.auto_login, login.hide_stoneage 和 login.click_through 控制登录或主窗口行为.
+  # login.password 是开发期明文密码, 会被复制到本地 tray.yaml 并整体写回; 不要在生产环境提交真实用户密码.
   # setting.combat.auto_encounter 会在 game.tscn 内启动本地自动遇敌计时; 其他字段不会启动真实业务场景或调用外部自动化.
   mode: "主控"
   window:
@@ -44,7 +45,12 @@ setting:
     # 内容透明度, 0.1 表示 10%, 1.0 表示 100%.
     opacity: 1.0
   login:
-    # 勾选后会立即创建本次运行内存账号记录; 下次启动时也会自动进入游戏页.
+    # login HTTP 服务地址, 只填写 base URL, 不包含 /api/login/emailSession.
+    server_url: "http://127.0.0.1:30401"
+    # email/password 会直接作为 /api/login/emailSession 请求体字段.
+    email: "75912001@qq.com"
+    password: "111111"
+    # 勾选后会使用上方 server_url/email/password 请求 login HTTP; 下次启动时也会自动请求登录.
     auto_login: false
     mute_sound: true
     # 勾选 `隐藏石器` 后立即最小化隐藏主窗口, 取消勾选后恢复显示.

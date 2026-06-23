@@ -11,7 +11,8 @@ extends Node
 # - data["window"] 是运行期窗口状态, 位置和调试边框修改后会同步写回 `tray.yaml`.
 # - data["menu"] 是托盘菜单样式, 读取时会把颜色字符串转换成 Color, 写回时再转回 HTML 字符串.
 # - data["setting"] 是托盘设置窗口的 UI 状态; setting.window.scale, setting.window.opacity,
-#   login.auto_login, login.hide_stoneage 和 login.click_through 同时作为登录或主窗口行为持久化开关.
+#   login.server_url, login.email, login.password, login.auto_login, login.hide_stoneage 和 login.click_through
+#   同时作为登录或主窗口行为持久化字段.
 # get/set 方法都通过 _ensure_config_loaded() 懒加载, 写回成功后继续复用这份缓存.
 var data: Dictionary = {}
 
@@ -751,6 +752,9 @@ func _default_setting_state() -> Dictionary:
             "opacity": 1.0,
         },
         "login": {
+            "server_url": "http://127.0.0.1:30401",
+            "email": "75912001@qq.com",
+            "password": "111111",
             "auto_login": false,
             "mute_sound": true,
             "hide_stoneage": false,
