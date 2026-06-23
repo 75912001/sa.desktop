@@ -6,9 +6,9 @@ extends Node
 # 它不负责业务页面切换: 登录完成和调试边框变化只通过信号抛给 GTray, 由 GTray 和 MainWindow 处理业务结果.
 # 菜单不用 StatusIndicator.menu, 而是用 force_native Window 自绘, 目的是避免 Windows 原生 popup 阻塞 Godot 主循环.
 
-# 账号登录在托盘选项窗口完成, 由主场景决定登录后显示哪个页面.
+# 账号登录在托盘设置窗口完成, 由主场景决定登录后显示哪个页面.
 signal account_login_completed
-# 系统选项中的调试边框开关变化后, 由主场景负责实际绘制或隐藏.
+# 设置窗口中的调试边框开关变化后, 由主场景负责实际绘制或隐藏.
 signal debug_border_changed(enabled: bool)
 
 # 选项窗口用脚本动态创建, 不需要在 main.window.tscn 里额外放节点.
@@ -135,6 +135,13 @@ func _build_setting_dialog() -> void:
     setting_dialog.name = "SettingDialogController"
     add_child(setting_dialog)
     setting_dialog.initialize(window_controller)
+    setting_dialog.account_login_completed.connect(_on_setting_account_login_completed)
+    setting_dialog.debug_border_changed.connect(_on_setting_debug_border_changed)
+
+# 启动时由 GTray 调用, 让 `设置... -> 主控 -> 自动登入` 可以在 tray.yaml 已勾选时直接进入游戏.
+func run_auto_login_if_enabled() -> void:
+    if setting_dialog != null:
+        setting_dialog.run_auto_login_if_enabled()
 
 # 选项窗口单独由 OptionsDialogController 管理.
 func _build_options_dialog() -> void:
@@ -142,8 +149,6 @@ func _build_options_dialog() -> void:
     options_dialog.name = "OptionsDialogController"
     add_child(options_dialog)
     options_dialog.initialize()
-    options_dialog.account_login_completed.connect(_on_options_account_login_completed)
-    options_dialog.debug_border_changed.connect(_on_options_debug_border_changed)
 
 # 创建一个原生窗口作为菜单.
 # 不使用 StatusIndicator.menu, 是为了避免原生 popup 阻塞 Godot 主循环.
@@ -524,13 +529,13 @@ func _on_options_pressed() -> void:
     if options_dialog != null:
         options_dialog.show_dialog()
 
-# 选项窗口账号页登录成功后, 托盘控制器只转发信号.
+# 设置窗口自动登入完成后, 托盘控制器只转发信号.
 # 具体进入游戏页由 GTray 处理.
-func _on_options_account_login_completed() -> void:
+func _on_setting_account_login_completed() -> void:
     account_login_completed.emit()
 
-# 系统页调试边框开关变化后, 托盘控制器只转发给主场景重绘.
-func _on_options_debug_border_changed(enabled: bool) -> void:
+# 设置窗口调试边框开关变化后, 托盘控制器只转发给主场景重绘.
+func _on_setting_debug_border_changed(enabled: bool) -> void:
     debug_border_changed.emit(enabled)
 
 # 退出应用.

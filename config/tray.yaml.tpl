@@ -9,7 +9,7 @@ window:
   position:
     x: 0
     y: 0
-  # 调试用红色边框开关.
+  # 调试用红色边框开关, 由 `设置... -> 主控 -> 调试` 控制.
   # true 表示启动时默认显示 2px 红边, 用来确认透明主窗口的实际范围.
   debug_border: false
 
@@ -35,7 +35,7 @@ menu:
 
 setting:
   # 设置窗口保存托盘 `设置...` 打开的复古辅助面板 UI 状态.
-  # setting.window.scale/opacity, login.hide_stoneage 和 login.click_through 同时控制主窗口行为.
+  # setting.window.scale/opacity, login.auto_login, login.hide_stoneage 和 login.click_through 控制登录或主窗口行为.
   # setting.combat.auto_encounter 会在 game.tscn 内启动本地自动遇敌计时; 其他字段不会启动真实业务场景或调用外部自动化.
   mode: "主控"
   window:
@@ -44,6 +44,7 @@ setting:
     # 内容透明度, 0.1 表示 10%, 1.0 表示 100%.
     opacity: 1.0
   login:
+    # 勾选后会立即创建本次运行内存账号记录; 下次启动时也会自动进入游戏页.
     auto_login: false
     mute_sound: true
     # 勾选 `隐藏石器` 后立即最小化隐藏主窗口, 取消勾选后恢复显示.

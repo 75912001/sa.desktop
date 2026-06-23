@@ -11,7 +11,7 @@ extends Node
 # - data["window"] 是运行期窗口状态, 位置和调试边框修改后会同步写回 `tray.yaml`.
 # - data["menu"] 是托盘菜单样式, 读取时会把颜色字符串转换成 Color, 写回时再转回 HTML 字符串.
 # - data["setting"] 是托盘设置窗口的 UI 状态; setting.window.scale, setting.window.opacity,
-#   login.hide_stoneage 和 login.click_through 同时作为主窗口行为持久化开关.
+#   login.auto_login, login.hide_stoneage 和 login.click_through 同时作为登录或主窗口行为持久化开关.
 # get/set 方法都通过 _ensure_config_loaded() 懒加载, 写回成功后继续复用这份缓存.
 var data: Dictionary = {}
 

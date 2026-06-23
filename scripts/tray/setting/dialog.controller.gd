@@ -2,8 +2,8 @@ class_name SettingDialogController
 extends Node
 
 # 设置窗口是托盘 `设置...` 打开的独立 native Window.
-# 当前第一版按参考图复刻一个复古辅助面板: 缩放, 透明, `隐藏石器` 和 `鼠标穿透` 会控制主窗口行为,
-# 其他控件只保存本地 UI 状态到 tray.yaml, 不启动真实业务场景, 不调用外部自动化.
+# 当前第一版按参考图复刻一个复古辅助面板: 自动登入, 缩放, 透明, 调试, `隐藏石器` 和 `鼠标穿透`
+# 会控制主窗口或登录流程, 其他控件只保存本地 UI 状态到 tray.yaml, 不启动真实业务场景, 不调用外部自动化.
 # 继续使用独立 Window, 是为了让该普通不透明工具面板不受桌宠主窗口透明度, 缩放和鼠标穿透影响.
 const DIALOG_SIZE := Vector2i(452, 720)
 const DIALOG_MARGIN := 2
@@ -28,6 +28,11 @@ const TEXT_COLOR := Color(0.0, 0.0, 0.0, 1.0)
 
 const MODE_TABS := ["主控", "战况", "脚本"]
 const SWITCH_PET_OPTIONS := ["1:无"]
+
+# `自动登入` 勾选后会创建运行期账号记录, 再通知上层切换到游戏页.
+signal account_login_completed
+# `调试` 勾选状态直接写入 window.debug_border, 上层只负责让主窗口重绘.
+signal debug_border_changed(enabled: bool)
 
 var dialog_window: Window
 var state: Dictionary = {}
@@ -142,6 +147,13 @@ func _reload_dialog_content() -> void:
     _clear_window_content()
     _rebuild_content()
 
+# 启动时如果本地设置已经勾选自动登入, 复用设置窗口里的登录完成信号链路进入游戏页.
+# 这里重新读取配置, 避免 initialize() 后外部补齐或迁移 tray.yaml 导致状态过期.
+func run_auto_login_if_enabled() -> void:
+    state = GTrayConfig.get_setting_state()
+    if _section_bool("login", "auto_login"):
+        _complete_account_login()
+
 func _clear_window_content() -> void:
     if dialog_window == null:
         return
@@ -245,7 +257,10 @@ func _build_login_group() -> Control:
     ]))
     box.add_child(_scale_slider_row())
     box.add_child(_opacity_slider_row())
-    box.add_child(_blank_row())
+    box.add_child(_row([
+        _debug_border_check(),
+        _blank_control(100.0),
+    ]))
     box.add_child(_row([
         _blank_control(100.0),
         _blank_control(100.0),
@@ -483,6 +498,20 @@ func _opacity_slider_row() -> Control:
     slider.value_changed.connect(_on_opacity_slider_value_changed.bind(value_label))
     return _row([title, value_label, slider])
 
+# 设置窗口中的 `调试` 复选框仍然读写 window.debug_border.
+# 这样 UI 入口迁移到设置页, 但持久化字段不拆成两份, 避免启动恢复和主窗口绘制读取不同状态.
+func _debug_border_check() -> CheckBox:
+    var check := CheckBox.new()
+    check.text = "调试"
+    check.focus_mode = Control.FOCUS_NONE
+    check.custom_minimum_size = Vector2(100.0, CONTROL_HEIGHT)
+    check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    check.set_pressed_no_signal(GTrayConfig.get_window_debug_border_enabled())
+    _apply_text_theme(check)
+    _apply_check_box_theme(check)
+    check.toggled.connect(_on_debug_border_toggled.bind(check))
+    return check
+
 func _check(label_text: String, section: String, key: String, width: float = 100.0) -> CheckBox:
     var check := CheckBox.new()
     check.text = label_text
@@ -603,10 +632,20 @@ func _on_check_toggled(pressed: bool, section: String, key: String) -> void:
     if not _save_state():
         return
 
-    if section == "login" and key == "hide_stoneage":
+    if section == "login" and key == "auto_login" and pressed:
+        _complete_account_login()
+    elif section == "login" and key == "hide_stoneage":
         _apply_hide_stoneage(pressed)
     elif section == "login" and key == "click_through":
         _apply_click_through(pressed)
+
+func _on_debug_border_toggled(pressed: bool, check: CheckBox) -> void:
+    if GTrayConfig.set_window_debug_border_enabled(pressed):
+        debug_border_changed.emit(pressed)
+        return
+
+    if check != null:
+        check.set_pressed_no_signal(GTrayConfig.get_window_debug_border_enabled())
 
 func _on_option_selected(index: int, option: OptionButton, section: String, key: String) -> void:
     var section_data := _section(section)
@@ -694,6 +733,12 @@ func _apply_click_through(enabled: bool) -> void:
         return
 
     window_controller.set_click_through(enabled)
+
+# 当前登录仍是第一版本地测试登录, 不连接后端.
+# 自动登入只是把原登录按钮的“创建本次运行账号记录并进入游戏页”行为移到设置窗口.
+func _complete_account_login() -> void:
+    GRecord.create_record()
+    account_login_completed.emit()
 
 func _section(section: String) -> Dictionary:
     assert(state.get(section) is Dictionary, "设置窗口状态缺少分组: %s" % section)

@@ -1,7 +1,7 @@
 extends Node
 
 # GTray 是托盘流程的全局协调入口.
-# 它不创建业务页面, 只处理托盘初始化、账号登录完成后的页面跳转和系统选项变化.
+# 它不创建业务页面, 只处理托盘初始化、账号登录完成后的页面跳转和设置项变化.
 # 这个脚本作为 Autoload 常驻, 生命周期早于 MainWindow; 因此它不能在 `_ready()` 里直接访问主场景节点.
 # MainWindow 完成窗口控制器创建并注册到 GMainWindow 后, 才会显式调用 initialize() 接上真实窗口和托盘节点.
 # 这样做可以让托盘流程成为全局能力, 同时避免把窗口 DisplayServer 操作散落到多个业务脚本中.
@@ -29,6 +29,7 @@ func initialize() -> void:
         tray_controller.account_login_completed.connect(_on_account_login_completed)
     if not tray_controller.debug_border_changed.is_connected(_on_debug_border_changed):
         tray_controller.debug_border_changed.connect(_on_debug_border_changed)
+    tray_controller.run_auto_login_if_enabled()
 
 # 启动时把托盘配置应用到真实窗口.
 # GTrayConfig 负责读取配置, WindowController 只负责执行窗口操作.
@@ -45,17 +46,17 @@ func _apply_window_config(window_controller: WindowController) -> void:
     if bool(login["hide_stoneage"]):
         window_controller.hide_window()
 
-# 托盘账号页登录成功后进入游戏页面.
-# GRecord 已经在选项窗口里创建了运行期内存记录, 因此这里直接进入游戏页.
-# GTray 负责“登录完成后切哪个页面”这个流程决策, OptionsDialogController 只负责发出登录完成信号.
+# 托盘设置页自动登入成功后进入游戏页面.
+# GRecord 已经在设置窗口里创建了运行期内存记录, 因此这里直接进入游戏页.
+# GTray 负责“登录完成后切哪个页面”这个流程决策, SettingDialogController 只负责发出登录完成信号.
 func _on_account_login_completed() -> void:
     assert(GRecord.record != null, "登录完成后缺少运行期账号记录.")
     assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法进入游戏页面.")
 
     GMainWindow.main_window.switch_scene(Constants.GAME_SCENE)
 
-# 系统选项页勾选或取消调试边框后, 只通知主场景重绘.
-# 调试边框状态已经由 OptionsDialogController 写入 tray.yaml, 这里不重复写配置.
+# 设置页勾选或取消调试边框后, 只通知主场景重绘.
+# 调试边框状态已经由 SettingDialogController 写入 tray.yaml, 这里不重复写配置.
 func _on_debug_border_changed(_enabled: bool) -> void:
     assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法刷新调试边框.")
 
