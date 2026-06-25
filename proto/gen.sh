@@ -17,10 +17,28 @@ cd "$PROJECT_ROOT"
 GODOT_BIN="${GODOT_BIN:-}"
 # 协议入口文件。Godobuf 会从这个 proto 文件开始解析并生成 GDScript 协议代码。
 PROTO_ENTRY="proto/sa.proto"
+# server/proto 是所有双端共享协议的唯一源头。
+# 本脚本每次生成前只做 server -> desktop 单向同步, 避免客户端和服务端维护两套协议定义。
+SERVER_PROTO_DIR="${SERVER_PROTO_DIR:-D:/src/github.com/server/proto}"
+SYNC_PROTO_FILES=(
+	asset.proto
+	character.proto
+	combat.proto
+	common.proto
+	equipment.proto
+	pet.proto
+	record.proto
+	user.cmd.proto
+	user.proto
+	account.record.proto
+	weapon.proto
+)
 # 生成代码输出目录。这里要求目录已存在, 脚本不会自动创建, 以便暴露目录结构问题。
 OUTPUT_DIR="proto"
 # 最终生成的 GDScript 协议文件。
 OUTPUT_FILE="$OUTPUT_DIR/sa.pb.gd"
+# Godobuf 先输出到非 Autoload 路径, 避免生成过程中的无 extends Node 半成品被 Godot 当作 GPB Autoload 加载。
+GODOBUF_OUTPUT_FILE="$OUTPUT_DIR/sa.pb.gd.generated"
 # Godobuf 的命令行脚本。Godot 会通过 --script 运行它来执行 proto 到 gd 的转换。
 GODOBUF_CMD="addons/godobuf/godobuf_cmdln.gd"
 
@@ -148,10 +166,27 @@ to_godot_abs_path() {
 # 3. 输出目录存在。
 # 4. Godot 可执行程序可用, 可以是具体文件路径, 也可以是 PATH 中的命令名。
 validate_inputs() {
+	sync_server_protos
 	require_file "$PROTO_ENTRY"
 	require_file "$GODOBUF_CMD"
 	require_dir "$OUTPUT_DIR"
 	resolve_godot_bin
+}
+
+sync_server_protos() {
+	local server_proto_dir
+	server_proto_dir="$SERVER_PROTO_DIR"
+	if command -v cygpath >/dev/null 2>&1; then
+		server_proto_dir="$(cygpath -u "$server_proto_dir" 2>/dev/null || printf '%s' "$server_proto_dir")"
+	fi
+	require_dir "$server_proto_dir"
+
+	local proto_file
+	for proto_file in "${SYNC_PROTO_FILES[@]}"; do
+		require_file "$server_proto_dir/$proto_file"
+		cp "$server_proto_dir/$proto_file" "$OUTPUT_DIR/$proto_file"
+	done
+	print_info "已同步 server/proto -> $OUTPUT_DIR"
 }
 
 # 调用 Godot 的 headless 模式运行 Godobuf。
@@ -161,19 +196,21 @@ run_godobuf() {
 	local proto_entry_abs
 	proto_entry_abs="$(to_godot_abs_path "$PROTO_ENTRY")"
 
+	rm -f "$GODOBUF_OUTPUT_FILE" "$GODOBUF_OUTPUT_FILE.uid"
 	print_info "使用 Godobuf 生成: $PROTO_ENTRY -> $OUTPUT_FILE"
 	"$GODOT_BIN" --headless --path . --script "res://$GODOBUF_CMD" \
 		--input="$proto_entry_abs" \
-		--output="res://$OUTPUT_FILE"
+		--output="res://$GODOBUF_OUTPUT_FILE"
 }
 
 # Godobuf 生成的协议脚本默认没有项目约定的 PB 全局脚本类型.
 # 项目业务通过 GPB 全局入口访问协议类型, 所以生成后给文件头补上合法的 Godot 顶层脚本声明.
 ensure_autoload_base() {
-	require_file "$OUTPUT_FILE"
+	require_file "$GODOBUF_OUTPUT_FILE"
 	local first_line
-	first_line="$(sed -n '1p' "$OUTPUT_FILE")"
+	first_line="$(sed -n '1p' "$GODOBUF_OUTPUT_FILE")"
 	if [ "$first_line" = "class_name PB" ]; then
+		cp "$GODOBUF_OUTPUT_FILE" "$OUTPUT_FILE"
 		return
 	fi
 
@@ -181,7 +218,7 @@ ensure_autoload_base() {
 	output_tmp="$(mktemp)"
 	{
 		printf '%s\n%s\n\n' "class_name PB" "extends Node"
-		cat "$OUTPUT_FILE"
+		cat "$GODOBUF_OUTPUT_FILE"
 	} > "$output_tmp"
 	mv "$output_tmp" "$OUTPUT_FILE"
 }
@@ -189,10 +226,10 @@ ensure_autoload_base() {
 # 检查生成结果是否真实存在, 并清理 Godot 可能为生成脚本产物创建的 .uid 文件。
 # 协议生成结果只需要提交 sa.pb.gd, 不需要把资源 UID 缓存作为协议产物维护。
 check_output() {
-	require_file "$OUTPUT_FILE"
-	[ -s "$OUTPUT_FILE" ] || error "生成文件为空: $OUTPUT_FILE"
+	require_file "$GODOBUF_OUTPUT_FILE"
+	[ -s "$GODOBUF_OUTPUT_FILE" ] || error "生成文件为空: $GODOBUF_OUTPUT_FILE"
 	ensure_autoload_base
-	rm -f "$OUTPUT_FILE.uid"
+	rm -f "$OUTPUT_FILE.uid" "$GODOBUF_OUTPUT_FILE" "$GODOBUF_OUTPUT_FILE.uid"
 }
 
 # 主流程保持为 load/check/run/verify 的顺序:

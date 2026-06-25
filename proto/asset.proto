@@ -1,131 +1,96 @@
-syntax="proto3";
+syntax = "proto3";
 
-package pb;
+package user;
+option go_package = "server/proto/pb;pb";
 
-option go_package = "saClient/proto";
-
-// 资产-分段 uint32 AssetID 最大值为: 4294,967295
-// 采用分段编码方式, 定义不同类型资产ID范围
-// A[1,4293] B[0,999999]
-
-// ⚠️ 实际上 enum 出来的是 int32 所以最大值为: 2147,483647
-// A[1,2146] B[0,999999]
-
-// 资产类型
 enum AssetType {
-  AssetType_Record = 0; // 记录 [1,1000000]  包含角色, 宠物, 等
-  AssetType_Character = 1; // 角色 [1000001,1999999]
-  AssetType_Map = 2; // 地图 [2000001,2999999]
-  AssetType_Item = 3; // 物品 [3000001,3999999]
-  AssetType_Pet = 4; // 宠物 [4000001,4999999]
-  AssetType_NPC = 5; // NPC [5000001,5999999]
-  AssetType_Decoration = 6; // 装饰物 [6000001,6999999]
-  AssetType_Building = 7; // 建筑物 [7000001,7999999]
-  AssetType_Plant = 8; // 植物 [8000001,8999999]
-  AssetType_Pet_Skill = 9; // 宠物技能 [9000001,9999999]
+  AssetType_Record = 0;
+  AssetType_Character = 1;
+  AssetType_Map = 2;
+  AssetType_Item = 3;
+  AssetType_Pet = 4;
+  AssetType_NPC = 5;
+  AssetType_Decoration = 6;
+  AssetType_Building = 7;
+  AssetType_Plant = 8;
+  AssetType_Pet_Skill = 9;
 }
 
-// 资产ID-数值范围
 enum AssetIDRange {
-  AssetIDRange_Unknow = 0; // 未知范围
-
-  AssetIDRange_Record_Start = 1; // 记录-开始
-  AssetIDRange_Record_End = 1000000; // 记录-结束
-
-  AssetIDRange_Character_Start = 1000001; // 角色-开始
-  AssetIDRange_Character_End = 1999999; // 角色-结束
-
-  AssetIDRange_Map_Start = 2000001; // 地图-开始
-  AssetIDRange_Map_End = 2999999; // 地图-结束
-
-  AssetIDRange_Item_Start = 3000001; // 物品-开始
-  AssetIDRange_Item_End = 3999999; // 物品-结束
-
-  AssetIDRange_Pet_Start = 4000001; // 宠物-开始
-  AssetIDRange_Pet_End = 4999999; // 宠物-结束
-
-  AssetIDRange_NPC_Start = 5000001; // NPC-开始
-  AssetIDRange_NPC_End = 5999999; // NPC-结束
-
-  AssetIDRange_Decoration_Start = 6000001; // 装饰物-开始
-  AssetIDRange_Decoration_End = 6999999; // 装饰物-结束
-
-  AssetIDRange_Building_Start = 7000001; // 建筑物-开始
-  AssetIDRange_Building_End = 7999999; // 建筑物-结束
-
-  AssetIDRange_Plant_Start = 8000001; // 植物-开始
-  AssetIDRange_Plant_End = 8999999; // 植物-结束
-
-  AssetIDRange_Pet_Skill_Start = 9000001; // 宠物技能-开始
-  AssetIDRange_Pet_Skill_End = 9999999; // 宠物技能-结束
+  AssetIDRange_Unknow = 0;
+  AssetIDRange_Record_Start = 1;
+  AssetIDRange_Record_End = 1000000;
+  AssetIDRange_Character_Start = 1000001;
+  AssetIDRange_Character_End = 1999999;
+  AssetIDRange_Map_Start = 2000001;
+  AssetIDRange_Map_End = 2999999;
+  AssetIDRange_Item_Start = 3000001;
+  AssetIDRange_Item_End = 3999999;
+  AssetIDRange_Pet_Start = 4000001;
+  AssetIDRange_Pet_End = 4999999;
+  AssetIDRange_NPC_Start = 5000001;
+  AssetIDRange_NPC_End = 5999999;
+  AssetIDRange_Decoration_Start = 6000001;
+  AssetIDRange_Decoration_End = 6999999;
+  AssetIDRange_Building_Start = 7000001;
+  AssetIDRange_Building_End = 7999999;
+  AssetIDRange_Plant_Start = 8000001;
+  AssetIDRange_Plant_End = 8999999;
+  AssetIDRange_Pet_Skill_Start = 9000001;
+  AssetIDRange_Pet_Skill_End = 9999999;
 }
 
-// 资产ID-记录 [1,1000000]
 enum AssetIDRecord {
-  AssetIDRecord_Unknow = 0; // 未知
-
-  // 通用 [1,1000]
-  AssetIDRecord_AssetID = 1; // 资产ID
-  AssetIDRecord_Exp = 2; // 经验值
-  AssetIDRecord_HP = 3; // 生命值
-  AssetIDRecord_MP = 4; // 魔法值
-  AssetIDRecord_CreateTimestamp = 5; // 创建时间戳
-  AssetIDRecord_MapID = 7; // 所在地图ID
-  AssetIDRecord_Direction = 10; // 方向
-  AssetIDRecord_Action = 11; // 动作
-  AssetIDRecord_RebirthCount = 13; // 转生次数 [0, 配置表最大值]
-
-  AssetIDRecord_ElementalEarth = 101; // 元素属性-土
-  AssetIDRecord_ElementalWater = 102; // 元素属性-水
-  AssetIDRecord_ElementalFire = 103; // 元素属性-火
-  AssetIDRecord_ElementalWind = 104; // 元素属性-风
-
-  // 角色 [1001,2000]
-  AssetIDRecord_Character_LastLoginTimestamp = 1001; // 上次登录时间戳
-  AssetIDRecord_Character_LastLogoutTimestamp = 1002; // 上次登出时间戳
-
-  AssetIDRecord_Character_Available_Point = 1101; // 可用点数 - 出生/升级/转生 后获得的可用点数
-  AssetIDRecord_Character_Attributes_Vitality = 1102; // 活力 (4HP, 0.1攻击, 0.1防御) [对 HP 提升最大，是 "血牛" 角色首选]
-  AssetIDRecord_Character_Attributes_Strength = 1103; // 腕力 (1HP, 1攻, 0.1防) [主要提升攻击力，HP 提升较少]
-  AssetIDRecord_Character_Attributes_Toughness = 1104; // 耐力 (1HP, 0.1攻, 1防) [主要提升防御力，HP 提升较少]
-  AssetIDRecord_Character_Attributes_Dexterity = 1105; // 敏捷 (1HP, 1敏捷, 0.05攻, 0.05防) [主要提升敏捷，HP 提升较少]
-
-  // 宠物 [2001,3000]
-  AssetIDRecord_Pet_Loyalty = 2001; // 宠物忠诚度 [0,100]
-
-  AssetIDRecord_Pet_SavedBase_Vitality = 2101; // 宠物个体自己的成长基础-活力
-  AssetIDRecord_Pet_SavedBase_Strength = 2102; // 宠物个体自己的成长基础-腕力
-  AssetIDRecord_Pet_SavedBase_Toughness = 2103; // 宠物个体自己的成长基础-耐力
-  AssetIDRecord_Pet_SavedBase_Dexterity = 2104; // 宠物个体自己的成长基础-敏捷
-
-  AssetIDRecord_Pet_Raw_Vitality = 2201; // 随机点-生命
-  AssetIDRecord_Pet_Raw_Strength = 2202; // 随机点-强壮
-  AssetIDRecord_Pet_Raw_Toughness = 2203; // 随机点-坚韧
-  AssetIDRecord_Pet_Raw_Dexterity = 2204; // 随机点-敏捷
-
-  // 宠物属性-初始属性, 用户计算成长率,预测宠物最终属性 todo menglc
+  AssetIDRecord_Unknow = 0;
+  AssetIDRecord_AssetID = 1;
+  AssetIDRecord_Exp = 2;
+  AssetIDRecord_HP = 3;
+  AssetIDRecord_MP = 4;
+  AssetIDRecord_CreateTimestamp = 5;
+  AssetIDRecord_MapID = 7;
+  AssetIDRecord_Direction = 10;
+  AssetIDRecord_Action = 11;
+  AssetIDRecord_RebirthCount = 13;
+  AssetIDRecord_ElementalEarth = 101;
+  AssetIDRecord_ElementalWater = 102;
+  AssetIDRecord_ElementalFire = 103;
+  AssetIDRecord_ElementalWind = 104;
+  AssetIDRecord_Character_LastLoginTimestamp = 1001;
+  AssetIDRecord_Character_LastLogoutTimestamp = 1002;
+  AssetIDRecord_Character_Available_Point = 1101;
+  AssetIDRecord_Character_Attributes_Vitality = 1102;
+  AssetIDRecord_Character_Attributes_Strength = 1103;
+  AssetIDRecord_Character_Attributes_Toughness = 1104;
+  AssetIDRecord_Character_Attributes_Dexterity = 1105;
+  AssetIDRecord_Pet_Loyalty = 2001;
+  AssetIDRecord_Pet_SavedBase_Vitality = 2101;
+  AssetIDRecord_Pet_SavedBase_Strength = 2102;
+  AssetIDRecord_Pet_SavedBase_Toughness = 2103;
+  AssetIDRecord_Pet_SavedBase_Dexterity = 2104;
+  AssetIDRecord_Pet_Raw_Vitality = 2201;
+  AssetIDRecord_Pet_Raw_Strength = 2202;
+  AssetIDRecord_Pet_Raw_Toughness = 2203;
+  AssetIDRecord_Pet_Raw_Dexterity = 2204;
 }
 
-// 资产元素属性
 enum AssetElemental {
-  AssetElemental_Unknow = 0; // 未知元素
-  AssetElemental_Earth = 1; // 土
-  AssetElemental_Water = 2; // 水
-  AssetElemental_Fire = 3; // 火
-  AssetElemental_Wind = 4; // 风
-  AssetElemental_Max = 5; // 元素最大值
+  AssetElemental_Unknow = 0;
+  AssetElemental_Earth = 1;
+  AssetElemental_Water = 2;
+  AssetElemental_Fire = 3;
+  AssetElemental_Wind = 4;
+  AssetElemental_Max = 5;
 }
 
-// 资产方向
 enum AssetDirection {
-  AssetDirection_Unknow = 0; // 未知方向
-  AssetDirection_Up = 1; // 上
-  AssetDirection_UpRight = 2; // 右上
-  AssetDirection_Right = 3; // 右
-  AssetDirection_DownRight = 4; // 右下
-  AssetDirection_Down = 5; // 下
-  AssetDirection_DownLeft = 6; // 左下
-  AssetDirection_Left = 7; // 左
-  AssetDirection_UpLeft = 8; // 左上
-  AssetDirection_Max = 9; // 方向最大值
+  AssetDirection_Unknow = 0;
+  AssetDirection_Up = 1;
+  AssetDirection_UpRight = 2;
+  AssetDirection_Right = 3;
+  AssetDirection_DownRight = 4;
+  AssetDirection_Down = 5;
+  AssetDirection_DownLeft = 6;
+  AssetDirection_Left = 7;
+  AssetDirection_UpLeft = 8;
+  AssetDirection_Max = 9;
 }
