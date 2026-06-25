@@ -62,8 +62,8 @@ func switch_scene(scene_path: String) -> void:
     _set_passive_controls_to_pass(current_scene)
 
 # 切换到战斗内容页并注入开战快照.
-# 自动遇敌已经在 GameScene 内生成 CombatBattleStart, MainWindow 只负责替换 ContentRoot 子场景,
-# 不参与敌人组选择, 单位生成或战斗规则判断.
+# 当前客户端不再自动生成本地遇敌战斗; 后续 online 战斗逻辑下发 CombatBattleStart 后,
+# MainWindow 仍只负责替换 ContentRoot 子场景, 不参与敌人组选择, 单位生成或战斗规则判断.
 func switch_to_combat(battle_start) -> void:
     var packed_scene: PackedScene = load(Constants.COMBAT_SCENE) as PackedScene
     assert(packed_scene != null, "无法加载战斗场景: %s" % Constants.COMBAT_SCENE)
