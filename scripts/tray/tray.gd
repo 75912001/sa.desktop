@@ -46,11 +46,11 @@ func _apply_window_config(window_controller: WindowController) -> void:
     if bool(login["hide_stoneage"]):
         window_controller.hide_window()
 
-# 托盘设置页 login HTTP 登录成功后进入游戏页面.
-# GRecord 已经在设置窗口里创建了运行期内存记录并保存本次 session, 因此这里直接进入游戏页.
+# 托盘设置页完成 HTTP + gateway + AccountRecord 联网登录后进入游戏页面.
+# GRecord 已经在设置窗口里保存服务端 AccountRecord 和本次 session, 因此这里直接进入游戏页.
 # GTray 负责“登录完成后切哪个页面”这个流程决策, SettingDialogController 只负责发出登录完成信号.
 func _on_account_login_completed(_session: Dictionary) -> void:
-    assert(GRecord.record != null, "登录完成后缺少运行期账号记录.")
+    assert(GRecord.account_record != null, "登录完成后缺少服务端账号档案.")
     assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法进入游戏页面.")
 
     GMainWindow.main_window.switch_scene(Constants.GAME_SCENE)

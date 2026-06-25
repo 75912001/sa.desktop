@@ -2,8 +2,8 @@ class_name SettingDialogController
 extends Node
 
 # 设置窗口是托盘 `设置...` 打开的独立 native Window.
-# 当前第一版按参考图复刻一个复古辅助面板: 自动登入, 缩放, 透明, 调试, `隐藏石器` 和 `鼠标穿透`
-# 会控制主窗口或登录流程, 其他控件只保存本地 UI 状态到 tray.yaml, 不启动真实业务场景, 不调用外部自动化.
+# 当前第一版按参考图复刻一个复古辅助面板: 登陆, 自动登入, 缩放, 透明, 调试, `隐藏石器` 和 `鼠标穿透`
+# 会控制主窗口或完整联网登录流程, 其他控件只保存本地 UI 状态到 tray.yaml, 不启动本地业务模拟或外部自动化.
 # 继续使用独立 Window, 是为了让该普通不透明工具面板不受桌宠主窗口透明度, 缩放和鼠标穿透影响.
 const DIALOG_SIZE := Vector2i(452, 720)
 const DIALOG_MARGIN := 2
@@ -32,9 +32,9 @@ const ERROR_TEXT_COLOR := Color(0.72, 0.0, 0.0, 1.0)
 
 const MODE_TABS := ["主控", "战况", "脚本"]
 const SWITCH_PET_OPTIONS := ["1:无"]
-const LoginClientScript := preload("res://scripts/net/login.client.gd")
+const AuthClientScript := preload("res://scripts/net/auth.client.gd")
 
-# `自动登入` 或登录按钮成功拿到 login HTTP session 后, 通知上层创建记录并切换到游戏页.
+# `自动登入` 或登录按钮完成 HTTP login, gateway verify 和 AccountRecord 流程后, 通知上层切换到游戏页.
 signal account_login_completed(session: Dictionary)
 # `调试` 勾选状态直接写入 window.debug_border, 上层只负责让主窗口重绘.
 signal debug_border_changed(enabled: bool)
@@ -43,7 +43,7 @@ var dialog_window: Window
 var state: Dictionary = {}
 var window_controller: WindowController
 var native_window_helper := WindowsClickThroughHelper.new()
-var login_client
+var auth_client
 var login_button: Button
 var login_status_label: Label
 
@@ -52,7 +52,7 @@ var login_status_label: Label
 func initialize(controller: WindowController) -> void:
     window_controller = controller
     _build_dialog()
-    _ensure_login_client()
+    _ensure_auth_client()
 
 # 显示复古设置辅助面板.
 # 每次显示前都重新读取 tray.yaml, 让用户手工改配置或旧配置补段后能立即反映到 UI.
@@ -165,15 +165,15 @@ func run_auto_login_if_enabled() -> void:
     if _section_bool("login", "auto_login"):
         _start_configured_login()
 
-func _ensure_login_client() -> void:
-    if login_client != null and is_instance_valid(login_client):
+func _ensure_auth_client() -> void:
+    if auth_client != null and is_instance_valid(auth_client):
         return
 
-    login_client = LoginClientScript.new()
-    login_client.name = "LoginClient"
-    add_child(login_client)
-    login_client.login_succeeded.connect(_on_login_succeeded)
-    login_client.login_failed.connect(_on_login_failed)
+    auth_client = AuthClientScript.new()
+    auth_client.name = "AuthClient"
+    add_child(auth_client)
+    auth_client.auth_succeeded.connect(_on_auth_succeeded)
+    auth_client.auth_failed.connect(_on_auth_failed)
 
 func _clear_window_content() -> void:
     if dialog_window == null:
@@ -763,7 +763,7 @@ func _apply_click_through(enabled: bool) -> void:
 
     window_controller.set_click_through(enabled)
 
-# 从 setting.login 读取当前登录配置并发起 HTTP 登录.
+# 从 setting.login 读取当前登录配置并发起完整联网登录.
 # 输入框变化已经即时写回 tray.yaml, 这里重新取 state 是为了让按钮登录和启动自动登入走同一份数据.
 func _start_configured_login() -> void:
     var login := _section("login")
@@ -771,18 +771,18 @@ func _start_configured_login() -> void:
     var email := str(login["email"])
     var password := str(login["password"])
 
-    _ensure_login_client()
+    _ensure_auth_client()
     _set_login_pending(true)
     _set_login_status("登陆中...", false)
-    login_client.login_with_email(server_url, email, password)
+    auth_client.login_with_email(server_url, email, password)
 
-func _on_login_succeeded(session: Dictionary) -> void:
+func _on_auth_succeeded(session: Dictionary) -> void:
     _set_login_pending(false)
     _set_login_status("登陆成功", false)
     GRecord.create_record_with_login_session(session)
     account_login_completed.emit(session)
 
-func _on_login_failed(message: String) -> void:
+func _on_auth_failed(message: String) -> void:
     _set_login_pending(false)
     _set_login_status(message, true)
     push_warning(message)
