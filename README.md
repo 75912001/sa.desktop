@@ -25,6 +25,8 @@ sa 桌面版
 
 现有资源继续作为源数据使用, 不重新生成或复制 PNG.
 
+共享游戏配置由 server 维护: `config/character.yaml`, `config/enemy.group.yaml`, `config/exp.yaml`, `config/pet.skill.yaml` 和 `config/pet.yaml` 通过 `./config/sync.sh` 从 `SERVER_CONFIG_DIR` 指向的 server `config/` 单向同步. 客户端只校验自身资源, PNG, `.tpsheet` 和 frame 完整性不由 server 校验.
+
 - `assets/pet/4000101.png`: 宠物图集.
 - `assets/pet/4000101.tpsheet`: TexturePacker 图集切帧数据.
 - `config/pet.yaml`: 宠物配置, 包含动作、方向和帧 ID.
