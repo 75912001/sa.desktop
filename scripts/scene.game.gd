@@ -49,18 +49,20 @@ func _build_ui() -> void:
     add_child(character_root)
 
 func _show_character() -> void:
-    assert(GRecord.record != null, "没有运行期角色记录.")
+    assert(GRecord.account_record != null, "没有运行期账号档案.")
 
     var character_record = _default_character_record()
     assert(character_record != null, "没有角色记录.")
 
-    var asset_records: Dictionary = character_record.get_AssetIDRecordMap()
-    var character_id := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_AssetID, 0))
+    var character_id := int(character_record.get_asset_id())
+    assert(Share.is_character_id(character_id), "角色资源 ID 非法: %d" % character_id)
+
+    var asset_records: Dictionary = character_record.get_asset_id_record_map()
     var character_entry: ConfigCharacter.Entry = GCfgMgr.character_config.get_by_id(character_id)
     assert(character_entry != null, "角色配置不存在: %d" % character_id)
 
     info_label.text = "%s  角色:%s  HP:%s 活力:%s 腕力:%s 耐力:%s 敏捷:%s" % [
-        str(character_record.get_Nick()),
+        str(character_record.get_nick()),
         character_entry.name,
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_HP),
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality),
@@ -83,12 +85,13 @@ func _show_character() -> void:
     )
 
 func _default_character_record():
-    var character_map: Dictionary = GRecord.record.get_CharacterRecordMap()
-    assert(not character_map.is_empty(), "没有角色记录.")
+    var character_list: Array = GRecord.account_record.get_character_record_list()
+    assert(not character_list.is_empty(), "没有角色记录.")
 
-    var character_keys := character_map.keys()
-    character_keys.sort()
-    return character_map[character_keys[0]]
+    for character_record in character_list:
+        if character_record != null and int(character_record.get_uuid()) != 0:
+            return character_record
+    return null
 
 func _asset_record_value(asset_records: Dictionary, key: int) -> String:
     return str(int(asset_records.get(key, 0)))
@@ -96,9 +99,8 @@ func _asset_record_value(asset_records: Dictionary, key: int) -> String:
 func _set_status(text: String) -> void:
     status_label.text = text
 
-# 自动遇敌只在游戏页生命周期内生效.
-# 控制器挂为 GameScene 子节点后, 离开游戏页进入战斗时会随当前场景释放, 不需要额外清理计时状态.
+# 自动遇敌入口临时关闭.
+# 战斗权威后续在 server/online 实现后, 再从服务端战斗流程进入 CombatScene.
 func _start_auto_encounter_controller() -> void:
-    auto_encounter_controller = AutoEncounterController.new()
-    auto_encounter_controller.name = "AutoEncounterController"
-    add_child(auto_encounter_controller)
+    auto_encounter_controller = null
+    _set_status("自动遇敌已临时关闭, 等待 online 战斗逻辑接入.")

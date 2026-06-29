@@ -13,24 +13,24 @@ func start_combat(battle_start) -> void:
 
     # CombatBattleStart 是业务边界数据, CombatScene 只消费其中的显示资源 ID, 阵营和站位,
     # 不在展示层重新计算属性、等级或战斗规则.
-    var unit_list: Array = battle_start.get_UnitList()
-    assert(not unit_list.is_empty(), "开战快照没有可见单位: battle_id=%s" % str(battle_start.get_BattleID()))
+    var unit_list: Array = battle_start.get_unit_list()
+    assert(not unit_list.is_empty(), "开战快照没有可见单位: battle_id=%s" % str(battle_start.get_battle_id()))
     for unit_snapshot in unit_list:
         assert(unit_snapshot != null, "开战快照包含空单位.")
 
-        var position_index := int(unit_snapshot.get_Position())
+        var position_index := int(unit_snapshot.get_position())
         assert(position_index >= 0 and position_index < PB.CombatCampPosition.CombatCampPosition_Count, "战斗单位站位越界: %d" % position_index)
 
-        var camp := int(unit_snapshot.get_Camp())
+        var camp := int(unit_snapshot.get_camp())
         var direction := GPB.AssetDirection.AssetDirection_UpLeft
         if camp == GPB.CombatCamp.CombatCamp_Defender:
             direction = GPB.AssetDirection.AssetDirection_DownRight
         elif camp != GPB.CombatCamp.CombatCamp_Initiator:
             assert(false, "未知战斗阵营: %d" % camp)
 
-        var character_id := int(unit_snapshot.get_CharacterID())
-        var pet_id := int(unit_snapshot.get_PetID())
-        assert(character_id != 0 or pet_id != 0, "战斗单位 CharacterID 和 PetID 不能同时为空.")
+        var character_id := int(unit_snapshot.get_character_id())
+        var pet_id := int(unit_snapshot.get_pet_id())
+        assert(character_id != 0 or pet_id != 0, "战斗单位 character_id 和 pet_id 不能同时为空.")
 
         var unit_id := pet_id
         if unit_id == 0:
