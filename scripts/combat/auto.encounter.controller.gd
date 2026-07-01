@@ -1,10 +1,9 @@
 class_name AutoEncounterController
 extends Node
 
-# GameScene 专用的自动遇敌运行期控制器.
-# 它不创建 UI, 也不直接读取敌人组配置细节; 每帧只消费设置窗口写入的
-# setting.combat.auto_encounter 状态, 在游戏页停留满固定时间后委托工厂生成开战快照.
-# 控制器作为 GameScene 子节点存在, 因此离开游戏页时会随场景释放, 计时自然归零.
+# 迁移期本地自动遇敌兼容控制器.
+# 当前 GameScene 不再启动它; 正式自动遇敌由 GTray 同步开关到 online, 再由服务端推送开战和回合状态.
+# 保留该脚本是为了少量本地战斗展示调试仍可复用旧工厂, 不作为真实业务入口.
 const BattleStartFactoryScript := preload("res://scripts/combat/combat.battle.start.factory.gd")
 
 const ENCOUNTER_INTERVAL_SECONDS := 5.0

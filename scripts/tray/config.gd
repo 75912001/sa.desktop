@@ -10,7 +10,7 @@ extends Node
 # data 保存已经完成必填校验和归一化的运行期结构:
 # - data["window"] 是运行期窗口状态, 位置和调试边框修改后会同步写回 `tray.yaml`.
 # - data["menu"] 是托盘菜单样式, 读取时会把颜色字符串转换成 Color, 写回时再转回 HTML 字符串.
-# - data["setting"] 是托盘设置窗口的 UI 状态; setting.window.scale, setting.window.opacity,
+# - data["setting"] 是托盘设置窗口和选项窗口共享的 UI 状态; setting.window.scale, setting.window.opacity,
 #   login.server_url, login.email, login.password, login.auto_login, login.hide_stoneage 和 login.click_through
 #   同时作为登录或主窗口行为持久化字段.
 # get/set 方法都通过 _ensure_config_loaded() 懒加载, 写回成功后继续复用这份缓存.
@@ -69,7 +69,7 @@ func load_config() -> Dictionary:
     menu["colors"] = normalized_colors
     data["menu"] = menu
 
-    # setting 是复古设置面板的本地 UI 状态.
+    # setting 是设置窗口和选项窗口共享的本地 UI 状态.
     # 它和 window/menu 共用同一个运行期配置文件, 但不参与真实业务场景或外部自动化.
     var setting := _normalize_setting_state(
         Share._required_dictionary(data, "setting", "setting")
@@ -167,7 +167,7 @@ func get_colors() -> Dictionary[String, Color]:
     return menu["colors"] as Dictionary[String, Color]
 
 # 读取调试红边开关.
-# 这是配置值, 用户在选项窗口中勾选后会直接写回 tray.yaml.
+# 这是配置值, 用户在设置窗口中勾选后会直接写回 tray.yaml.
 func get_window_debug_border_enabled() -> bool:
     _ensure_config_loaded()
     var window := _data_window()
@@ -522,7 +522,7 @@ func _data_menu() -> Dictionary:
     return data["menu"] as Dictionary
 
 # 读取 setting 段时统一返回普通 Dictionary.
-# 该段只表示复古设置窗口控件状态, 不参与 ConfigManager 的游戏配置生命周期.
+# 该段只表示托盘设置/选项窗口控件状态, 不参与 ConfigManager 的游戏配置生命周期.
 func _data_setting() -> Dictionary:
     assert(data.get("setting") is Dictionary, "托盘配置 setting 必须是字典.")
     return data["setting"] as Dictionary
@@ -533,7 +533,7 @@ func _data_setting_window() -> Dictionary:
     assert(setting.get("window") is Dictionary, "托盘配置 setting.window 必须是字典.")
     return setting["window"] as Dictionary
 
-# 鼠标穿透现在归属于设置窗口登陆分组, 但外部仍通过窗口语义 getter/setter 访问.
+# 鼠标穿透现在归属于 setting.login 分组, 但外部仍通过窗口语义 getter/setter 访问.
 func _data_setting_login() -> Dictionary:
     var setting := _data_setting()
     assert(setting.get("login") is Dictionary, "托盘配置 setting.login 必须是字典.")
@@ -742,7 +742,7 @@ func _normalize_array_by_default_shape(state_value: Array, default_value: Array,
 
     return normalized
 
-# setting 的默认值对应复古设置窗口首次打开时的截图状态.
+# setting 的默认值对应设置窗口和选项窗口首次打开时的 UI 状态.
 # 这里返回新字典, 避免调用方修改默认结构时影响后续 schema 校验.
 func _default_setting_state() -> Dictionary:
     return {
@@ -760,9 +760,7 @@ func _default_setting_state() -> Dictionary:
             "hide_stoneage": false,
             "click_through": false,
         },
-        "general": {
-            "show_floor": true,
-        },
+        "general": {},
         "combat": {
             "auto_combat": false,
             "quick_combat": false,
@@ -777,6 +775,41 @@ func _default_setting_state() -> Dictionary:
             "switch_pet": "1:无",
             "ground_lock": false,
             "show_exp": true,
+            "character": {
+                "first_action_enabled": false,
+                "first_action_type": "攻击",
+                "first_spirit_target": "帽子精灵",
+                "first_enemy_count_limit": "不限制",
+                "first_enemy_level_limit": "不限制",
+                "normal_action_type": "攻击",
+                "normal_spirit_target": "帽子精灵",
+                "normal_enemy_count_limit": "不限制",
+                "normal_enemy_level_limit": "不限制",
+                "pet_first_action_enabled": false,
+                "pet_first_skill": "1. 无",
+                "pet_first_enemy_count_limit": "不限制",
+                "pet_normal_skill": "1. 无",
+                "pet_normal_enemy_count_limit": "不限制",
+                "low_hp_spirit_enabled": true,
+                "low_hp_spirit_skill": "衣服精灵",
+                "low_hp_spirit_character_percent": 80,
+                "low_hp_spirit_pet_percent": 89,
+                "use_meat_item_heal_enabled": false,
+                "use_meat_item_character_percent": 60,
+                "use_meat_item_pet_percent": 70,
+                "pet_skill_heal_enabled": false,
+                "pet_skill_heal_skill": "水之滋润",
+                "pet_skill_heal_character_percent": 50,
+                "pet_skill_heal_pet_percent": 50,
+                "ride_pet_enabled": true,
+                "battle_pet_exp_threshold_enabled": true,
+                "battle_pet_exp_threshold": 8000,
+                "auto_spirit_revive_enabled": false,
+                "auto_item_revive_enabled": false,
+                "smart_mp_heal_enabled": true,
+                "smart_mp_heal_amount": 20,
+                "low_mp_item_enabled": true,
+            },
         },
         "status": {
             "current_coord": "",

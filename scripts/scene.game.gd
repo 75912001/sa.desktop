@@ -99,8 +99,6 @@ func _asset_record_value(asset_records: Dictionary, key: int) -> String:
 func _set_status(text: String) -> void:
     status_label.text = text
 
-# 自动遇敌入口临时关闭.
-# 战斗权威后续在 server/online 实现后, 再从服务端战斗流程进入 CombatScene.
 func _start_auto_encounter_controller() -> void:
     auto_encounter_controller = null
-    _set_status("自动遇敌已临时关闭, 等待 online 战斗逻辑接入.")
+    _set_status("自动遇敌由 online 推送开战.")

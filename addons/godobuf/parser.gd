@@ -2077,15 +2077,21 @@ class Translator:
 			cls_pref += tabulate("func _init():\n", nesting)
 			text += cls_pref
 			nesting += 1
-			text += tabulate("var service\n", nesting)
-			text += tabulate("\n", nesting)
-			var field_text : String = ""
+			var field_indexes := []
 			for i in range(field_table.size()):
 				if field_table[i].parent_class_id == class_index:
-					text += generate_field_constructor(i, nesting, prefix_options)
-					text += tabulate("\n", nesting)
-					field_text += generate_field(i, nesting - 1, prefix_options)
-					field_text += tabulate("\n", nesting - 1)
+					field_indexes.append(i)
+			if field_indexes.is_empty():
+				text += tabulate("pass\n", nesting)
+			else:
+				text += tabulate("var service\n", nesting)
+			text += tabulate("\n", nesting)
+			var field_text : String = ""
+			for i in field_indexes:
+				text += generate_field_constructor(i, nesting, prefix_options)
+				text += tabulate("\n", nesting)
+				field_text += generate_field(i, nesting - 1, prefix_options)
+				field_text += tabulate("\n", nesting - 1)
 			nesting -= 1
 			text += tabulate("var data = {}\n", nesting)
 			text += tabulate("\n", nesting)

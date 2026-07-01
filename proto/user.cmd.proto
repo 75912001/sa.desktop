@@ -17,4 +17,12 @@ enum MsgIDUser {
   AccountCreateRes_CMD = 15; //0x00000F#gateway->client#完成账号档案创建-回复
   RobotPingReq_CMD = 16; //0x000010#client->gateway#机器人压测-请求
   RobotPingRes_CMD = 17; //0x000011#gateway->client#机器人压测-回复
+  AutoEncounterSetReq_CMD = 18; //0x000012#client->gateway#设置自动遇敌-请求
+  AutoEncounterSetRes_CMD = 19; //0x000013#gateway->client#设置自动遇敌-回复
+  CombatBattleStartNotify_CMD = 20; //0x000014#gateway->client#战斗开始-通知
+  CombatRoundActionReq_CMD = 21; //0x000015#client->gateway#战斗回合出手-请求
+  CombatRoundActionRes_CMD = 22; //0x000016#gateway->client#战斗回合出手-回复
+  CombatRoundResultNotify_CMD = 23; //0x000017#gateway->client#战斗回合结果-通知
+  CombatRoundPrepareNotify_CMD = 24; //0x000018#gateway->client#战斗回合准备-通知
+  CombatRoundReadyNotify_CMD = 25; //0x000019#gateway->client#战斗回合出手就绪-通知
 }

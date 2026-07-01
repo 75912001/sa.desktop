@@ -9,13 +9,13 @@ sa 桌面版
 
 ### MVP 范围
 
-- 主运行场景为 `scenes/main.window.tscn`, 当前负责同一个透明窗口内的内容切换. `MainWindow` 启动后只准备透明窗口和系统托盘, 未勾选自动登入时 `ContentRoot` 保持为空; 账号从 `托盘 -> 设置... -> 主控 -> 登陆` 使用 email/password 请求 login HTTP, 成功后继续连接 gateway TCP 完成 `UserVerifyReq`, 再通过 `AccountRecordReq/AccountCreateReq` 获取服务端 `AccountRecord` 并进入 `game.tscn`; 首次角色创建由客户端发起, 当前固定请求 `character_slot_index = 0`.
+- 主运行场景为 `scenes/main.window.tscn`, 当前负责同一个透明窗口内的内容切换. `MainWindow` 启动后只准备透明窗口和系统托盘, 未启用自动登入时 `ContentRoot` 保持为空; 账号凭据从 `托盘 -> 选项... -> 登入` 编辑, 手动点击该页 `登入` 或在 `tray.yaml` 中启用 `setting.login.auto_login` 后使用 email/password 请求 login HTTP, 成功后继续连接 gateway TCP 完成 `UserVerifyReq`, 再通过 `AccountRecordReq/AccountCreateReq` 获取服务端 `AccountRecord` 并进入 `game.tscn`; 角色创建由客户端发起, `AccountCreateReq` 可携带角色槽位、角色资源 ID 和昵称.
 - 第一版不再维护本地记录文件, 客户端不创建本地默认账号或角色记录; 必须先完成联网登录, 默认角色和宠物数据由 server/online 在 `AccountCreateReq` 中初始化, 桌面端只把服务端 `AccountRecord` 缓存在本次运行内存中; 窗口位置、缩放、透明度和穿透状态统一保存到本地运行期 `tray.yaml`.
 - 当前游戏入口使用同一个最大 `800x600` 的透明无边框窗口, 页面切换只替换 `MainWindow/ContentRoot` 的子场景, 不创建新窗口.
 - `MainWindow` 启动时会同步创建系统托盘入口. 托盘菜单只管理主窗口、设置窗口入口和选项窗口入口, 不依赖宠物控制器.
 - 宠物按原始资源大小显示, 默认播放待机动画, 并支持随机挂机动作.
 - 支持桌面拖拽, 释放后靠近屏幕边缘时自动吸附.
-- 支持系统托盘常驻, 托盘固定提供 `设置...`, `选项...` 和 `退出`; `设置... -> 主控 -> 登陆` 中的服务器, 邮箱和密码来自 `setting.login`, 点击 `登入` 或勾选 `自动登入` 会执行 login HTTP -> gateway TCP -> AccountRecord 联网登录链路, 成功后进入游戏页; 缩放和透明滑动条控制主窗口尺寸和内容透明度, `调试` 控制主窗口红色调试边框, `隐藏石器` 控制主窗口显隐, `鼠标穿透` 控制主窗口点击穿透; `自动遇敌` 当前只保存 UI 状态, 客户端本地开战已关闭, 等待 server/online 战斗逻辑接入; `config/tray.yaml.tpl` 提供默认托盘配置模板, 首次启动生成本地 `tray.yaml`, 运行期文件保存窗口位置, 缩放, 透明度, 鼠标穿透, 字体大小, 颜色主题, 调试边框开关, login HTTP 明文开发凭据和设置窗口 UI 状态.
+- 支持系统托盘常驻, 托盘固定提供 `设置...`, `选项...` 和 `退出`; `选项... -> 登入` 中的地址, 邮箱和密码来自 `setting.login`, 点击密码下方的 `登入` 或在 `tray.yaml` 中启用 `setting.login.auto_login` 会执行 login HTTP -> gateway TCP -> AccountRecord 联网登录链路, 成功后进入游戏页, 并在设置页 `全局` 分组标题后显示 `id:xxx`, 在其下方的 `角色` 标签页显示 1-5 号角色槽位; 切换 1-5 标签时显示对应槽位角色的 80% 向下站立动画, 下方显示 uuid, 昵称和等级, 已有角色槽位会把设置窗口标题更新为 `设置-uuid:xxx-昵称-lv:xxx`, 空槽标题为 `设置-未创建角色`, 空槽显示 `创建` 按钮并弹出创建角色对话框选择玩家角色模板和填写 1-12 字符昵称; 设置页和选项页标签左对齐, 选中标签蓝底白字, 未选中标签和标签内容面板透明; 缩放和透明滑动条控制主窗口尺寸和内容透明度, `调试` 控制主窗口红色调试边框, `隐藏石器` 控制主窗口显隐, `鼠标穿透` 控制主窗口点击穿透; `自动遇敌` 在已登录后通过 `AutoEncounterSetReq` 同步到 online, 客户端不再本地生成开战数据; `战斗设置` 是主控页里的按钮, 点击后弹出独立 `战斗设置` 窗口, 第一版先实现 `人物设置` 页并把控件状态保存到 `setting.combat.character`; `config/tray.yaml.tpl` 提供默认托盘配置模板, 首次启动生成本地 `tray.yaml`, 运行期文件保存窗口位置, 缩放, 透明度, 鼠标穿透, 字体大小, 颜色主题, 调试边框开关, login HTTP 明文开发凭据和设置/选项窗口 UI 状态.
 - 缩放和透明度都使用设置窗口滑动条控制, 最小 `10%`, 最大 `100%`; 缩放会改变真实主窗口尺寸, `100%` 对应 `800x600`, 调整时以当前窗口中心为锚点.
 - 支持开关式鼠标穿透, 开启后通过设置窗口恢复可点击.
 
@@ -32,7 +32,7 @@ sa 桌面版
 - `config/pet.yaml`: 宠物配置, 包含动作、方向和帧 ID.
 - `config/pet.skill.yaml`: 宠物技能配置, 由 `ConfigPetSkill` 缓存并通过 `GCfgMgr.petskill` 查询.
 - `config/exp.yaml`: 经验等级配置, 每级只配置累计总经验上界 `max`, `GCfgMgr.experience` 会派生等级下界并按总经验推导当前等级、下一等级总经验和是否最高等级.
-- `config/tray.yaml.tpl`: 托盘、窗口和设置窗口 UI 状态配置模板, 包含 `window.position`, `window.debug_border`, `menu.font_size`, `menu.colors` 和 `setting`; `window.debug_border` 控制 `设置... -> 主控 -> 透明` 下方 `调试` 复选框和主窗口红色调试边框, `setting.window.scale` 控制 `设置... -> 隐藏石器` 下方缩放滑动条的主窗口缩放状态, `setting.window.opacity` 控制其下方 `透明` 滑动条的内容透明度状态, `setting.login.server_url/email/password` 控制 login HTTP 邮箱密码登录, `setting.login.auto_login` 控制启动和勾选时是否自动执行完整联网登录, `setting.login.hide_stoneage` 控制 `设置... -> 隐藏石器` 的主窗口显隐状态, `setting.login.click_through` 控制同一行 `鼠标穿透` 状态, `setting.combat.auto_encounter` 当前只保存 UI 状态且不再触发本地开战; 首次启动时复制生成本地运行期 `tray.yaml`; `tray.yaml` 会被程序整体覆盖写回, 字段注释和默认结构以模板为准; `setting.login.password` 是开发期明文密码, 不适合生产真实账号; `window/menu` 必须完整配置, 缺失或类型错误会在启动读取时 assert; `setting` 是随界面删改变化的本地 UI 状态, 旧 `window.scale` 会迁移为 `setting.window.scale`, 旧 `window.opacity` 会迁移为 `setting.window.opacity`, 旧 `battle_dialog` 会迁移为 `setting` 并保留可识别字段; 不配置托盘菜单项, 菜单宽度, 宠物 ID, 设置窗口, 选项窗口和退出入口.
+- `config/tray.yaml.tpl`: 托盘、窗口和设置/选项窗口 UI 状态配置模板, 包含 `window.position`, `window.debug_border`, `menu.font_size`, `menu.colors` 和 `setting`; `window.debug_border` 控制 `设置... -> 主控 -> 全局` 第一行左侧 `调试` 复选框和主窗口红色调试边框, `setting.window.scale` 控制 `设置... -> 隐藏石器` 下方缩放滑动条的主窗口缩放状态, `setting.window.opacity` 控制其下方 `透明` 滑动条的内容透明度状态, `setting.login.server_url/email/password` 控制 `选项... -> 登入` 中的 login HTTP 邮箱密码登录配置, `setting.login.auto_login` 控制启动时是否自动执行完整联网登录, `setting.login.hide_stoneage` 控制 `设置... -> 隐藏石器` 的主窗口显隐状态, `setting.login.click_through` 控制同一行 `鼠标穿透` 状态, `setting.combat.auto_encounter` 登录后会同步到 online, 不触发客户端本地开战, `setting.combat.character` 保存 `战斗设置 -> 人物设置` 弹窗控件状态; 首次启动时复制生成本地运行期 `tray.yaml`; `tray.yaml` 会被程序整体覆盖写回, 字段注释和默认结构以模板为准; `setting.login.password` 是开发期明文密码, 不适合生产真实账号; `window/menu` 必须完整配置, 缺失或类型错误会在启动读取时 assert; `setting` 是随界面删改变化的本地 UI 状态, 旧 `window.scale` 会迁移为 `setting.window.scale`, 旧 `window.opacity` 会迁移为 `setting.window.opacity`, 旧 `battle_dialog` 会迁移为 `setting` 并保留可识别字段; 不配置托盘菜单项, 菜单宽度, 宠物 ID, 设置窗口, 选项窗口和退出入口.
 - `assets/pack_png_to_tpsheet.py`: 轻量图集合成脚本, 读取指定目录内数字命名 PNG 和 `偏移信息.txt`, 生成同目录 `{目录名}.png` 与 `{目录名}.tpsheet`; 脚本输出现有 TexturePacker 风格 JSON 字段, 不调用 TexturePackerGUI, 不自动安装 Pillow.
 - `addons/codeandweb.texturepacker`: 项目保留的 TexturePacker 插件; 第一版不要启用它批量导入全部 `.tpsheet`, 否则会生成大量 `.tres` 并拖慢编辑器.
 - `addons/miniyaml`: 项目启用的 YAML 插件, 通过 `YAML` autoload 为运行时配置读取和写回提供解析能力; 运行时启动顺序为 `YAML` Autoload -> `GPB` Autoload -> `GPetCalculator` Autoload -> `GCfgMgr` Autoload -> `GTrayConfig` Autoload -> `GRecord` Autoload -> `GCombatFormation` Autoload -> `GMainWindowGuideDrawer` Autoload -> `GMainWindow` Autoload -> `GTray` Autoload -> 主场景, `GPB` 指向 Godobuf 生成并补上 `class_name PB` 和 `extends Node` 的 `proto/sa.pb.gd`, `GPetCalculator` 作为宠物属性计算全局入口生成 SavedBase/Raw 和战斗面板属性, 初始化阶段只随机化 RNG, 不读取配置; `GCfgMgr` 会在主场景运行前触发 `ConfigManager` 初始化, `GRecord` 在完整联网登录成功后保存本次 session 和服务端 `AccountRecord`, `GCombatFormation` 提供战斗双方固定站位和绘制层级计算, `GMainWindowGuideDrawer` 提供主窗口调试辅助线和坐标标注绘制入口, `GMainWindow` 保存 `MainWindow._ready()` 注册的真实主窗口实例, `MainWindow` 管理 ContentRoot 下的业务页面切换, 并创建内部 `WindowController` helper 管理真实 OS 窗口, `GTrayConfig` 作为全局托盘配置入口从 `config/tray.yaml.tpl` 初始化本地 `tray.yaml`, `GTray` 作为全局托盘流程入口通过 `GMainWindow.main_window` 读取 `TrayController` 和 `WindowController`; `ConfigManager` 会先通过 `AssetsConfig` 统一扫描 `assets/pet` 和 `assets/character`, 绑定同 ID `.tpsheet` 和内联 offset, 建立运行期 `id -> FrameTable` 帧表索引; 宠物和角色都使用 `.tpsheet` sprite 内联 `offset: [x, y]`; 随后按 `config load -> config check -> assemble` 初始化 `ConfigPetSkill`, `ConfigPet`, `ConfigCharacter`, `ConfigEnemyGroup` 和 `ConfigExp`, 宠物和角色 Entry 挂载 `FrameTable.frame_by_id` 引用, 宠物技能配置挂载为 `GCfgMgr.petskill`, 经验配置挂载为 `GCfgMgr.experience`; 图集路径由资源 ID 和资源目录常量计算, Entry 在 `get_by_id()` 首次访问时按需懒加载 atlas, 不常驻保存路径字符串; 托盘配置使用 MiniYAML 读取并整体覆盖写回本地运行期文件. 配置 YAML 源文件必须使用标准空格缩进和 LF 换行, 读取阶段不修正 tab 缩进.
@@ -41,7 +41,7 @@ sa 桌面版
 
 角色偏移测试使用 `ConfigCharacter.Entry` 中的角色播放缓存. `AssetsConfig.load()` 会先以 `assets/character` 下 PNG 为主导扫描同 ID `.tpsheet`, 读取 `.tpsheet` sprite 内联 offset 并换算为 `anchor_position`, 再建立角色 ID 到 `frame_by_id` 的帧表索引; 随后 `ConfigCharacter.load()` 通过 MiniYAML 解析标准空格缩进的 `config/character.yaml`, 只消费其中的 `character:` 段, 以 `character_id -> ConfigCharacter.Entry` 形式缓存基础字段和结构化 `direction_weapon_action_frames` 动作帧表; `ConfigCharacter.assemble()` 再把同 ID `frame_by_id` 引用挂到 Entry 并校验动作帧引用, `get_by_id()` 首次访问时按需懒加载图集. YAML 源结构仍是 `weapon -> direction -> action -> frame ids`, 加载进内存后会转换为 `ConfigCharacter.Entry.direction_weapon_action_frames[Vector3i(direction, weapon, action)] -> ConfigCharacter.PlayInfo`, `ids` 保存帧号顺序, 让播放缓存能用方向, 武器类型和动作直接定位帧号表; 角色 `PlayInfo` 不再缓存 `bounds_min`, `bounds_max`, `canvas_anchor_position` 或 `base_size`. `Entry.atlas` 和 `Entry.frame_by_id` 保存角色级共享资源引用, 角色播放速度固定使用 `Constants.ANIMATION_DEFAULT_SPEED`, 角色循环固定使用 `Constants.ANIMATION_DEFAULT_LOOP`, `CharacterFramePlayer` 只处理角色播放入口, 底层逐帧绘制复用 `FramePlayer`. 测试场景按 `character_id / 10` 聚合为四角色颜色组, 例如 `1000011/1000012/1000013/1000014`, 并使用固定预览锚点比较四个颜色变体. 当前可切换 11 个资源完整的角色组, 武器类型下拉框使用角色测试页本地定义的显示列表.
 
-战斗内容脚本位于 `scripts/scene.combat.gd`, `scenes/combat.tscn` 作为透明战斗展示入口绑定 `CombatScene` 脚本, 战斗辅助脚本保留在 `scripts/combat`. `CombatScene` 只消费外部传入的 `CombatBattleStart`, 不再内置默认敌人组、模拟己方单位或单独运行自动开战逻辑. `CombatBattleStartFactory` 仅作为迁移期兼容工具保留, 当前游戏页不会自动调用它; 战斗权威和 online 战斗流程后续在 server/online 中实现. 宠物和角色播放仍复用 `.png + .tpsheet 内联 offset + yaml` 的锚点换算播放链路, 不复制图集, 不生成 `.sprites` 或 `.tres`.
+战斗内容脚本位于 `scripts/scene.combat.gd`, `scenes/combat.tscn` 作为透明战斗展示入口绑定 `CombatScene` 脚本, 战斗辅助脚本保留在 `scripts/combat`. `CombatScene` 消费 online 下发的 `CombatBattleStartNotify`, `CombatRoundPrepareNotify`, `CombatRoundReadyNotify` 和 `CombatRoundResultNotify`: Start 只建场, Prepare 刷新回合号、倒计时、HP、可选动作和 ready 状态, Ready 刷新已提交单位, Result 按事件和 effect 顺序显示文字日志, 播放近战攻击动画并在命中点更新 HP; 回合倒计时使用 `assets/combat/time.png` 和 `assets/combat/time.tpsheet` 的数字帧在战斗场景中心显示, 映射为 `8794=1` 到 `8802=9`, `8803=0`; 每个站位周围 8 方向各有一个距离 60px 的固定攻击点, 攻击者会走到目标原阵营站位周围距离自己当前锚点最近的攻击点, 全场存活单位朝向攻击者, 播放攻击/防御/受伤/倒下, 攻击者离开攻击点回走时其他存活单位恢复默认朝向, 攻击者回到原阵营站位后恢复默认朝向. Result 动画播放期间缓存下一回合 Prepare/Ready, 动画结束后才刷新下一回合 UI 并触发自动战斗提交; 战斗结束后停留 2 秒自动回到 `game.tscn`. `CombatBattleStartFactory` 仅作为迁移期兼容工具保留, 当前游戏页不会自动调用它; 正式战斗权威在 server/online. 宠物和角色播放仍复用 `.png + .tpsheet 内联 offset + yaml` 的锚点换算播放链路, 不复制图集, 不生成 `.sprites` 或 `.tres`.
 
 锚点播放使用同一资源 ID 对应的 PNG、`.tpsheet`、YAML 动作帧表和 `.tpsheet` sprite 内联 offset. offset 只作为加载阶段输入, 没有 offset 的帧使用零偏移; 播放器直接绘制图集 region, 并把 offset 换算成裁剪帧内部的 `anchor_position`, 用于修正帧裁剪尺寸变化导致的动画抖动.
 
@@ -59,11 +59,11 @@ sa 桌面版
 - 拖拽时移动整个小窗口, 而不是只移动窗口内部节点; 窗口范围内未被业务 UI 消费的空白区域可拖动整个窗口, 调试红框只用于观察窗口范围.
 - 设置窗口的透明滑动条作用于 `ContentRoot`, 因此当前挂载的游戏页面会整体透明; MainWindow 透明外壳和调试红框不受该透明度影响.
 - 窗口位置限制在当前屏幕可用区域内, 避免宠物移出屏幕.
-- 位置, 缩放, 透明度, 穿透状态, 调试边框状态, login HTTP 地址和明文开发凭据, 自动登入状态和设置窗口 UI 状态都保存到本地运行期 `tray.yaml`; 主窗口缩放和透明度状态保存到 `setting.window.scale/opacity`, 登录地址和凭据保存到 `setting.login.server_url/email/password`, 自动登入状态保存到 `setting.login.auto_login`, 主窗口显隐状态保存到 `setting.login.hide_stoneage`, 用户期望的鼠标穿透状态保存到 `setting.login.click_through`; 该文件从 `config/tray.yaml.tpl` 首次生成, 后续会被程序整体覆盖写回; 角色记录只保存在本次运行内存中.
+- 位置, 缩放, 透明度, 穿透状态, 调试边框状态, login HTTP 地址和明文开发凭据, 自动登入配置以及设置/选项窗口 UI 状态都保存到本地运行期 `tray.yaml`; 主窗口缩放和透明度状态保存到 `setting.window.scale/opacity`, `选项... -> 登入` 的登录地址和凭据保存到 `setting.login.server_url/email/password`, 启动自动登入配置保存到 `setting.login.auto_login`, 主窗口显隐状态保存到 `setting.login.hide_stoneage`, 用户期望的鼠标穿透状态保存到 `setting.login.click_through`; 该文件从 `config/tray.yaml.tpl` 首次生成, 后续会被程序整体覆盖写回; 角色记录只保存在本次运行内存中.
 - `设置... -> 隐藏石器` 使用显式窗口可见状态; 启动时会按 `setting.login.hide_stoneage` 决定是否默认最小化隐藏窗口; 勾选后通过 `DisplayServer.window_set_mode(WINDOW_MODE_MINIMIZED)` 最小化 Godot 主窗口, 同时临时启用鼠标穿透, 避免透明空窗口挡住桌面点击; 取消勾选时恢复窗口模式和用户原本的穿透设置. Godot 主窗口不调用 `Window.hide()` 切换可见性.
-- 系统托盘右键菜单使用强制 native 的 Godot 自绘菜单窗口, 不设置 `StatusIndicator.menu` 或原生托盘 popup 属性, 避免菜单打开期间阻塞主循环, 并让菜单项点击直接触发窗口控制逻辑; 所有托盘菜单项均为固定功能, 窗口状态、字体大小、颜色主题、调试边框开关和设置窗口 UI 状态由 `tray.yaml` 参数化配置; 菜单宽度按实际文本和字体大小自适应; 菜单项支持鼠标悬停高亮, `设置...` 打开复古设置辅助面板, `选项...` 打开 Godot 非阻塞标签窗口, 菜单失去焦点后会自动关闭.
-- `设置...` 窗口标题为 `设置`, 使用独立 native Window 显示复古两栏辅助面板, 并禁用标题栏最大化按钮. `登陆` 分组会从 `setting.login.server_url/email/password` 读取 login HTTP 地址和邮箱密码, 点击 `登入` 或勾选 `自动登入` 后执行 `/api/login/emailSession` -> gateway TCP verify -> `AccountRecordReq/AccountCreateReq`, 成功后保存服务端 `AccountRecord` 并进入游戏页; 缩放滑动条会控制主窗口尺寸并写回 `setting.window.scale`, 其下方 `透明` 滑动条会控制 `ContentRoot` 透明度并写回 `setting.window.opacity`, `透明` 下方 `调试` 会控制 2px 红色调试边框并写回 `window.debug_border`, `隐藏石器` 会控制主窗口显隐并写回 `setting.login.hide_stoneage`, `鼠标穿透` 会控制主窗口点击穿透并写回 `setting.login.click_through`; `自动遇敌` 当前只写回 `setting.combat.auto_encounter` UI 状态, 不启动本地开战; 其他控件只保存本地 UI 状态到 `setting`, 不启动 `CombatScene`, 不调用外部自动化; 标签页、复选框、下拉框和文本输入变更后即时写回.
-- 选项窗口只保留极简项目信息. 账号登录和调试边框入口统一在 `设置... -> 主控` 中处理.
+- 系统托盘右键菜单使用强制 native 的 Godot 自绘菜单窗口, 不设置 `StatusIndicator.menu` 或原生托盘 popup 属性, 避免菜单打开期间阻塞主循环, 并让菜单项点击直接触发窗口控制逻辑; 所有托盘菜单项均为固定功能, 窗口状态、字体大小、颜色主题、调试边框开关和设置/选项窗口 UI 状态由 `tray.yaml` 参数化配置; 菜单宽度按实际文本和字体大小自适应; 菜单项支持鼠标悬停高亮, `设置...` 打开复古设置辅助面板, `选项...` 打开 Godot 非阻塞标签窗口, 菜单失去焦点后会自动关闭.
+- `设置...` 窗口基础标题为 `设置`, 使用独立普通不透明 native Window 显示复古两栏辅助面板, 并禁用标题栏最大化按钮. `全局` 分组标题后显示当前账号 `id:xxx`, 未登录显示 `id:-`, 分割线保留在 `id` 右侧; 第一行左侧是 `调试`, 直接控制 2px 红色调试边框并写回 `window.debug_border`; 启动时若 `setting.login.auto_login=true`, 会读取 `选项... -> 登入` 保存的 login HTTP 地址和邮箱密码执行 `/api/login/emailSession` -> gateway TCP verify -> `AccountRecordReq/AccountCreateReq`, 成功后保存服务端 `AccountRecord` 并进入游戏页; `全局` 分组下方显示 `角色` 标签页, 以 1-5 号标签展示账号角色槽位, 切换 1-5 标签时显示对应槽位角色的 80% 向下站立动画, 下方显示 uuid, 昵称和等级, 已有角色槽位会把设置窗口标题更新为 `设置-uuid:xxx-昵称-lv:xxx`, 空槽或未登录时标题为 `设置-未创建角色`, 空槽显示 `创建` 按钮; 设置页主标签、角色槽位标签和战斗设置标签左对齐, 选中标签蓝底白字, 未选中标签和标签内容面板透明; 创建角色对话框只列出 `isRole=true` 的角色模板, 昵称去除首尾空白后限制为 1-12 字符, 确定后通过当前 gateway 会话发送 `AccountCreateReq`, 成功后只刷新账号档案和设置页槽位, 不自动切换游戏页当前角色; 缩放滑动条会控制主窗口尺寸并写回 `setting.window.scale`, 其下方 `透明` 滑动条会控制 `ContentRoot` 透明度并写回 `setting.window.opacity`, `隐藏石器` 会控制主窗口显隐并写回 `setting.login.hide_stoneage`, `鼠标穿透` 会控制主窗口点击穿透并写回 `setting.login.click_through`; `自动遇敌` 写回 `setting.combat.auto_encounter`, 已登录时立即同步 `AutoEncounterSetReq`; `自动战斗` 写回 `setting.combat.auto_combat`, 战斗回合 Prepare 到达后按 `战斗设置 -> 人物设置` 自动提交角色和战斗宠动作, 战斗中勾选时若当前没有 Result 动画则立即尝试当前回合自动提交, 若上一回合动画仍在播放则等动画结束并应用下一回合 Prepare 后再提交, 第一回合优先使用已勾选的首次动作, 其他情况使用一般动作, 但只提交服务端 `CombatActionOption` 明确允许的动作; `战斗设置` 按钮打开独立 `战斗设置` native Window, 第一版 `人物设置` 页复刻旧版人物动作、宠物动作、贫血和复活控件, 人物动作支持攻击、防御、使用精灵、使用魔法和逃跑, 选择 `使用魔法` 时第二列切换为帽子精灵、衣服精灵、武器精灵、左饰精灵和右饰精灵, 贫血百分比使用 0-100 滑动条, 宠物首次动作和一般动作从当前 `PetCarryStatus_Battle` 战斗宠的非 0 技能槽填充并默认选择第一个技能, 无登录或无战斗宠时显示 `1. 无`; 标签页、复选框、下拉框、滑动条、数值框和文本输入变更后即时写回.
+- `选项...` 窗口标题为 `选项`, 使用独立普通不透明 native Window 显示非阻塞标签窗口. `登入/关于` 标签左对齐, 选中标签蓝底白字, 未选中标签和标签内容面板透明; 第一页 `登入` 编辑 `setting.login.server_url/email/password`, 地址、邮箱和密码标签为黑色, 输入框底色与设置页状态输入框一致, 输入变更后即时写回本地 `tray.yaml`, 密码右侧 `👁` 按钮可显示或隐藏密码, 密码下方的 `登入` 按钮使用设置页 `战斗设置` 按钮同款背景和文字颜色并执行 login HTTP -> gateway TCP -> AccountRecord 联网登录链路; `关于` 页保留极简项目信息. 调试边框入口仍在 `设置... -> 主控` 中处理.
 - Godot-only 优先. 如果纯 Godot 无法稳定隐藏 Windows 任务栏按钮, 先记录为已知限制, 后续再评估 Win32/GDExtension.
 
 ## 项目目录
@@ -73,12 +73,12 @@ sa 桌面版
 - `config/`: 游戏配置, 包含宠物、角色、敌人组、经验和托盘模板等配置.
 - `config/pet.skill.yaml`: 宠物技能配置, 由 `ConfigPetSkill` 缓存并通过 `GCfgMgr.petskill` 查询.
 - `config/exp.yaml`: 经验等级配置, 由 `ConfigExp` 缓存并通过 `GCfgMgr.experience` 查询.
-- `config/tray.yaml.tpl`: 托盘右键菜单样式、窗口状态、调试开关和设置窗口 UI 状态模板, `window` 下保存位置和调试边框, `menu` 下保存 `font_size` 和 `colors`, `setting` 下保存复古设置辅助面板控件状态, 其中 `setting.window.scale` 控制主窗口缩放, `setting.window.opacity` 控制内容透明度, `setting.login.server_url/email/password` 控制 login HTTP 邮箱密码登录, `setting.login.auto_login` 控制启动自动执行完整联网登录, `setting.login.hide_stoneage` 控制主窗口显隐, `setting.login.click_through` 控制鼠标穿透, `setting.combat.auto_encounter` 当前只保存 UI 状态; 所有托盘菜单项都是固定功能, 不在配置中声明; 本地运行期 `tray.yaml` 首次启动自动生成且不入库.
+- `config/tray.yaml.tpl`: 托盘右键菜单样式、窗口状态、调试开关和设置/选项窗口 UI 状态模板, `window` 下保存位置和调试边框, `menu` 下保存 `font_size` 和 `colors`, `setting` 下保存复古设置辅助面板和选项面板控件状态, 其中 `setting.window.scale` 控制主窗口缩放, `setting.window.opacity` 控制内容透明度, `setting.login.server_url/email/password` 控制 `选项... -> 登入` 的 login HTTP 邮箱密码登录配置, `setting.login.auto_login` 控制启动自动执行完整联网登录, 当前不在设置窗口显示复选框, `setting.login.hide_stoneage` 控制主窗口显隐, `setting.login.click_through` 控制鼠标穿透, `setting.combat.auto_encounter` 当前只保存 UI 状态; 所有托盘菜单项都是固定功能, 不在配置中声明; 本地运行期 `tray.yaml` 首次启动自动生成且不入库.
 - `config/enemy.group.yaml`: 战斗展示用敌人组配置.
 - `proto/`: 本地协议生成工作区. `D:\src\github.com\server\proto` 是唯一协议源, `proto/gen.sh` 每次生成前会从 server/proto 单向同步共享协议文件, `proto/sa.proto` 只作为 Godobuf 总入口 import 当前需要的协议.
 - `proto/sa.pb.gd`: Godobuf 生成的 GDScript 协议脚本. `proto/gen.sh` 会在生成后给文件头补上 `class_name PB` 和 `extends Node`, 删除生成过程产生的 `proto/sa.pb.gd.uid`, 让 `sa.pb.gd` 作为唯一提交的 GDScript 协议产物; 业务代码通过 `GPB.XXX` 使用协议类和枚举.
 - `scenes/`: Godot `.tscn` 场景.
-- `scenes/main.window.tscn`: 主运行场景, 根节点为 `MainWindow`, 持有 `ContentRoot` 并切换游戏内容; 启动时只创建场景内 `TrayController` 和内部 `WindowController` helper, 并把真实主窗口实例注册到 `GMainWindow.main_window`; 托盘初始化和托盘请求转发由全局 `GTray` 管理, 托盘配置由全局 `GTrayConfig` 管理, 未勾选自动登入时不加载业务页面.
+- `scenes/main.window.tscn`: 主运行场景, 根节点为 `MainWindow`, 持有 `ContentRoot` 并切换游戏内容; 启动时只创建场景内 `TrayController` 和内部 `WindowController` helper, 并把真实主窗口实例注册到 `GMainWindow.main_window`; 托盘初始化和托盘请求转发由全局 `GTray` 管理, 托盘配置由全局 `GTrayConfig` 管理, 未启用自动登入时不加载业务页面.
 - `scenes/game.tscn`: 透明游戏页, 读取运行期内存角色记录并播放角色站立动画.
 - `scenes/combat.tscn`: 透明战斗入口, 绑定 `scripts/scene.combat.gd` 中的 `CombatScene` 展示脚本, 可展示外部传入的 `CombatBattleStart`.
 - `scripts/`: Godot `.gd` 脚本.
@@ -113,17 +113,22 @@ SERVER_PROTO_DIR=D:/src/github.com/server/proto ./proto/gen.sh
 
 ## 战斗开战前协议
 
-`server/proto/combat.proto` 当前只定义开战快照, 不定义回合指令和结算; 本项目的 `proto/combat.proto` 是生成前从 server/proto 同步来的副本. `CombatBattleStart` 只包含 `battle_id` 和场上可见 `unit_list`; 背包宠物和备用宠物不进入开战快照, 避免把对方不应看到的资源发给客户端. online 战斗逻辑尚未实现, 客户端不再继续扩大本地权威战斗结果.
+`server/proto/combat.proto` 和 `server/proto/user.proto` 定义 server 权威战斗协议; 本项目的 `proto/*.proto` 是生成前从 server/proto 同步来的副本. `CombatBattleStart` 包含 `battle_id` 和场上可见 `unit_list`; 背包宠物和备用宠物不进入开战快照, 避免把对方不应看到的资源发给客户端. 客户端只发送自动遇敌开关和单位级出手意图, 开战、回合号、100 秒 deadline、敌方选招、默认动作、回合结果事件链和后续结算都由 online 下发.
 
 - 战斗玩家单位使用 `CombatUnit.Key.account_uid + CombatUnit.Key.character_uuid + CombatUnit.Key.pet_uuid` 作为同一场战斗内唯一主键; `position` 只表示阵型/显示槽位, 不参与单位身份.
 - 角色单位: `account_uid=AccountRecord.uid`, `character_uuid=角色记录 UUID`, `pet_uuid=0`, `character_id=角色资源 ID`, `pet_id=0`.
 - 玩家出战宠物单位: `account_uid=AccountRecord.uid`, `character_uuid=归属角色记录 UUID`, `pet_uuid=宠物记录 UUID`, `character_id=归属角色资源 ID`, `pet_id=宠物资源 ID`.
 - 怪物单位: `account_uid=0`, `character_uuid=0`, `pet_uuid=本场战斗临时 UUID`, `character_id=0`, `pet_id=config/enemy.group.yaml 引用的宠物模板 ID`.
-- 发起方 1-5 号位是角色位, 6-10 号位是对应角色携带宠物位; 当前客户端不再自动生成本地遇敌战斗, 后续 online 战斗入口应由服务端决定双方单位并下发快照.
+- 发起方 1-5 号位是角色位, 6-10 号位是对应角色携带宠物位; 客户端不再自动生成本地遇敌战斗, `setting.combat.auto_encounter` 会通过 `AutoEncounterSetReq` 同步给 online, 由 online 触发 `CombatBattleStartNotify`.
 - 接受方如果 1-5 号位是角色位, 6-10 号位是对应角色携带宠物位; 如果接受方全是宠物, 则从 1,2,3... 顺延放置.
 - `character_id != 0 && pet_id == 0` 表示角色单位, `character_id != 0 && pet_id != 0` 表示玩家宠物单位, `character_id == 0 && pet_id != 0` 表示怪物单位, `character_id == 0 && pet_id == 0` 为非法单位.
 - `mount_pet_id != 0` 表示当前单位挂载骑宠资源, `mount_pet_id == 0` 表示没有骑宠; 骑宠记录 UUID 不单独传递.
-- 开战快照不通过 `CombatBattleStart` 传递宠物技能列表; 技能与结算规则后续由 server/online 战斗流程统一定义和下发.
+- 开战快照不通过 `CombatBattleStart` 传递宠物技能列表; 客户端按 `pet.yaml` 的技能槽展示战斗宠按钮, 提交时由 online 校验技能必须来自当前战斗宠技能槽.
+- `CombatRoundActionReq` 是单位级出手消息, 每次只提交一个 `CombatUnitKey + action_type + action_id + target_key`; 角色首版只允许攻击或防御, 战斗宠首版只允许技能.
+- `CombatBattleStartNotify` 只下发 `CombatBattleStart`; 回合号、倒计时、HP 和可操作状态由随后到达的 `CombatRoundPrepareNotify` 承载.
+- `CombatRoundPrepareNotify` 对应旧版 `BP/BC/BA` 的 typed pb 表达, 包含当前回合号、server 时间、deadline、全场 `CombatUnitState`、可控单位 `CombatActionOption`、必须提交和已提交单位列表.
+- `CombatRoundReadyNotify` 在每次合法出手后推送完整 ready 状态, 客户端据此刷新“已提交几/几”和按钮禁用状态.
+- `CombatRoundResultNotify` 只返回已结算回合的 `intent_list`, `event_list`, `battle_finished` 和 `settlement`; 下一回合统一等待新的 `CombatRoundPrepareNotify`. `intent_list` 只表示本回合选择或由服务端默认填充的出手意图, `event_list` 使用 `event_id + parent_event_id` 表达攻击, 反击, 合击和状态触发链, 每个事件的 `effect_list` 按顺序承载 Damage, Guard, UnitAlive 等表现和状态变化. desktop 按 `event_id/effect_id` 顺序回放动画和状态变化, 多来源/多目标首版逐目标串行播放. `battle_finished=true` 时携带空奖励结算, HP 扣减不写回账号档案.
 - `CombatCamp_Initiator=0` 表示战斗发起方, `CombatCamp_Defender=1` 表示被攻击方; 双方阵营都存在 `character_id != 0` 的角色或玩家宠物单位时推导为 PVP, 只有一方存在 `character_id != 0` 的单位时推导为 PVE.
 - `CombatUnitAttribute` 不传等级字段, 调用方统一使用 `exp` 和配置侧规则推导等级.
 
@@ -131,14 +136,14 @@ SERVER_PROTO_DIR=D:/src/github.com/server/proto ./proto/gen.sh
 
 - `WindowController`: `MainWindow` 内部窗口行为 helper, 不作为 Autoload 暴露; 具体执行真实 OS 窗口控制.
 - `TrayController`: 控制系统托盘图标和固定功能菜单.
-- `SettingDialogController`: 控制托盘 `设置...` 打开的复古设置辅助面板, 使用独立 native Window; `登陆` 分组读取和写回 `setting.login.server_url/email/password`, 通过 `AuthClient` 执行 login HTTP -> gateway TCP -> AccountRecord 完整联网登录, 成功后把服务端 `AccountRecord` 保存到 `GRecord` 并进入游戏页, 缩放滑动条直接控制主窗口尺寸并写回 `setting.window.scale`, 透明滑动条直接控制 `ContentRoot` 透明度并写回 `setting.window.opacity`, `调试` 直接控制主窗口调试边框并写回 `window.debug_border`, `隐藏石器` 直接控制主窗口显隐并写回 `setting.login.hide_stoneage`, `鼠标穿透` 直接控制主窗口点击穿透并写回 `setting.login.click_through`, `自动遇敌` 当前只写回 UI 状态, 其他控件只保存本地 UI 状态, 不启动本地业务模拟或外部自动化.
+- `SettingDialogController`: 控制托盘 `设置...` 打开的复古设置辅助面板, 使用独立 native Window; `全局` 分组标题后显示当前账号 ID, 启动自动登入时读取 `setting.login.server_url/email/password` 并通过 `AuthClient` 执行 login HTTP -> gateway TCP -> AccountRecord 完整联网登录, 登录凭据和手动登入按钮由 `OptionsDialogController` 的 `登入` 页维护, 登录成功后把服务端 `AccountRecord` 保存到 `GRecord` 并进入游戏页, 并在角色 1-5 标签页刷新账号角色槽位; 切换 1-5 标签时显示对应槽位角色的 80% 向下站立动画, 下方显示 uuid, 昵称和等级, 并按槽位状态把窗口标题更新为 `设置-uuid:xxx-昵称-lv:xxx` 或 `设置-未创建角色`, 空槽可打开创建角色对话框选择 `isRole=true` 角色模板并填写昵称; 设置页标签左对齐, 选中蓝底白字, 未选中和内容面板透明; 缩放滑动条直接控制主窗口尺寸并写回 `setting.window.scale`, 透明滑动条直接控制 `ContentRoot` 透明度并写回 `setting.window.opacity`, `调试` 直接控制主窗口调试边框并写回 `window.debug_border`, `隐藏石器` 直接控制主窗口显隐并写回 `setting.login.hide_stoneage`, `鼠标穿透` 直接控制主窗口点击穿透并写回 `setting.login.click_through`, `自动遇敌` 写回 UI 状态并在已登录时通知 `GTray` 同步 online, `战斗设置` 按钮打开战斗设置弹窗并维护 `setting.combat.character`, 其他控件只保存本地 UI 状态, 不启动本地业务模拟或外部自动化.
 - `NetHttp`: 位于 `scripts/net/net.http.gd`, 封装通用 JSON HTTP POST, 负责 HTTPRequest 生命周期、JSON 编解码和网络错误文案; HTTP 状态码对应的业务语义交给上层客户端处理.
 - `LoginClient`: 位于 `scripts/net/login.client.gd`, 基于 `NetHttp` 封装 `POST /api/login/emailSession`, 请求体为 `email/password`, 成功响应保存 `account/uid/connectTicket/ticketExpireTimestampMs/gatewayKey/gatewayAddr`.
-- `GatewayClient`: 位于 `scripts/net/gateway.client.gd`, 使用 login 返回的 `gatewayAddr/connectTicket` 建立 TCP 连接, 按 24 字节小端包头发送 `UserVerifyReq`, 再发送 `AccountRecordReq` 或携带 `character_slot_index = 0` 的 `AccountCreateReq`, 成功后把服务端 `AccountRecord` 放入登录 session; 登录完成后保留心跳.
-- `AuthClient`: 位于 `scripts/net/auth.client.gd`, 编排 `LoginClient` 和 `GatewayClient`, 对设置窗口只暴露完整联网登录成功或失败信号.
-- `OptionsDialogController`: 控制托盘 `选项...` 打开的项目信息窗口.
+- `GatewayClient`: 位于 `scripts/net/gateway.client.gd`, 使用 login 返回的 `gatewayAddr/connectTicket` 建立 TCP 连接, 按 24 字节小端包头发送 `UserVerifyReq`, 再发送 `AccountRecordReq` 或携带角色槽位、角色资源 ID 和昵称的 `AccountCreateReq`, 成功后把服务端 `AccountRecord` 放入登录 session; 登录完成后保留心跳, 支持继续发送 `AccountCreateReq` 创建空角色槽, 支持 `AutoEncounterSetReq`, `CombatRoundActionReq` 和 session_id=0 的战斗开始/回合结果推送.
+- `AuthClient`: 位于 `scripts/net/auth.client.gd`, 编排 `LoginClient` 和 `GatewayClient`, 对设置/选项窗口只暴露完整联网登录成功或失败信号; 登录成功后 `GatewayClient` 会释放给 `GTray` 持有, 让战斗推送生命周期不依赖设置或选项窗口.
+- `OptionsDialogController`: 控制托盘 `选项...` 打开的标签窗口, 第一页 `登入` 读取和写回 `setting.login.server_url/email/password`, 复用设置页输入框和按钮主题, 密码右侧提供显示/隐藏按钮, 并在密码下方提供手动 `登入` 按钮和登录状态显示; `关于` 页展示项目信息.
 - `GMainWindow`: Godot Autoload 主窗口实例入口, 全局单例统一使用 `G` 前缀; 只保存 `MainWindow._ready()` 注册的真实主窗口实例, 不执行窗口初始化, 方便托盘和后续窗口相关模块直接通过 `GMainWindow.main_window` 访问主窗口.
-- `GTray`: Godot Autoload 全局托盘流程入口, 全局单例统一使用 `G` 前缀; 通过 `GMainWindow.main_window` 读取 `TrayController` 和 `WindowController`, 处理账号登录完成后的页面跳转和调试边框重绘.
+- `GTray`: Godot Autoload 全局托盘流程入口, 全局单例统一使用 `G` 前缀; 通过 `GMainWindow.main_window` 读取 `TrayController` 和 `WindowController`, 处理账号登录完成后的页面跳转和调试边框重绘; 登录成功后持有 `GatewayClient`, 同步自动遇敌开关, 接收 online 战斗推送并切入 `CombatScene`.
 - `GTrayConfig`: Godot Autoload 全局托盘配置入口, 全局单例统一使用 `G` 前缀; 负责窗口状态、菜单字体大小、颜色主题、调试边框开关和设置窗口 UI 状态的读取与写回, 本地运行期 `tray.yaml` 缺失或 window/menu 不完整时从模板重建, `setting` 缺失或字段结构落后时会按当前模板补齐并保留可识别值, 旧 `window.scale` 会迁移为 `setting.window.scale`, 旧 `window.opacity` 会迁移为 `setting.window.opacity`, 旧 `battle_dialog` 会迁移为 `setting`, 模板缺失、字段类型错误或写回失败时直接 assert 暴露问题.
 - `GCombatFormation`: Godot Autoload 全局战斗站位入口, 全局单例统一使用 `G` 前缀; 提供发起方和接受方各 10 个固定窗口坐标, 并按锚点 y 值计算绘制层级.
 - `GMainWindowGuideDrawer`: Godot Autoload 主窗口调试辅助绘制入口, 全局单例统一使用 `G` 前缀; 绘制 17 条窗口对角辅助线、双方固定点位和坐标标签, 不新增绘制节点, 不参与鼠标命中和输入分发.
@@ -146,7 +151,7 @@ SERVER_PROTO_DIR=D:/src/github.com/server/proto ./proto/gen.sh
 - `GPetCalculator`: Godot Autoload 宠物属性计算入口, 全局单例统一使用 `G` 前缀; 位于 `GPB` 后, `GCfgMgr` 前, 初始化阶段只随机化 RNG, 具体创建和升级方法在调用时读取 `GCfgMgr.pet_config`; 提供 `create_pet(pet_id, level)`, `calculate_pet_hp(...)`, `calculate_pet_attack(...)`, `calculate_pet_defense(...)`, `calculate_pet_agility(...)` 和 `upgrade_pet(...)`, 统一生成 SavedBase/Raw, 换算战斗面板属性并处理宠物升级 Raw 累加.
 - `GRecord`: Godot Autoload 运行期账号档案入口, 全局单例统一使用 `G` 前缀; 作为 `Node` Autoload 保存当前服务端 `AccountRecord` 和完整登录 session, 只允许在 HTTP + gateway + AccountRecord 流程成功后写入.
 - `GPB`: Godot Autoload 协议入口, 指向 `proto/sa.pb.gd`, 运行期业务脚本优先通过 `GPB.AccountRecord`, `GPB.CharacterRecord`, `GPB.AssetIDRecord` 等名字访问 Godobuf 生成类型.
-- `GameScene`: 游戏内容场景, 使用 `GRecord.account_record` 中已由服务端登录流程准备好的 `AccountRecord` 读取默认角色, 通过 `CharacterRecord.asset_id` 获取角色资源 ID, 再用 `CharacterFramePlayer` 按角色资源 100% 原始尺寸播放空手向下站立动画并显示角色信息; 自动遇敌入口当前临时关闭, 等待 server/online 战斗逻辑接入.
+- `GameScene`: 游戏内容场景, 使用 `GRecord.account_record` 中已由服务端登录流程准备好的 `AccountRecord` 读取默认角色, 通过 `CharacterRecord.asset_id` 获取角色资源 ID, 再用 `CharacterFramePlayer` 按角色资源 100% 原始尺寸播放空手向下站立动画并显示角色信息; 自动遇敌由 `GTray` 同步给 online 并等待服务端推送开战.
 - `Constants`: 集中定义项目配置文件路径、主窗口业务场景路径、窗口尺寸、调试边框参数、宠物和角色资源目录、动画播放默认参数和运行期 proto 枚举顺序数组. 宠物/角色 ID 范围、稀有度范围、方向、元素、动作和武器类型统一来自协议生成枚举; 因这些枚举参与 `const` 初始化, `Constants` 内部保留本地 `Proto` preload, 运行期调用方优先使用 `GPB`; 配置表字符串 key 不放在公共常量中, 只在对应配置解析或显示边界转换为枚举.
 - `Share`: 集中放置跨模块复用的轻量工具函数, 包括配置字段读取、基础类型解析、资源 ID 范围判断和资源图集路径推导.
 - `GCfgMgr`: Godot Autoload 全局入口, 全局单例统一使用 `G` 前缀; 位于 `GPetCalculator` Autoload 后启动, 在主场景前触发 `ConfigManager` 初始化, 并暴露 `petskill`, `pet_config`, `character_config`, `enemy_group_config` 和 `exp`.
@@ -163,7 +168,7 @@ SERVER_PROTO_DIR=D:/src/github.com/server/proto ./proto/gen.sh
 - `WindowsClickThroughHelper`: 调用 Windows native helper, 对主窗口切换真实点击穿透.
 - `ConfigEnemyGroup`: 缓存 `config/enemy.group.yaml` 的敌人组配置, 提供 ID 查询和 `get_enemy_group(id) -> EnemyGroupEntry` 给战斗场景复用; `load()` 严格校验 `enemyGroups` 字段、敌人组 ID、名称、数量范围、等级范围、捕获和宝宝概率、Boss/普通组规则以及 enemy 条目结构, `check()` 只校验 enemy 引用的宠物模板 ID 是否存在.
 - `ConfigExp`: 缓存 `config/exp.yaml` 的经验等级配置, YAML 每级只声明累计总经验上界 `max`, 加载时派生运行期 `min_exp`; 提供 `get_level(total_exp)`, `get_level_min_exp(level)`, `get_next_level_total_exp(total_exp)` 和 `is_max_level(total_exp)`; 经验参数都是累计总经验, 最高级没有下一等级时返回 `-1`, 迁移期兼容战斗工厂可用 `get_level_min_exp(level)` 写入能推导出指定等级的最低总经验.
-- `CombatScene`: 战斗内容模块脚本, 位于 `scripts/scene.combat.gd`, 只消费外部 `CombatBattleStart` 展示开战单位; 未传入快照时直接 assert, 不在展示层生成默认战斗.
+- `CombatScene`: 战斗内容模块脚本, 位于 `scripts/scene.combat.gd`, 消费 online 下发的 Start/Prepare/Ready/Result 战斗推送展示开战单位、HP、回合号、倒计时、可选动作和文字事件日志, 并把每个单位出手作为独立 `CombatRoundActionReq` 提交; 收到 battle_finished 结果后停留 2 秒自动返回游戏页.
 - `CombatFormation`: 位于 `scripts/combat/combat.formation.gd`, 通过 `GCombatFormation` Autoload 暴露; 按固定窗口坐标计算发起方和接受方各 10 个战斗站位, 并按锚点 y 值计算绘制层级.
 
 ## 序列帧播放流程
@@ -280,18 +285,19 @@ flowchart TD
 - 需要修正角色锚点时, 修改对应角色 `.tpsheet` sprite 的 `offset: [x, y]` 字段; 运行期会换算成 `anchor_position`, 修改后通过角色偏移测试场景确认锚点稳定.
 - 运行主场景, 确认窗口最大为 `800x600` 透明无边框窗口, 未登录时 `ContentRoot` 为空且根 viewport 保持透明背景.
 - 运行主场景, 切换到 GoLand 或其他普通应用窗口后, 确认主桌宠窗口仍保持在上层.
-- 运行主场景, 打开 `托盘 -> 设置... -> 主控`, 使用默认 `setting.login.server_url/email/password` 点击 `登入` 后确认 login HTTP 成功, gateway TCP verify 成功, `GRecord.login_session` 包含 `uid/connectTicket/gatewayAddr/heartbeatSession/accountRecord`, `GRecord.account_record` 是服务端 `AccountRecord`, 并进入 `game.tscn`, 且不会创建本地记录文件.
-- 重启主场景后确认已勾选 `自动登入` 时会使用 `setting.login` 中的明文开发凭据自动请求 login HTTP, 成功后进入 `game.tscn` 并使用 `CharacterFramePlayer` 展示角色站立动画; login 服务未启动时应显示登录失败且不进入游戏页.
-- 打开 `托盘 -> 设置... -> 主控`, 勾选和取消 `透明` 下方的 `调试`, 验证 2px 红边、两组窗口对角辅助线和双方固定点位序号坐标标注立即显示或隐藏, 且 `tray.yaml` 中 `window.debug_border` 被同步修改.
+- 运行主场景, 打开 `托盘 -> 选项... -> 登入`, 确认地址、邮箱和密码来自 `setting.login.server_url/email/password`, 修改后会即时写回 `tray.yaml`; 点击密码右侧 `👁` 按钮可显示或隐藏密码; 点击密码下方 `登入` 后确认 login HTTP 成功, gateway TCP verify 成功, `GRecord.login_session` 包含 `uid/connectTicket/gatewayAddr/heartbeatSession/accountRecord`, `GRecord.account_record` 是服务端 `AccountRecord`, `设置... -> 主控 -> 全局` 分组下方 `角色` 标签页切换 1-5 标签时显示对应槽位角色的 80% 向下站立动画, 下方显示 uuid, 昵称和等级, 已有角色槽位标题显示 `设置-uuid:xxx-昵称-lv:xxx`, 空槽标题显示 `设置-未创建角色`, 空槽可通过创建角色对话框请求服务端创建, 并进入 `game.tscn`, 且不会创建本地记录文件.
+- 重启主场景后确认 `setting.login.auto_login=true` 时会使用 `setting.login` 中的明文开发凭据自动请求 login HTTP, 成功后进入 `game.tscn` 并使用 `CharacterFramePlayer` 展示角色站立动画; login 服务未启动时应显示登录失败且不进入游戏页.
+- 打开 `托盘 -> 设置... -> 主控`, 勾选和取消 `全局` 第一行左侧的 `调试`, 验证 2px 红边、两组窗口对角辅助线和双方固定点位序号坐标标注立即显示或隐藏, 且 `tray.yaml` 中 `window.debug_border` 被同步修改.
 - 登录进入 `game.tscn` 后按住窗口范围内空白区域拖动, 验证整个透明窗口移动; 点击 game 按钮、输入框或其他控件时不触发窗口拖拽; 关闭 `调试` 后仍可拖拽.
-- 登录进入 `game.tscn` 后通过 `设置... -> 主控 -> 登陆` 中 `隐藏石器` 下方的缩放滑动条切换缩放, 验证 `100%` 时真实窗口为 `800x600`, `50%` 时约为 `400x300`, 且窗口以中心为锚点缩放, 角色、文本和页面控件一起缩放.
-- 登录进入 `game.tscn` 后通过 `设置... -> 主控 -> 登陆` 中 `缩放` 下方的 `透明` 滑动条切换透明度, 验证游戏文本、角色动画和 `ContentRoot` 当前页面整体同步变透明, 且调试红框、窗口对角辅助线和双方固定点位标注不随内容透明度变淡.
-- 登录进入游戏页后开启自动遇敌, 验证当前只写回 `setting.combat.auto_encounter` UI 状态, 游戏页提示等待 online 战斗逻辑接入, 不生成本地 `CombatBattleStart`, 不切入战斗页.
-- 运行主场景, 验证启动后系统托盘图标出现, 右键菜单可打开且只显示 `设置...`, `选项...` 和退出; 点击 `设置...` 后确认设置窗口标题为 `设置`, 显示近似参考图的复古两栏面板, 缩放滑动条位于 `隐藏石器` 下方, `透明` 滑动条位于 `缩放` 下方, `调试` 复选框位于 `透明` 下方, 且 `鼠标穿透` 位于 `隐藏石器` 右侧.
+- 登录进入 `game.tscn` 后通过 `设置... -> 主控 -> 全局` 中 `隐藏石器` 下方的缩放滑动条切换缩放, 验证 `100%` 时真实窗口为 `800x600`, `50%` 时约为 `400x300`, 且窗口以中心为锚点缩放, 角色、文本和页面控件一起缩放.
+- 登录进入 `game.tscn` 后通过 `设置... -> 主控 -> 全局` 中 `缩放` 下方的 `透明` 滑动条切换透明度, 验证游戏文本、角色动画和 `ContentRoot` 当前页面整体同步变透明, 且调试红框、窗口对角辅助线和双方固定点位标注不随内容透明度变淡.
+- 登录进入游戏页后开启自动遇敌, 验证 `setting.combat.auto_encounter` 会写回本地配置并同步 `AutoEncounterSetReq`; 等待 online 下发 `CombatBattleStartNotify` 后进入战斗页, 收到 `CombatRoundPrepareNotify` 后刷新回合号、中心数字倒计时、HP、可选动作和 ready 状态, 验证倒计时 `100/99/10/9/0` 使用 `assets/combat/time.tpsheet` 的正确数字帧且 `0` 使用 `8803`; 未勾选自动战斗时选择角色攻击/防御和战斗宠技能后分别发送单位级 `CombatRoundActionReq`; 勾选自动战斗时验证第一回合按已勾选的首次动作提交角色或宠物动作, 其他回合按一般动作提交; 已在当前回合且尚未提交时再勾选自动战斗, 验证当前无 Result 动画时立即按当前回合设置提交, Result 动画播放中则等动画结束并应用下一回合 Prepare 后再提交; 收到 `CombatRoundReadyNotify` 后刷新已提交状态, 收到 `CombatRoundResultNotify` 后按 `event_list.effect_list` 显示事件日志, 播放走到目标站位周围最近 60px 攻击点、全场存活单位朝向攻击者、攻击/防御/受伤、攻击者离开攻击点时其他单位复位、回站位和倒下动画, 并在命中点更新 HP; 战斗结束后验证 2 秒自动回到 `game.tscn`.
+- 运行主场景, 验证启动后系统托盘图标出现, 右键菜单可打开且只显示 `设置...`, `选项...` 和退出; 点击 `设置...` 后确认设置窗口显示近似参考图的复古两栏面板, 选择 `角色` 的已有槽位时标题为 `设置-uuid:xxx-昵称-lv:xxx`, 选择空槽位时标题为 `设置-未创建角色`, 切换到 `战况/脚本` 时标题恢复为 `设置`; `全局` 标题后显示 `id`, `调试` 复选框位于 `全局` 第一行左侧, 缩放滑动条位于 `隐藏石器` 下方, `透明` 滑动条位于 `缩放` 下方, 且 `鼠标穿透` 位于 `隐藏石器` 右侧.
+- 运行主场景, 打开 `设置... -> 主控`, 点击 `战斗设置` 按钮后确认弹出标题为 `战斗设置` 的独立窗口; `人物设置` 页展示人物动作、宠物动作设定、贫血设置和自动复活设定, 人物动作第一列包含攻击、防御、使用精灵、使用魔法和逃跑, 选择 `使用魔法` 后第二列切换为五个装备精灵位置, 宠物首次动作和一般动作下拉框使用当前战斗宠技能并默认选中第一个技能, 贫血设置中对象/宠物百分比滑动条范围为 0-100, 修改复选框、下拉框、滑动条和数值框后关闭重开, 验证 `tray.yaml` 中 `setting.combat.character` 已写回并恢复.
 - 运行主场景, 勾选 `设置... -> 隐藏石器` 后确认主窗口最小化隐藏并临时启用鼠标穿透, 且 `tray.yaml` 中 `setting.login.hide_stoneage` 写回为 `true`; 取消勾选后确认主窗口恢复显示, 缩放、透明度和 `setting.login.click_through` 对应的鼠标穿透状态恢复为当前配置值, 且 `hide_stoneage` 写回为 `false`.
-- 运行主场景, 修改 `设置...` 窗口中的标签页、其他复选框、下拉框和文本输入, 验证 `tray.yaml` 的 `setting` 会即时写回; 关闭窗口并重新打开后确认控件状态恢复.
+- 运行主场景, 修改 `设置...` 窗口中的标签页、其他复选框、下拉框和数值框, 以及 `选项... -> 登入` 中的文本输入, 验证 `tray.yaml` 的 `setting` 会即时写回; 关闭窗口并重新打开后确认控件状态恢复.
 - 使用旧版无 `setting` 但含 `battle_dialog` 的本地 `tray.yaml` 启动, 验证原有 `window/menu` 设置保留, 且程序会迁移为当前 `setting` 默认字段并保留可识别值.
-- 运行主场景, 修改 `tray.yaml` 的 `window.position`, `setting.window.scale`, `setting.window.opacity`, `window.debug_border`, `menu.font_size/colors`, `setting.login.server_url/email/password`, `setting.login.auto_login` 或 `setting.login.click_through` 后重启, 验证窗口状态、登录配置、自动登入、`setting.login.hide_stoneage` 显隐状态、鼠标穿透状态、菜单样式、调试红边开关和设置窗口控件状态按配置生效; 所有托盘菜单项不受配置隐藏影响.
+- 运行主场景, 修改 `tray.yaml` 的 `window.position`, `setting.window.scale`, `setting.window.opacity`, `window.debug_border`, `menu.font_size/colors`, `setting.login.server_url/email/password`, `setting.login.auto_login` 或 `setting.login.click_through` 后重启, 验证窗口状态、`选项... -> 登入` 登录配置、自动登入、`setting.login.hide_stoneage` 显隐状态、鼠标穿透状态、菜单样式、调试红边开关和设置/选项窗口控件状态按配置生效; 所有托盘菜单项不受配置隐藏影响.
 
 ## 待改进项
 

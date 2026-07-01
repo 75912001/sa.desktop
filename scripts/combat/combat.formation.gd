@@ -33,6 +33,9 @@ const DEFENDER_POSITIONS: Array[Vector2] = [
     Vector2(480.0, 120.0),
 ]
 
+const ATTACK_POINT_DISTANCE := 60.0
+const DIAGONAL_ATTACK_POINT_DISTANCE := 42.4264068712
+
 
 func position_for(camp: int, position_index: int) -> Vector2:
     assert(camp == PB.CombatCamp.CombatCamp_Initiator or camp == PB.CombatCamp.CombatCamp_Defender, "未知战斗阵营: %d" % camp)
@@ -42,6 +45,20 @@ func position_for(camp: int, position_index: int) -> Vector2:
         return DEFENDER_POSITIONS[position_index]
 
     return INITIATOR_POSITIONS[position_index]
+
+
+func attack_points_for(camp: int, position_index: int) -> Array[Vector2]:
+    var center := position_for(camp, position_index)
+    return [
+        center + Vector2(0.0, -ATTACK_POINT_DISTANCE),
+        center + Vector2(DIAGONAL_ATTACK_POINT_DISTANCE, -DIAGONAL_ATTACK_POINT_DISTANCE),
+        center + Vector2(ATTACK_POINT_DISTANCE, 0.0),
+        center + Vector2(DIAGONAL_ATTACK_POINT_DISTANCE, DIAGONAL_ATTACK_POINT_DISTANCE),
+        center + Vector2(0.0, ATTACK_POINT_DISTANCE),
+        center + Vector2(-DIAGONAL_ATTACK_POINT_DISTANCE, DIAGONAL_ATTACK_POINT_DISTANCE),
+        center + Vector2(-ATTACK_POINT_DISTANCE, 0.0),
+        center + Vector2(-DIAGONAL_ATTACK_POINT_DISTANCE, -DIAGONAL_ATTACK_POINT_DISTANCE),
+    ]
 
 
 func z_index_for(camp: int, position_index: int) -> int:

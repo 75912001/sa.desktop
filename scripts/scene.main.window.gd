@@ -28,7 +28,7 @@ var window_controller: WindowController = null
 # 1. 校验 ContentRoot, 防止主场景结构变化后继续执行外部窗口副作用.
 # 2. 创建窗口控制器并配置主窗口, 保证透明、无边框和尺寸正确.
 # 3. 注册 GMainWindow.main_window, GTray 再从全局入口读取主窗口和窗口控制器.
-# 4. 不直接加载业务页. 未勾选自动登入时 ContentRoot 保持为空, 账号登录从托盘设置窗口进入.
+# 4. 不直接加载业务页. 未启用自动登入时 ContentRoot 保持为空, 账号登录从托盘选项窗口进入.
 func _ready() -> void:
     assert(content_root != null, "MainWindow 缺少 ContentRoot, 无法初始化主窗口.")
     GMainWindow.main_window = self

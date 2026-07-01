@@ -7,6 +7,14 @@ extends Node
 signal auth_succeeded(session: Dictionary)
 signal auth_failed(message: String)
 signal gateway_disconnected(message: String)
+signal account_create_completed(account_record)
+signal account_create_failed(message: String)
+signal auto_encounter_set(enabled: bool, server_timestamp_ms: int)
+signal combat_started(battle_start)
+signal combat_round_prepared(prepare)
+signal combat_round_action_accepted(battle_id: int, round_number: int, unit_key)
+signal combat_round_ready(ready)
+signal combat_round_result(result)
 
 const HEADER_SIZE := 24
 const MAX_PACKET_SIZE := 65535
@@ -22,6 +30,14 @@ const MSG_ACCOUNT_RECORD_REQ := 0x00000C
 const MSG_ACCOUNT_RECORD_RES := 0x00000D
 const MSG_ACCOUNT_CREATE_REQ := 0x00000E
 const MSG_ACCOUNT_CREATE_RES := 0x00000F
+const MSG_AUTO_ENCOUNTER_SET_REQ := 0x000012
+const MSG_AUTO_ENCOUNTER_SET_RES := 0x000013
+const MSG_COMBAT_BATTLE_START_NOTIFY := 0x000014
+const MSG_COMBAT_ROUND_ACTION_REQ := 0x000015
+const MSG_COMBAT_ROUND_ACTION_RES := 0x000016
+const MSG_COMBAT_ROUND_RESULT_NOTIFY := 0x000017
+const MSG_COMBAT_ROUND_PREPARE_NOTIFY := 0x000018
+const MSG_COMBAT_ROUND_READY_NOTIFY := 0x000019
 
 const RESULT_SUCCESS := 0
 const RESULT_ALREADY_EXISTS := 0x0007
@@ -74,6 +90,42 @@ func close() -> void:
     verify_sent = false
     auth_completed = false
 
+func is_authenticated() -> bool:
+    return connected and auth_completed and not login_session.is_empty()
+
+func send_auto_encounter_set(enabled: bool) -> void:
+    if not is_authenticated():
+        push_warning("gateway 尚未登录, 无法同步自动遇敌开关.")
+        return
+
+    var req := GPB.AutoEncounterSetReq.new()
+    req.set_enabled(enabled)
+    _send_request(MSG_AUTO_ENCOUNTER_SET_REQ, req.to_bytes())
+
+func send_account_create(slot_index: int, character_id: int, character_nick: String) -> void:
+    if not is_authenticated():
+        account_create_failed.emit("gateway 尚未登录, 无法创建角色.")
+        return
+    if pending_request_message_id != 0:
+        account_create_failed.emit("gateway 正在处理其他请求, 请稍后再创建角色.")
+        return
+
+    _send_account_create_req(slot_index, character_id, character_nick)
+
+func send_combat_round_action(battle_id: int, round_number: int, unit_key, action_type: int, action_id: int, target_key) -> void:
+    if not is_authenticated():
+        push_warning("gateway 尚未登录, 无法提交战斗出手.")
+        return
+
+    var req := GPB.CombatRoundActionReq.new()
+    req.set_battle_id(battle_id)
+    req.set_round(round_number)
+    _copy_combat_unit_key(unit_key, req.new_unit_key())
+    req.set_action_type(action_type)
+    req.set_action_id(action_id)
+    _copy_combat_unit_key(target_key, req.new_target_key())
+    _send_request(MSG_COMBAT_ROUND_ACTION_REQ, req.to_bytes())
+
 func _process(delta: float) -> void:
     tcp.poll()
     var status := tcp.get_status()
@@ -108,9 +160,11 @@ func _send_account_record_req() -> void:
     var req := GPB.AccountRecordReq.new()
     _send_request(MSG_ACCOUNT_RECORD_REQ, req.to_bytes())
 
-func _send_account_create_req() -> void:
+func _send_account_create_req(slot_index: int = 0, character_id: int = 0, character_nick: String = "") -> void:
     var req := GPB.AccountCreateReq.new()
-    req.set_character_slot_index(0)
+    req.set_character_slot_index(slot_index)
+    req.set_character_id(character_id)
+    req.set_character_nick(character_nick)
     _send_request(MSG_ACCOUNT_CREATE_REQ, req.to_bytes())
 
 func _send_heartbeat_req() -> void:
@@ -164,7 +218,11 @@ func _consume_packets() -> void:
         incoming = incoming.slice(packet_length)
         _handle_packet(message_id, session_id, result_id, key, body)
 
-func _handle_packet(message_id: int, _session_id: int, result_id: int, _key: int, body: PackedByteArray) -> void:
+func _handle_packet(message_id: int, session_id: int, result_id: int, _key: int, body: PackedByteArray) -> void:
+    if session_id == 0:
+        _handle_server_push(message_id, result_id, body)
+        return
+
     match message_id:
         MSG_USER_VERIFY_RES:
             _handle_user_verify_res(result_id, body)
@@ -174,8 +232,29 @@ func _handle_packet(message_id: int, _session_id: int, result_id: int, _key: int
             _handle_account_create_res(result_id, body)
         MSG_USER_HEARTBEAT_RES:
             _handle_user_heartbeat_res(result_id, body)
+        MSG_AUTO_ENCOUNTER_SET_RES:
+            _handle_auto_encounter_set_res(result_id, body)
+        MSG_COMBAT_ROUND_ACTION_RES:
+            _handle_combat_round_action_res(result_id, body)
         _:
             push_warning("忽略未知 gateway 消息: 0x%X." % message_id)
+
+func _handle_server_push(message_id: int, result_id: int, body: PackedByteArray) -> void:
+    if result_id != RESULT_SUCCESS:
+        push_warning("gateway 推送失败消息: 0x%X, resultID=%d." % [message_id, result_id])
+        return
+
+    match message_id:
+        MSG_COMBAT_BATTLE_START_NOTIFY:
+            _handle_combat_battle_start_notify(body)
+        MSG_COMBAT_ROUND_PREPARE_NOTIFY:
+            _handle_combat_round_prepare_notify(body)
+        MSG_COMBAT_ROUND_READY_NOTIFY:
+            _handle_combat_round_ready_notify(body)
+        MSG_COMBAT_ROUND_RESULT_NOTIFY:
+            _handle_combat_round_result_notify(body)
+        _:
+            push_warning("忽略未知 gateway 推送: 0x%X." % message_id)
 
 func _handle_user_verify_res(result_id: int, body: PackedByteArray) -> void:
     pending_request_message_id = 0
@@ -232,9 +311,15 @@ func _handle_account_record_res(result_id: int, body: PackedByteArray) -> void:
 func _handle_account_create_res(result_id: int, body: PackedByteArray) -> void:
     pending_request_message_id = 0
     if result_id == RESULT_ALREADY_EXISTS:
+        if auth_completed:
+            account_create_failed.emit("角色槽位已被占用.")
+            return
         _send_account_record_req()
         return
     if result_id != RESULT_SUCCESS:
+        if auth_completed:
+            account_create_failed.emit("创建角色失败, resultID=%d." % result_id)
+            return
         _fail("创建账号档案失败, resultID=%d." % result_id)
         return
 
@@ -245,12 +330,23 @@ func _handle_account_create_res(result_id: int, body: PackedByteArray) -> void:
 
     var account_record = res.get_account_record()
     if account_record == null or int(account_record.get_account_record_create_timestamp_ms()) <= 0:
+        if auth_completed:
+            account_create_failed.emit("创建后的账号档案无效.")
+            return
         _fail("创建后的账号档案无效.")
         return
 
     var record_error := _validate_account_record(account_record)
     if not record_error.is_empty():
+        if auth_completed:
+            account_create_failed.emit(record_error)
+            return
         _fail(record_error)
+        return
+
+    if auth_completed:
+        login_session["accountRecord"] = account_record
+        account_create_completed.emit(account_record)
         return
 
     _complete_auth(account_record)
@@ -269,6 +365,69 @@ func _handle_user_heartbeat_res(result_id: int, body: PackedByteArray) -> void:
     login_session["heartbeatSession"] = heartbeat_session
     login_session["serverTimestampMs"] = int(res.get_server_timestamp_ms())
     heartbeat_elapsed = 0.0
+
+func _handle_auto_encounter_set_res(result_id: int, body: PackedByteArray) -> void:
+    pending_request_message_id = 0
+    if result_id != RESULT_SUCCESS:
+        push_warning("设置自动遇敌失败, resultID=%d." % result_id)
+        return
+
+    var res := GPB.AutoEncounterSetRes.new()
+    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析自动遇敌响应失败.")
+        return
+
+    auto_encounter_set.emit(bool(res.get_enabled()), int(res.get_server_timestamp_ms()))
+
+func _handle_combat_battle_start_notify(body: PackedByteArray) -> void:
+    var notify := GPB.CombatBattleStartNotify.new()
+    if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析战斗开始通知失败.")
+        return
+
+    var battle_start = notify.get_battle_start()
+    if battle_start == null:
+        push_warning("战斗开始通知缺少开战快照.")
+        return
+
+    combat_started.emit(battle_start)
+
+func _handle_combat_round_action_res(result_id: int, body: PackedByteArray) -> void:
+    pending_request_message_id = 0
+    if result_id != RESULT_SUCCESS:
+        push_warning("提交战斗出手失败, resultID=%d." % result_id)
+        return
+
+    var res := GPB.CombatRoundActionRes.new()
+    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析战斗出手响应失败.")
+        return
+
+    combat_round_action_accepted.emit(int(res.get_battle_id()), int(res.get_round()), res.get_unit_key())
+
+func _handle_combat_round_prepare_notify(body: PackedByteArray) -> void:
+    var prepare := GPB.CombatRoundPrepareNotify.new()
+    if prepare.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析战斗回合准备失败.")
+        return
+
+    combat_round_prepared.emit(prepare)
+
+func _handle_combat_round_ready_notify(body: PackedByteArray) -> void:
+    var ready := GPB.CombatRoundReadyNotify.new()
+    if ready.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析战斗回合就绪失败.")
+        return
+
+    combat_round_ready.emit(ready)
+
+func _handle_combat_round_result_notify(body: PackedByteArray) -> void:
+    var result := GPB.CombatRoundResultNotify.new()
+    if result.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+        push_warning("解析战斗回合结果失败.")
+        return
+
+    combat_round_result.emit(result)
 
 func _complete_auth(account_record) -> void:
     auth_completed = true
@@ -393,3 +552,10 @@ func _read_u64_le(buffer: PackedByteArray, offset: int) -> int:
     for index in range(8):
         value |= int(buffer[offset + index]) << (index * 8)
     return value
+
+func _copy_combat_unit_key(source, target) -> void:
+    assert(source != null, "战斗单位 key 不能为空.")
+    assert(target != null, "战斗单位目标 key 不能为空.")
+    target.set_account_uid(int(source.get_account_uid()))
+    target.set_character_uuid(int(source.get_character_uuid()))
+    target.set_pet_uuid(int(source.get_pet_uuid()))

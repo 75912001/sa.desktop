@@ -6,10 +6,12 @@ extends Node
 # 它不负责业务页面切换: 登录完成和调试边框变化只通过信号抛给 GTray, 由 GTray 和 MainWindow 处理业务结果.
 # 菜单不用 StatusIndicator.menu, 而是用 force_native Window 自绘, 目的是避免 Windows 原生 popup 阻塞 Godot 主循环.
 
-# 账号登录在托盘设置窗口完成, 由主场景决定登录后显示哪个页面.
+# 账号手动登录动作在托盘选项窗口完成, 启动自动登入由 tray.yaml 配置触发, 登录后由主场景决定显示哪个页面.
 signal account_login_completed(session: Dictionary)
 # 设置窗口中的调试边框开关变化后, 由主场景负责实际绘制或隐藏.
 signal debug_border_changed(enabled: bool)
+signal auto_encounter_changed(enabled: bool)
+signal auto_combat_changed(enabled: bool)
 
 # 选项窗口用脚本动态创建, 不需要在 main.window.tscn 里额外放节点.
 const OptionsDialogControllerScript := preload("res://scripts/tray/options/dialog.controller.gd")
@@ -50,6 +52,7 @@ var menu_vbox: VBoxContainer
 # 这样 main.window.tscn 只需要保留一个托盘入口节点, 静态场景树不会被选项页和设置页细节污染.
 var options_dialog
 var setting_dialog
+var completed_login_source := ""
 # menu_focus_seen 用于处理菜单刚弹出时的 Windows 焦点抖动.
 # 如果菜单还没真正拿到过焦点, 会给 MENU_FOCUS_GRACE_MSEC 宽限时间, 避免弹出后立即关闭.
 var menu_focus_seen := false
@@ -137,11 +140,22 @@ func _build_setting_dialog() -> void:
     setting_dialog.initialize(window_controller)
     setting_dialog.account_login_completed.connect(_on_setting_account_login_completed)
     setting_dialog.debug_border_changed.connect(_on_setting_debug_border_changed)
+    setting_dialog.auto_encounter_changed.connect(_on_setting_auto_encounter_changed)
+    setting_dialog.auto_combat_changed.connect(_on_setting_auto_combat_changed)
 
-# 启动时由 GTray 调用, 让 `设置... -> 主控 -> 自动登入` 可以在 tray.yaml 已勾选时直接进入游戏.
+# 启动时由 GTray 调用, 让 tray.yaml 已启用 `setting.login.auto_login` 时可以直接进入游戏.
 func run_auto_login_if_enabled() -> void:
     if setting_dialog != null:
         setting_dialog.run_auto_login_if_enabled()
+
+func release_gateway_client():
+    if completed_login_source == "options" and options_dialog != null:
+        return options_dialog.release_gateway_client()
+
+    if completed_login_source == "setting" and setting_dialog != null:
+        return setting_dialog.release_gateway_client()
+
+    return null
 
 # 选项窗口单独由 OptionsDialogController 管理.
 func _build_options_dialog() -> void:
@@ -149,6 +163,7 @@ func _build_options_dialog() -> void:
     options_dialog.name = "OptionsDialogController"
     add_child(options_dialog)
     options_dialog.initialize()
+    options_dialog.account_login_completed.connect(_on_options_account_login_completed)
 
 # 创建一个原生窗口作为菜单.
 # 不使用 StatusIndicator.menu, 是为了避免原生 popup 阻塞 Godot 主循环.
@@ -161,7 +176,6 @@ func _create_native_menu_window(window_name: String, size: Vector2i) -> Window:
     window.initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
     window.borderless = true
     window.unresizable = true
-    window.always_on_top = true
     window.transient = false
     window.size = size
     window.min_size = size
@@ -529,14 +543,28 @@ func _on_options_pressed() -> void:
     if options_dialog != null:
         options_dialog.show_dialog()
 
-# 设置窗口登录完成后, 托盘控制器只转发信号.
+# 启动自动登入完成后, 托盘控制器只转发信号.
 # 具体进入游戏页由 GTray 处理.
 func _on_setting_account_login_completed(session: Dictionary) -> void:
+    completed_login_source = "setting"
+    account_login_completed.emit(session)
+
+# 选项窗口手动登入完成后, 托盘控制器只转发信号.
+func _on_options_account_login_completed(session: Dictionary) -> void:
+    completed_login_source = "options"
+    if setting_dialog != null:
+        setting_dialog.refresh_dialog_content_if_visible()
     account_login_completed.emit(session)
 
 # 设置窗口调试边框开关变化后, 托盘控制器只转发给主场景重绘.
 func _on_setting_debug_border_changed(enabled: bool) -> void:
     debug_border_changed.emit(enabled)
+
+func _on_setting_auto_encounter_changed(enabled: bool) -> void:
+    auto_encounter_changed.emit(enabled)
+
+func _on_setting_auto_combat_changed(enabled: bool) -> void:
+    auto_combat_changed.emit(enabled)
 
 # 退出应用.
 func _on_quit_pressed() -> void:

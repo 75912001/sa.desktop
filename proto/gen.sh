@@ -223,13 +223,19 @@ ensure_autoload_base() {
 	mv "$output_tmp" "$OUTPUT_FILE"
 }
 
-# 检查生成结果是否真实存在, 并清理 Godot 可能为生成脚本产物创建的 .uid 文件。
-# 协议生成结果只需要提交 sa.pb.gd, 不需要把资源 UID 缓存作为协议产物维护。
+strip_generated_trailing_whitespace() {
+	require_file "$OUTPUT_FILE"
+	sed -i 's/[[:blank:]]\+$//' "$OUTPUT_FILE"
+}
+
+# 检查生成结果是否真实存在, 并清理 Godot 为临时生成脚本产物创建的 .uid 文件。
+# 正式的 sa.pb.gd.uid 如果已经存在则保留, 避免每次协议生成都产生无关删除。
 check_output() {
 	require_file "$GODOBUF_OUTPUT_FILE"
 	[ -s "$GODOBUF_OUTPUT_FILE" ] || error "生成文件为空: $GODOBUF_OUTPUT_FILE"
 	ensure_autoload_base
-	rm -f "$OUTPUT_FILE.uid" "$GODOBUF_OUTPUT_FILE" "$GODOBUF_OUTPUT_FILE.uid"
+	strip_generated_trailing_whitespace
+	rm -f "$GODOBUF_OUTPUT_FILE" "$GODOBUF_OUTPUT_FILE.uid"
 }
 
 # 主流程保持为 load/check/run/verify 的顺序:

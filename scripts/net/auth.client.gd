@@ -21,6 +21,24 @@ func login_with_email(server_url: String, email: String, password: String) -> vo
     _ensure_clients()
     login_client.login_with_email(server_url, email, password)
 
+func release_gateway_client():
+    var client = gateway_client
+    if client == null or not is_instance_valid(client):
+        gateway_client = null
+        return null
+
+    if client.auth_succeeded.is_connected(_on_gateway_auth_succeeded):
+        client.auth_succeeded.disconnect(_on_gateway_auth_succeeded)
+    if client.auth_failed.is_connected(_on_gateway_auth_failed):
+        client.auth_failed.disconnect(_on_gateway_auth_failed)
+    if client.gateway_disconnected.is_connected(_on_gateway_disconnected):
+        client.gateway_disconnected.disconnect(_on_gateway_disconnected)
+    if client.get_parent() == self:
+        remove_child(client)
+
+    gateway_client = null
+    return client
+
 func _ensure_clients() -> void:
     if login_client == null or not is_instance_valid(login_client):
         login_client = LoginClientScript.new()
