@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package user;
+package account;
 
 option go_package = "server/proto/pb;pb";
 
@@ -11,7 +11,7 @@ import "common.proto";
 import "equipment.proto";
 import "pet.proto";
 import "record.proto";
-import "user.cmd.proto";
-import "user.proto";
+import "account.cmd.proto";
+import "account.proto";
 import "account.record.proto";
 import "weapon.proto";

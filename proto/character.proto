@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package user;
+package account;
 option go_package = "server/proto/pb;pb";
 
 import "record.proto";
@@ -25,10 +25,10 @@ enum CharacterAction {
 }
 
 message CharacterRecord {
-  uint64 uuid = 1; // 角色 UUID, 在所属 AccountRecord.uid 作用域内唯一
+  uint64 uuid = 1; // 角色 UUID, 在所属 AccountRecord.aid 作用域内唯一
   string nick = 2; // 角色昵称
-  uint64 asset_id = 3; // 角色资源 ID; 完整角色 key 为 AccountRecord.uid + uuid
+  uint64 asset_id = 3; // 角色资源 ID; 完整角色 key 为 AccountRecord.aid + uuid
   map<uint32, uint64> asset_id_record_map = 10; // 角色数值记录, 不再承载角色资源 ID
   map<uint64, RecordPrimary> record_map = 1000; // 角色扩展记录表, 背包等临时角色数据先归入这里
-  map<uint64, PetRecord> pet_record_map = 2000; // 角色当前随身携带宠物记录表, key 为宠物 UUID, 数量不超过 PetRecordLimit_MaxCarryCount
+  repeated PetRecord pet_record_list = 2000; // 角色当前随身携带宠物记录列表, 按携带顺序排列, 数量不超过 PetRecordLimit_MaxCarryCount
 }

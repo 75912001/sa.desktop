@@ -1,20 +1,30 @@
 extends Control
 
-# GameScene 消费 GRecord 中已经由登录流程准备好的角色, 并在透明窗口内展示角色站立动画.
-# 后续真实游戏主界面可以继续挂在这个场景里, 主场景仍只负责切换内容场景.
+# GameScene 只展示一个已经由服务器确认上线的角色.
+# MainWindow 会按角色槽位缓存多个 GameScene 实例, 因此这里必须使用 initialize() 注入的角色记录,
+# 不能再从账号档案里默认选择第一个角色.
 const CHARACTER_POSITION := Vector2(400, 360)
 
 var status_label: Label
 var info_label: Label
 var character_root: Node2D
 var character_player: CharacterFramePlayer
-var auto_encounter_controller
+var character_slot_index := -1
+var character_record = null
+
+func initialize(slot_index: int, online_character_record) -> void:
+    assert(slot_index >= 0, "角色槽位下标非法: %d" % slot_index)
+    assert(online_character_record != null and int(online_character_record.get_uuid()) != 0, "GameScene 缺少有效上线角色记录.")
+
+    character_slot_index = slot_index
+    character_record = online_character_record
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _build_ui()
+    assert(character_record != null, "GameScene 必须先 initialize(slot_index, character_record) 再加入场景树.")
     _show_character()
-    _start_auto_encounter_controller()
+    _set_status("自动遇敌由 online 推送开战.")
 
 # 游戏场景也不绘制全屏背景, 只绘制文本和角色动画.
 func _build_ui() -> void:
@@ -50,9 +60,7 @@ func _build_ui() -> void:
 
 func _show_character() -> void:
     assert(GRecord.account_record != null, "没有运行期账号档案.")
-
-    var character_record = _default_character_record()
-    assert(character_record != null, "没有角色记录.")
+    assert(character_record != null and int(character_record.get_uuid()) != 0, "GameScene 缺少有效角色记录.")
 
     var character_id := int(character_record.get_asset_id())
     assert(Share.is_character_id(character_id), "角色资源 ID 非法: %d" % character_id)
@@ -64,13 +72,13 @@ func _show_character() -> void:
     info_label.text = "%s  角色:%s  HP:%s 活力:%s 腕力:%s 耐力:%s 敏捷:%s" % [
         str(character_record.get_nick()),
         character_entry.name,
-        _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_HP),
+        str(_character_hp(asset_records)),
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality),
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength),
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness),
         _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity),
     ]
-    _set_status("角色已进入游戏.")
+    _set_status("槽位 %d 角色已进入游戏." % (character_slot_index + 1))
 
     character_player = CharacterFramePlayer.new()
     # 游戏页按角色资源原始尺寸 100% 显示, 不额外放大.
@@ -84,21 +92,15 @@ func _show_character() -> void:
         Vector2.ZERO
     )
 
-func _default_character_record():
-    var character_list: Array = GRecord.account_record.get_character_record_list()
-    assert(not character_list.is_empty(), "没有角色记录.")
-
-    for character_record in character_list:
-        if character_record != null and int(character_record.get_uuid()) != 0:
-            return character_record
-    return null
-
 func _asset_record_value(asset_records: Dictionary, key: int) -> String:
     return str(int(asset_records.get(key, 0)))
 
+func _character_hp(asset_records: Dictionary) -> int:
+    var vitality := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality, 0))
+    var strength := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength, 0))
+    var toughness := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness, 0))
+    var dexterity := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity, 0))
+    return vitality * 4 + strength + toughness + dexterity
+
 func _set_status(text: String) -> void:
     status_label.text = text
-
-func _start_auto_encounter_controller() -> void:
-    auto_encounter_controller = null
-    _set_status("自动遇敌由 online 推送开战.")

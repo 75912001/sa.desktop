@@ -15,7 +15,7 @@ var net_http
 func _ready() -> void:
     _ensure_net_http()
 
-# 使用 email/password 向 login 服务换取 uid, connectTicket 和 gateway 入口信息.
+# 使用 email/password 向 login 服务换取 aid, connectTicket 和 gateway 入口信息.
 # server_url 是 HTTP base URL, 例如 http://127.0.0.1:30401, 不包含 emailSession 路径.
 func login_with_email(server_url: String, email: String, password: String) -> void:
     var normalized_server_url := _normalize_server_url(server_url)
@@ -96,19 +96,19 @@ func _session_from_response(response: Dictionary) -> Dictionary:
         if not (value is String) or str(value).is_empty():
             return {}
 
-    if not (response.has("uid") and (response["uid"] is int or response["uid"] is float)):
+    if not (response.has("aid") and (response["aid"] is int or response["aid"] is float)):
         return {}
     if not (response.has("ticketExpireTimestampMs") and (response["ticketExpireTimestampMs"] is int or response["ticketExpireTimestampMs"] is float)):
         return {}
 
-    var uid := int(response["uid"])
+    var aid := int(response["aid"])
     var ticket_expire_timestamp_ms := int(response["ticketExpireTimestampMs"])
-    if uid <= 0 or ticket_expire_timestamp_ms <= 0:
+    if aid <= 0 or ticket_expire_timestamp_ms <= 0:
         return {}
 
     return {
         "account": str(response["account"]),
-        "uid": uid,
+        "aid": aid,
         "connectTicket": str(response["connectTicket"]),
         "ticketExpireTimestampMs": ticket_expire_timestamp_ms,
         "gatewayKey": str(response["gatewayKey"]),

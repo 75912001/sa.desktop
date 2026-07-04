@@ -104,6 +104,15 @@ const ELEMENT_LABEL_BY_ENUM := {
     Proto.AssetElemental.AssetElemental_Wind: "风",
 }
 
+# 创建角色基础状态字段顺序需要和协议 CharacterAttributePoints 保持一致.
+const CHARACTER_ATTRIBUTE_KEYS := ["vitality", "strength", "toughness", "dexterity"]
+const CHARACTER_ATTRIBUTE_LABEL_BY_KEY := {
+    "vitality": "体力",
+    "strength": "腕力",
+    "toughness": "耐力",
+    "dexterity": "速度",
+}
+
 # pet.yaml 单宠物 attribute 段只允许这些来自 pet_growth_8_0.csv 的原始字段.
 # 字段名直接对应配置源命名, 不接受大小写变体或临时别名, 避免配置拼写错误被静默吞掉.
 const PET_ATTRIBUTE_KEYS := ["poisonResist", "paralysisResist", "sleepResist", "stoneResist", "drunkResist", "confusionResist", "critical", "counter"]

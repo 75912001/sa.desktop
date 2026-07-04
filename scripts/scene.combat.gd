@@ -291,7 +291,7 @@ func _collect_combat_unit(unit_snapshot) -> void:
         enemy_units.append(unit_snapshot)
         return
 
-    if camp != GPB.CombatCamp.CombatCamp_Initiator or int(key.get_account_uid()) != int(GRecord.account_record.get_uid()):
+    if camp != GPB.CombatCamp.CombatCamp_Initiator or int(key.get_aid()) != int(GRecord.account_record.get_aid()):
         return
 
     if int(key.get_pet_uuid()) == 0:
@@ -1471,7 +1471,7 @@ func _skill_text(skill_id: int) -> String:
 func _unit_key_token(key) -> String:
     if key == null:
         return "0:0:0"
-    return "%d:%d:%d" % [int(key.get_account_uid()), int(key.get_character_uuid()), int(key.get_pet_uuid())]
+    return "%d:%d:%d" % [int(key.get_aid()), int(key.get_character_uuid()), int(key.get_pet_uuid())]
 
 func _append_action_log(text: String) -> void:
     action_log_lines.append(text)
@@ -1492,4 +1492,4 @@ func _return_to_game_after_finish() -> void:
         return
     if GMainWindow.main_window == null or not is_instance_valid(GMainWindow.main_window):
         return
-    GMainWindow.main_window.switch_scene(Constants.GAME_SCENE)
+    GMainWindow.main_window.return_to_active_game_scene()

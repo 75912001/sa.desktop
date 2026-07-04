@@ -8,10 +8,16 @@ extends Node2D
 # 页面切换只替换 ContentRoot 的子节点, 不调用 change_scene_to_file(),
 # 因此 Autoload、系统托盘和真实 OS 窗口不会被业务页面释放影响.
 
-# 当前挂载在 ContentRoot 下的业务页面实例.
-# 这里只保存运行时实例, 不保存 PackedScene; clear_scene() 会把旧实例从 ContentRoot 移除并释放.
+# 当前显示中的业务页面实例.
+# game 场景会按角色槽位缓存, 战斗场景是临时覆盖页; current_scene 只指向当前可见页,
+# 方便 GTray 和战斗消息沿用统一入口判断当前是否处于战斗页.
 var current_scene: Node = null
 var current_scene_path := ""
+
+# 已上线角色对应的 game 场景缓存.
+# key 是角色槽位下标, value 是该槽位的 game.tscn 实例; 下线时释放对应实例.
+var game_scenes_by_slot: Dictionary = {}
+var active_character_slot_index := -1
 
 # ContentRoot 是 main.window.tscn 里的业务页面挂载点.
 # @onready 会等 MainWindow 和子节点都进入场景树后再取节点, 避免脚本加载阶段访问不存在的子节点.
@@ -36,15 +42,17 @@ func _ready() -> void:
     _configure_window()
     GTray.initialize()
 
-# 清空当前业务页面.
-# 未登录启动和从战斗返回到空内容都会用到它.
+# 清空所有业务页面.
+# 重新登录或需要完全重置 ContentRoot 时调用; 普通角色下线只释放对应槽位的 game 场景.
 func clear_scene() -> void:
-    if current_scene != null and is_instance_valid(current_scene):
-        content_root.remove_child(current_scene)
-        current_scene.queue_free()
+    _free_current_transient_scene()
+    for slot_key in game_scenes_by_slot.keys():
+        _free_scene(game_scenes_by_slot[slot_key])
+    game_scenes_by_slot.clear()
 
     current_scene = null
     current_scene_path = ""
+    active_character_slot_index = -1
 
 # 切换窗口中的业务内容.
 # 这里先加载新场景, 加载成功后再释放旧页面; 如果路径错误, 当前页面会保留, 方便暴露错误且避免黑屏.
@@ -61,14 +69,83 @@ func switch_scene(scene_path: String) -> void:
     content_root.add_child(current_scene)
     _set_passive_controls_to_pass(current_scene)
 
+# 为指定角色槽位创建或返回已缓存的 game 场景.
+# 只有服务端确认角色上线后才会调用这里, 因此 character_record 必须是有效的非空槽位记录.
+func ensure_game_scene_for_slot(slot_index: int, character_record) -> Node:
+    assert(slot_index >= 0, "角色槽位下标非法: %d" % slot_index)
+    assert(character_record != null and int(character_record.get_uuid()) != 0, "缺少有效角色记录, 无法创建 game 场景.")
+
+    var cached_scene := _valid_game_scene(slot_index)
+    if cached_scene != null:
+        return cached_scene
+
+    var packed_scene: PackedScene = load(Constants.GAME_SCENE) as PackedScene
+    assert(packed_scene != null, "无法加载游戏场景: %s" % Constants.GAME_SCENE)
+
+    var game_scene := packed_scene.instantiate()
+    assert(game_scene.has_method("initialize"), "游戏场景缺少 initialize(slot_index, character_record) 入口.")
+    game_scene.call("initialize", slot_index, character_record)
+    _set_scene_visible(game_scene, false)
+    game_scenes_by_slot[slot_index] = game_scene
+    content_root.add_child(game_scene)
+    _set_passive_controls_to_pass(game_scene)
+    return game_scene
+
+# 激活指定角色槽位的 game 场景.
+# 如果该槽位没有在线场景, ContentRoot 会保持空内容; 如果当前处于战斗页, 只记录激活槽位,
+# 等战斗结束后再恢复对应 game 场景, 避免设置页切标签打断战斗展示.
+func activate_game_scene_for_slot(slot_index: int) -> void:
+    active_character_slot_index = slot_index
+    if _is_combat_scene_active():
+        return
+
+    if slot_index < 0:
+        _hide_all_game_scenes()
+        current_scene = null
+        current_scene_path = ""
+        return
+
+    var game_scene := _valid_game_scene(slot_index)
+    if game_scene == null:
+        _hide_all_game_scenes()
+        current_scene = null
+        current_scene_path = ""
+        return
+
+    _hide_all_game_scenes()
+    _set_scene_visible(game_scene, true)
+    current_scene = game_scene
+    current_scene_path = Constants.GAME_SCENE
+
+# 角色下线后释放该槽位 game 场景.
+# 若释放的是当前激活槽位, 主窗口内容立即清空; 其他在线槽位的缓存不受影响.
+func remove_game_scene_for_slot(slot_index: int) -> void:
+    var game_scene := _valid_game_scene(slot_index)
+    if game_scene != null:
+        _free_scene(game_scene)
+    game_scenes_by_slot.erase(slot_index)
+
+    if active_character_slot_index == slot_index and not _is_combat_scene_active():
+        activate_game_scene_for_slot(slot_index)
+
+func get_active_character_slot_index() -> int:
+    return active_character_slot_index
+
+# 战斗结束后回到当前激活且仍在线的角色场景.
+# 如果当前激活槽位没有在线 game 场景, ContentRoot 保持空内容.
+func return_to_active_game_scene() -> void:
+    _free_current_transient_scene()
+    activate_game_scene_for_slot(active_character_slot_index)
+
 # 切换到战斗内容页并注入开战快照.
 # 当前客户端不再自动生成本地遇敌战斗; 后续 online 战斗逻辑下发 CombatBattleStart 后,
-# MainWindow 仍只负责替换 ContentRoot 子场景, 不参与敌人组选择, 单位生成或战斗规则判断.
+# MainWindow 只负责隐藏已缓存的 game 场景并挂载临时战斗页, 不参与敌人组选择, 单位生成或战斗规则判断.
 func switch_to_combat(battle_start) -> void:
     var packed_scene: PackedScene = load(Constants.COMBAT_SCENE) as PackedScene
     assert(packed_scene != null, "无法加载战斗场景: %s" % Constants.COMBAT_SCENE)
 
-    clear_scene()
+    _free_current_transient_scene()
+    _hide_all_game_scenes()
 
     current_scene = packed_scene.instantiate()
     current_scene_path = Constants.COMBAT_SCENE
@@ -175,6 +252,52 @@ func _set_passive_controls_to_pass(node: Node) -> void:
 
     for child in node.get_children():
         _set_passive_controls_to_pass(child)
+
+func _valid_game_scene(slot_index: int) -> Node:
+    if not game_scenes_by_slot.has(slot_index):
+        return null
+
+    var game_scene = game_scenes_by_slot[slot_index]
+    if game_scene != null and is_instance_valid(game_scene):
+        return game_scene
+
+    game_scenes_by_slot.erase(slot_index)
+    return null
+
+func _hide_all_game_scenes() -> void:
+    for slot_key in game_scenes_by_slot.keys():
+        var game_scene := _valid_game_scene(int(slot_key))
+        if game_scene != null:
+            _set_scene_visible(game_scene, false)
+
+func _set_scene_visible(scene: Node, next_visible: bool) -> void:
+    if scene is CanvasItem:
+        var canvas_item := scene as CanvasItem
+        canvas_item.visible = next_visible
+
+func _free_current_transient_scene() -> void:
+    if current_scene == null or not is_instance_valid(current_scene):
+        current_scene = null
+        current_scene_path = ""
+        return
+
+    if current_scene_path == Constants.GAME_SCENE:
+        return
+
+    _free_scene(current_scene)
+    current_scene = null
+    current_scene_path = ""
+
+func _free_scene(scene: Node) -> void:
+    if scene == null or not is_instance_valid(scene):
+        return
+
+    if scene.get_parent() == content_root:
+        content_root.remove_child(scene)
+    scene.queue_free()
+
+func _is_combat_scene_active() -> bool:
+    return current_scene_path == Constants.COMBAT_SCENE and current_scene != null and is_instance_valid(current_scene)
 
 # 创建或返回内部窗口控制器.
 # 这个控制器必须挂在 MainWindow 下, 才能在主窗口生命周期内处理拖拽、缩放、透明度和点击穿透状态.

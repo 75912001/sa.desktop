@@ -2,9 +2,9 @@ class_name AuthClient
 extends Node
 
 # AuthClient 编排完整联网登录:
-# 1. login HTTP emailSession 获取 uid/connectTicket/gatewayAddr.
-# 2. 使用 connectTicket 连接 gateway TCP 并完成 UserVerifyReq.
-# 3. 从 online 拉取或创建服务端 AccountRecord.
+# 1. login HTTP emailSession 获取 aid/connectTicket/gatewayAddr.
+# 2. 使用 connectTicket 连接 gateway TCP 并完成 AccountVerifyReq.
+# 3. 从 online 拉取服务端 AccountRecord.
 signal auth_succeeded(session: Dictionary)
 signal auth_failed(message: String)
 

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package user;
+package account;
 option go_package = "server/proto/pb;pb";
 import "account.record.proto";
 import "character.proto";
@@ -10,33 +10,33 @@ import "combat.proto";
 // 消息体定义 — 客户端 ↔ Gateway TCP 协议层
 // ===================================================================
 
-//0x000001#client->gateway#登录验证-请求
-message UserVerifyReq
+//0x000001#client->gateway#账号登录验证-请求
+message AccountVerifyReq
 {
-  uint64 uid = 1; // uid, 用户唯一标识, 由 login 服务下发, 客户端登录 Gateway 时携带
+  uint64 aid = 1; // aid, 账号唯一标识, 由 login 服务下发, 客户端登录 Gateway 时携带
   string connect_ticket = 2; // connectTicket, login 签发的短期连接票据, 客户端登录 Gateway 时携带
 }
 
-//0x000002#gateway->client#登录验证-回复
-message UserVerifyRes
+//0x000002#gateway->client#账号登录验证-回复
+message AccountVerifyRes
 {
   int64  server_timestamp_ms = 1;   // 服务器当前时间戳，单位毫秒（用于客户端对时）
   string heartbeat_session = 2; // heartbeatSession, 客户端后续心跳携带的心跳认证凭证
 }
 
-//0x000003#client->gateway#主动下线-请求
-message UserOfflineReq
+//0x000003#client->gateway#账号主动下线-请求
+message AccountOfflineReq
 {
-  uint32 reason = 1;   // 1=用户主动离线
+  uint32 reason = 1;   // 1=账号主动离线
 }
 
 //0x00000A#client->gateway#心跳-请求
-message UserHeartbeatReq {
+message AccountHeartbeatReq {
   string last_heartbeat_session = 1;   // 上次 Gateway 下发的 heartbeatSession
 }
 
 //0x00000B#gateway->client#心跳-回复
-message UserHeartbeatRes {
+message AccountHeartbeatRes {
   int64 server_timestamp_ms  = 1;   // 服务器时间毫秒
   string next_heartbeat_session = 2;   // 客户端下次心跳必须使用的 heartbeatSession
 }
@@ -50,18 +50,47 @@ message AccountRecordRes {
   AccountRecord account_record = 1; // 账号档案
 }
 
-//0x00000E#client->gateway#完成账号档案创建-请求
-message AccountCreateReq
+message ElementalPoints
+{
+  uint32 earth = 1; // 地元素点数, 0-10
+  uint32 water = 2; // 水元素点数, 0-10
+  uint32 fire = 3; // 火元素点数, 0-10
+  uint32 wind = 4; // 风元素点数, 0-10
+}
+
+message CharacterAttributePoints
+{
+  uint32 vitality = 1; // 体力点数, 0-20
+  uint32 strength = 2; // 腕力点数, 0-20
+  uint32 toughness = 3; // 耐力点数, 0-20
+  uint32 dexterity = 4; // 速度点数, 0-20
+}
+
+enum ElementalLimit {
+  ElementalLimit_Unspecified = 0; // 未指定元素限制, proto3 enum 默认值
+  ElementalLimit_MaxActiveTypeCount = 2; // 最多允许同时分配的元素种类数量
+  ElementalLimit_TotalPoint = 10; // 地水火风元素总点数
+}
+
+enum CharacterAttributeLimit {
+  CharacterAttributeLimit_Unspecified = 0; // 未指定角色基础状态限制, proto3 enum 默认值
+  CharacterAttributeLimit_TotalPoint = 20; // 创建角色时体力腕力耐力速度总点数
+}
+
+//0x00000E#client->gateway#创建角色-请求
+message CharacterCreateReq
 {
   uint32 character_slot_index = 1; // 角色创建槽位索引, 从 0 开始; 该槽位已有有效角色时创建失败
   uint32 character_id = 2; // 角色资源 ID; 0 表示使用默认角色资源, 非 0 时必须是可创建玩家角色
   string character_nick = 3; // 角色昵称; 去除首尾空白后 1-12 个字符, 空字符串表示使用默认昵称
+  ElementalPoints character_elemental = 4; // 角色地水火风元素点数; 必须提交且由 online 校验合法性
+  CharacterAttributePoints character_attribute = 5; // 角色体力腕力耐力速度点数; 必须提交且由 online 校验合法性
 }
 
-//0x00000F#gateway->client#完成账号档案创建-回复
-message AccountCreateRes
+//0x00000F#gateway->client#创建角色-回复
+message CharacterCreateRes
 {
-  AccountRecord account_record = 1; // 完成账号档案创建后的账号档案
+  AccountRecord account_record = 1; // 创建角色后的账号档案
 }
 
 //0x000010#client->gateway#机器人压测-请求
@@ -142,4 +171,35 @@ message CombatRoundReadyNotify {
   uint32 round = 2; // 当前回合号
   repeated CombatUnitKey required_unit_key_list = 10; // 当前回合必须由客户端提交动作的单位
   repeated CombatUnitKey ready_unit_key_list = 11; // 当前回合已提交动作的单位
+}
+
+//0x00001A#client->gateway#角色上线-请求
+message CharacterOnlineReq {
+  uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号且尚未上线
+}
+
+//0x00001B#gateway->client#角色上线-回复
+message CharacterOnlineRes {
+}
+
+//0x00001C#client->gateway#角色下线-请求
+message CharacterOfflineReq {
+  uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号且当前已上线
+}
+
+//0x00001D#gateway->client#角色下线-回复
+message CharacterOfflineRes {
+}
+
+//0x00001E#client->gateway#进入场景-请求
+message SceneEnterReq {
+  uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号且当前已上线
+  uint32 scene_id = 2; // 目标场景 ID, 必须存在于 scene.yaml
+}
+
+//0x00001F#gateway->client#进入场景-回复
+message SceneEnterRes {
+  uint64 character_uuid = 1; // 已进入场景的角色 UUID
+  uint32 scene_id = 2; // 已进入的场景 ID
+  int64 server_timestamp_ms = 3; // 服务端回复时间戳, 单位毫秒
 }

@@ -8,7 +8,7 @@ extends Node
 # 继续使用独立 Window, 是为了让该普通不透明工具面板不受桌宠主窗口透明度, 缩放和鼠标穿透影响.
 const DIALOG_SIZE := Vector2i(452, 720)
 const BATTLE_SETTING_DIALOG_SIZE := Vector2i(960, 360)
-const CREATE_CHARACTER_DIALOG_SIZE := Vector2i(320, 150)
+const CREATE_CHARACTER_DIALOG_SIZE := Vector2i(400, 330)
 const DIALOG_MARGIN := 2
 const LEFT_COLUMN_WIDTH := 220
 const RIGHT_COLUMN_WIDTH := 216
@@ -19,9 +19,10 @@ const UI_FONT_SIZE := 14
 const COMPACT_FONT_SIZE := 12
 const CONTROL_HEIGHT := 18
 const BLANK_ROW_HEIGHT := 12
+const SETTING_SLIDER_WIDTH := 118.0
 const WINDOW_SLIDER_LABEL_WIDTH := 34.0
 const WINDOW_SLIDER_VALUE_WIDTH := 42.0
-const WINDOW_SLIDER_WIDTH := 118.0
+const WINDOW_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
 const SETTING_WINDOW_BASE_TITLE := "设置"
 const CHARACTER_SLOT_TAB_HEIGHT := 168.0
 const CHARACTER_SLOT_COUNT := 5
@@ -29,8 +30,14 @@ const CHARACTER_SLOT_PREVIEW_HEIGHT := 76.0
 const CHARACTER_SLOT_PREVIEW_ANCHOR_Y := 58.0
 const CHARACTER_SLOT_PREVIEW_SCALE := Vector2(0.8, 0.8)
 const CHARACTER_NICK_MAX_LENGTH := 12
-const CREATE_CHARACTER_OPTION_WIDTH := 188.0
-const CREATE_CHARACTER_NICK_WIDTH := 188.0
+const CREATE_CHARACTER_OPTION_WIDTH := 268.0
+const CREATE_CHARACTER_NICK_WIDTH := 268.0
+const CREATE_CHARACTER_ELEMENTAL_TOTAL := 10
+const CREATE_CHARACTER_ELEMENTAL_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
+const CREATE_CHARACTER_ELEMENTAL_VALUE_WIDTH := 24.0
+const CREATE_CHARACTER_ATTRIBUTE_TOTAL := 20
+const CREATE_CHARACTER_ATTRIBUTE_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
+const CREATE_CHARACTER_ATTRIBUTE_VALUE_WIDTH := 24.0
 const BATTLE_PERCENT_SLIDER_WIDTH := 62.0
 const BATTLE_PERCENT_VALUE_WIDTH := 34.0
 const PANEL_COLOR := Color(0.86, 0.86, 0.86, 1.0)
@@ -41,6 +48,7 @@ const TAB_SELECTED_COLOR := Color(0.10, 0.38, 0.82, 1.0)
 const TAB_SELECTED_TEXT_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 const BORDER_COLOR := Color(0.56, 0.56, 0.56, 1.0)
 const TEXT_COLOR := Color(0.0, 0.0, 0.0, 1.0)
+const LINE_EDIT_SELECTION_COLOR := Color(0.10, 0.38, 0.82, 0.35)
 const ERROR_TEXT_COLOR := Color(0.72, 0.0, 0.0, 1.0)
 
 const MODE_TABS := ["主控", "战况", "脚本"]
@@ -54,7 +62,7 @@ const BATTLE_PET_SKILL_EMPTY_OPTIONS := ["1. 无"]
 const AuthClientScript := preload("res://scripts/net/auth.client.gd")
 const CharacterFramePlayerScript := preload("res://scripts/animation/character.player.gd")
 
-# `自动登入` 完成 HTTP login, gateway verify 和 AccountRecord 流程后, 通知上层切换到游戏页.
+# `自动登入` 完成 HTTP login, gateway verify 和 AccountRecord 流程后, 通知上层接管 gateway 并等待角色上线创建场景.
 signal account_login_completed(session: Dictionary)
 # `调试` 勾选状态直接写入 window.debug_border, 上层只负责让主窗口重绘.
 signal debug_border_changed(enabled: bool)
@@ -72,6 +80,16 @@ var create_character_slot_index := -1
 var selected_character_slot_index := 0
 var create_character_option: OptionButton
 var create_character_nick_edit: LineEdit
+var create_character_elemental_sliders: Dictionary = {}
+var create_character_elemental_value_labels: Dictionary = {}
+var create_character_elemental_values: Dictionary = {}
+var create_character_elemental_adjusting := false
+var create_character_remaining_label: Label
+var create_character_attribute_sliders: Dictionary = {}
+var create_character_attribute_value_labels: Dictionary = {}
+var create_character_attribute_values: Dictionary = {}
+var create_character_attribute_adjusting := false
+var create_character_attribute_remaining_label: Label
 var create_character_confirm_button: Button
 var create_character_status_label: Label
 
@@ -85,6 +103,14 @@ func initialize(controller: WindowController) -> void:
         GTray.character_create_completed.connect(_on_character_create_completed)
     if not GTray.character_create_failed.is_connected(_on_character_create_failed):
         GTray.character_create_failed.connect(_on_character_create_failed)
+    if not GTray.character_online_completed.is_connected(_on_character_online_completed):
+        GTray.character_online_completed.connect(_on_character_online_completed)
+    if not GTray.character_online_failed.is_connected(_on_character_online_failed):
+        GTray.character_online_failed.connect(_on_character_online_failed)
+    if not GTray.character_offline_completed.is_connected(_on_character_offline_completed):
+        GTray.character_offline_completed.connect(_on_character_offline_completed)
+    if not GTray.character_offline_failed.is_connected(_on_character_offline_failed):
+        GTray.character_offline_failed.connect(_on_character_offline_failed)
 
 # 显示复古设置辅助面板.
 # 每次显示前都重新读取 tray.yaml, 让用户手工改配置或旧配置补段后能立即反映到 UI.
@@ -187,7 +213,7 @@ func _reload_dialog_content() -> void:
     _clear_window_content()
     _rebuild_content()
 
-# 启动时如果本地配置已启用自动登入, 复用设置窗口里的登录完成信号链路进入游戏页.
+# 启动时如果本地配置已启用自动登入, 复用设置窗口里的登录完成信号链路完成联网登录.
 # 这里重新读取配置, 避免 initialize() 后外部补齐或迁移 tray.yaml 导致状态过期.
 func run_auto_login_if_enabled() -> void:
     state = GTrayConfig.get_setting_state()
@@ -353,6 +379,7 @@ func _build_character_slot_tabs() -> Control:
     tabs.current_tab = selected_character_slot_index
     tabs.tab_changed.connect(_on_character_slot_tab_changed)
     root.add_child(tabs)
+    GTray.activate_character_slot(selected_character_slot_index)
     return root
 
 func _build_character_slot_panel(slot_index: int) -> Control:
@@ -386,6 +413,7 @@ func _build_character_slot_panel(slot_index: int) -> Control:
     if preview != null:
         body.add_child(preview)
     _add_character_slot_labels(body, _character_slot_lines(character_record))
+    _add_character_online_button(body, character_record)
 
     return margin
 
@@ -450,11 +478,21 @@ func _character_record_at_slot(slot_index: int):
     return character_record
 
 func _character_slot_lines(character_record) -> Array[String]:
+    var character_uuid := int(character_record.get_uuid())
+    var online_text := "在线" if GTray.is_character_online(character_uuid) else "离线"
     return [
-        "uuid: %d" % int(character_record.get_uuid()),
+        "uuid: %d" % character_uuid,
         "昵称: %s" % str(character_record.get_nick()),
-        "等级: %d" % _character_record_level(character_record),
+        "等级: %d  状态: %s" % [_character_record_level(character_record), online_text],
     ]
+
+func _add_character_online_button(body: VBoxContainer, character_record) -> void:
+    var character_uuid := int(character_record.get_uuid())
+    var online := GTray.is_character_online(character_uuid)
+    var callback := _on_character_offline_pressed.bind(character_uuid) if online else _on_character_online_pressed.bind(character_uuid)
+    var button := _link_button("下线" if online else "上线", callback)
+    button.custom_minimum_size = Vector2(58.0, CONTROL_HEIGHT)
+    body.add_child(button)
 
 func _character_record_level(character_record) -> int:
     var asset_records: Dictionary = character_record.get_asset_id_record_map()
@@ -615,13 +653,15 @@ func _show_create_character_dialog(slot_index: int) -> void:
 
     var screen := DisplayServer.window_get_current_screen()
     create_character_window.current_screen = screen
-    create_character_window.position = _centered_position(CREATE_CHARACTER_DIALOG_SIZE, screen)
+    create_character_window.position = _mouse_positioned_position(CREATE_CHARACTER_DIALOG_SIZE, screen)
     create_character_window.size = CREATE_CHARACTER_DIALOG_SIZE
     create_character_window.min_size = CREATE_CHARACTER_DIALOG_SIZE
     create_character_window.max_size = CREATE_CHARACTER_DIALOG_SIZE
     create_character_window.mode = Window.MODE_WINDOWED
     create_character_window.show()
     create_character_window.grab_focus()
+    if create_character_nick_edit != null and is_instance_valid(create_character_nick_edit):
+        create_character_nick_edit.grab_focus()
 
 func _build_create_character_dialog() -> void:
     if create_character_window != null:
@@ -657,6 +697,16 @@ func _clear_create_character_content() -> void:
 func _rebuild_create_character_content() -> void:
     create_character_option = null
     create_character_nick_edit = null
+    create_character_elemental_sliders = {}
+    create_character_elemental_value_labels = {}
+    create_character_elemental_values = _default_create_character_elemental()
+    create_character_elemental_adjusting = false
+    create_character_remaining_label = null
+    create_character_attribute_sliders = {}
+    create_character_attribute_value_labels = {}
+    create_character_attribute_values = _default_create_character_attribute()
+    create_character_attribute_adjusting = false
+    create_character_attribute_remaining_label = null
     create_character_confirm_button = null
     create_character_status_label = null
 
@@ -684,15 +734,52 @@ func _rebuild_create_character_content() -> void:
     ]))
 
     create_character_nick_edit = LineEdit.new()
+    create_character_nick_edit.caret_blink = true
+    create_character_nick_edit.caret_force_displayed = false
     create_character_nick_edit.custom_minimum_size = Vector2(CREATE_CHARACTER_NICK_WIDTH, CONTROL_HEIGHT)
     create_character_nick_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    create_character_nick_edit.mouse_default_cursor_shape = Control.CURSOR_IBEAM
     create_character_nick_edit.add_theme_font_size_override("font_size", UI_FONT_SIZE)
     create_character_nick_edit.add_theme_color_override("font_color", TEXT_COLOR)
+    create_character_nick_edit.add_theme_color_override("font_uneditable_color", TEXT_COLOR)
+    create_character_nick_edit.add_theme_color_override("font_placeholder_color", TEXT_COLOR)
+    create_character_nick_edit.add_theme_color_override("font_outline_color", TEXT_COLOR)
+    create_character_nick_edit.add_theme_color_override("caret_color", TEXT_COLOR)
+    create_character_nick_edit.add_theme_color_override("selection_color", LINE_EDIT_SELECTION_COLOR)
+    create_character_nick_edit.add_theme_constant_override("caret_width", 2)
     _apply_line_edit_theme(create_character_nick_edit)
     create_character_nick_edit.text_changed.connect(_on_create_character_nick_changed)
+    create_character_nick_edit.focus_entered.connect(_on_create_character_nick_focus_entered)
+    create_character_nick_edit.focus_exited.connect(_on_create_character_nick_focus_exited)
     body.add_child(_row([
         _fixed_label("昵称:", 74.0),
         create_character_nick_edit,
+    ]))
+    body.add_child(_create_character_elemental_slider_row("属性:", "earth", "地"))
+    body.add_child(_create_character_elemental_slider_row("", "water", "水"))
+    body.add_child(_create_character_elemental_slider_row("", "fire", "火"))
+    body.add_child(_create_character_elemental_slider_row("", "wind", "风"))
+
+    create_character_remaining_label = _label("", COMPACT_FONT_SIZE)
+    create_character_remaining_label.clip_text = true
+    create_character_remaining_label.custom_minimum_size = Vector2(0.0, CONTROL_HEIGHT)
+    create_character_remaining_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    body.add_child(_row([
+        _fixed_label("", 74.0),
+        create_character_remaining_label,
+    ]))
+    body.add_child(_create_character_attribute_slider_row("状态:", "vitality", "体力"))
+    body.add_child(_create_character_attribute_slider_row("", "strength", "腕力"))
+    body.add_child(_create_character_attribute_slider_row("", "toughness", "耐力"))
+    body.add_child(_create_character_attribute_slider_row("", "dexterity", "速度"))
+
+    create_character_attribute_remaining_label = _label("", COMPACT_FONT_SIZE)
+    create_character_attribute_remaining_label.clip_text = true
+    create_character_attribute_remaining_label.custom_minimum_size = Vector2(0.0, CONTROL_HEIGHT)
+    create_character_attribute_remaining_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    body.add_child(_row([
+        _fixed_label("", 74.0),
+        create_character_attribute_remaining_label,
     ]))
 
     var action_row := HBoxContainer.new()
@@ -733,6 +820,72 @@ func _create_character_option() -> OptionButton:
 func _on_create_character_nick_changed(_text: String) -> void:
     _update_create_character_confirm_state()
 
+func _create_character_elemental_slider_row(row_label: String, key: String, elemental_label: String) -> Control:
+    var slider := HSlider.new()
+    slider.min_value = 0.0
+    slider.max_value = float(CREATE_CHARACTER_ELEMENTAL_TOTAL)
+    slider.step = 1.0
+    slider.value = float(_create_character_elemental_value(key, 0))
+    slider.custom_minimum_size = Vector2(CREATE_CHARACTER_ELEMENTAL_SLIDER_WIDTH, CONTROL_HEIGHT)
+    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.value_changed.connect(_on_create_character_elemental_changed.bind(key))
+    create_character_elemental_sliders[key] = slider
+
+    var value_label := _fixed_label(str(_create_character_elemental_value(key, 0)), CREATE_CHARACTER_ELEMENTAL_VALUE_WIDTH)
+    value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    create_character_elemental_value_labels[key] = value_label
+
+    return _row([
+        _fixed_label(row_label, 74.0),
+        _fixed_label(elemental_label, 16.0),
+        slider,
+        value_label,
+    ])
+
+func _on_create_character_elemental_changed(value: float, key: String) -> void:
+    if create_character_elemental_adjusting:
+        return
+
+    _apply_create_character_elemental_change(key, int(round(value)))
+    _update_create_character_confirm_state()
+
+func _create_character_attribute_slider_row(row_label: String, key: String, attribute_label: String) -> Control:
+    var slider := HSlider.new()
+    slider.min_value = 0.0
+    slider.max_value = float(CREATE_CHARACTER_ATTRIBUTE_TOTAL)
+    slider.step = 1.0
+    slider.value = float(_create_character_attribute_value(key, 0))
+    slider.custom_minimum_size = Vector2(CREATE_CHARACTER_ATTRIBUTE_SLIDER_WIDTH, CONTROL_HEIGHT)
+    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.value_changed.connect(_on_create_character_attribute_changed.bind(key))
+    create_character_attribute_sliders[key] = slider
+
+    var value_label := _fixed_label(str(_create_character_attribute_value(key, 0)), CREATE_CHARACTER_ATTRIBUTE_VALUE_WIDTH)
+    value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    create_character_attribute_value_labels[key] = value_label
+
+    return _row([
+        _fixed_label(row_label, 74.0),
+        _fixed_label(attribute_label, 28.0),
+        slider,
+        value_label,
+    ])
+
+func _on_create_character_attribute_changed(value: float, key: String) -> void:
+    if create_character_attribute_adjusting:
+        return
+
+    _apply_create_character_attribute_change(key, int(round(value)))
+    _update_create_character_confirm_state()
+
+func _on_create_character_nick_focus_entered() -> void:
+    if create_character_nick_edit != null and is_instance_valid(create_character_nick_edit):
+        create_character_nick_edit.caret_force_displayed = true
+
+func _on_create_character_nick_focus_exited() -> void:
+    if create_character_nick_edit != null and is_instance_valid(create_character_nick_edit):
+        create_character_nick_edit.caret_force_displayed = false
+
 func _update_create_character_confirm_state() -> void:
     if create_character_confirm_button == null:
         return
@@ -740,11 +893,21 @@ func _update_create_character_confirm_state() -> void:
     var nick := _create_character_nick()
     var nick_valid := nick.length() > 0 and nick.length() <= CHARACTER_NICK_MAX_LENGTH
     var character_valid := _selected_create_character_id() > 0
-    create_character_confirm_button.disabled = not (nick_valid and character_valid)
+    var elemental_error := _create_character_elemental_validation_error()
+    var elemental_valid := elemental_error.is_empty()
+    var attribute_error := _create_character_attribute_validation_error()
+    var attribute_valid := attribute_error.is_empty()
+    _update_create_character_remaining_label()
+    _update_create_character_attribute_remaining_label()
+    create_character_confirm_button.disabled = not (nick_valid and character_valid and elemental_valid and attribute_valid)
     if not character_valid:
         _set_create_character_status("没有可创建角色.", true)
     elif not nick_valid and create_character_nick_edit != null and not create_character_nick_edit.text.is_empty():
         _set_create_character_status("昵称需 1-12 字符.", true)
+    elif not elemental_valid:
+        _set_create_character_status(elemental_error, true)
+    elif not attribute_valid:
+        _set_create_character_status(attribute_error, true)
     else:
         _set_create_character_status("", false)
 
@@ -752,6 +915,247 @@ func _create_character_nick() -> String:
     if create_character_nick_edit == null:
         return ""
     return create_character_nick_edit.text.strip_edges()
+
+func _create_character_elemental() -> Dictionary:
+    return {
+        "earth": _create_character_elemental_value("earth", 0),
+        "water": _create_character_elemental_value("water", 0),
+        "fire": _create_character_elemental_value("fire", 0),
+        "wind": _create_character_elemental_value("wind", 0),
+    }
+
+func _create_character_elemental_value(key: String, default_value: int) -> int:
+    if create_character_elemental_values.has(key):
+        return int(create_character_elemental_values[key])
+
+    var slider = create_character_elemental_sliders.get(key)
+    if slider != null and is_instance_valid(slider):
+        return int(round(float(slider.value)))
+
+    return default_value
+
+func _default_create_character_elemental() -> Dictionary:
+    return {
+        "earth": 0,
+        "water": 0,
+        "fire": 0,
+        "wind": 0,
+    }
+
+func _apply_create_character_elemental_change(key: String, requested_value: int) -> void:
+    if not Constants.ELEMENT_KEYS.has(key):
+        return
+
+    var previous_values := _create_character_elemental()
+    var next_values := previous_values.duplicate(true)
+    var next_value := clampi(requested_value, 0, CREATE_CHARACTER_ELEMENTAL_TOTAL)
+
+    for other_key in Constants.ELEMENT_KEYS:
+        var other := str(other_key)
+        if other == key:
+            continue
+        if int(next_values.get(other, 0)) > 0 and not _are_create_character_elemental_keys_adjacent(key, other):
+            next_values[other] = 0
+
+    next_values[key] = next_value
+
+    var overflow := _create_character_elemental_total(next_values) - CREATE_CHARACTER_ELEMENTAL_TOTAL
+    if overflow > 0:
+        for other_key in Constants.ELEMENT_KEYS:
+            var other := str(other_key)
+            if other == key or not _are_create_character_elemental_keys_adjacent(key, other):
+                continue
+
+            var available := int(next_values.get(other, 0))
+            if available <= 0:
+                continue
+
+            var reduced := mini(available, overflow)
+            next_values[other] = available - reduced
+            overflow -= reduced
+            if overflow <= 0:
+                break
+
+    if overflow > 0:
+        next_values[key] = max(0, int(next_values.get(key, 0)) - overflow)
+
+    create_character_elemental_values = next_values
+    _sync_create_character_elemental_controls()
+
+func _sync_create_character_elemental_controls() -> void:
+    create_character_elemental_adjusting = true
+    for raw_key in Constants.ELEMENT_KEYS:
+        var key := str(raw_key)
+        var value := _create_character_elemental_value(key, 0)
+
+        var slider = create_character_elemental_sliders.get(key)
+        if slider != null and is_instance_valid(slider):
+            slider.value = float(value)
+
+        var value_label = create_character_elemental_value_labels.get(key)
+        if value_label != null and is_instance_valid(value_label):
+            value_label.text = str(value)
+
+    create_character_elemental_adjusting = false
+    _update_create_character_remaining_label()
+
+func _create_character_elemental_validation_error() -> String:
+    var elemental := _create_character_elemental()
+    for raw_key in Constants.ELEMENT_KEYS:
+        var key := str(raw_key)
+        var value := int(elemental.get(key, 0))
+        if value < 0 or value > CREATE_CHARACTER_ELEMENTAL_TOTAL:
+            return "属性%s必须在 0-10." % _create_character_elemental_label(key)
+
+    var total := _create_character_elemental_total(elemental)
+    if total != CREATE_CHARACTER_ELEMENTAL_TOTAL:
+        var remaining := CREATE_CHARACTER_ELEMENTAL_TOTAL - total
+        if remaining > 0:
+            return "剩余点数需分配完: %d." % remaining
+        return "地水火风总和不能超过 10."
+
+    if not _is_create_character_elemental_adjacent(elemental):
+        return "只能选择单元素或两个相邻元素."
+
+    return ""
+
+func _is_create_character_elemental_valid() -> bool:
+    return _create_character_elemental_validation_error().is_empty()
+
+func _create_character_elemental_total(elemental: Dictionary) -> int:
+    var total := 0
+    for raw_key in Constants.ELEMENT_KEYS:
+        total += int(elemental.get(str(raw_key), 0))
+    return total
+
+func _is_create_character_elemental_adjacent(elemental: Dictionary) -> bool:
+    var active_indexes: Array[int] = []
+    for index in range(Constants.ELEMENT_KEYS.size()):
+        var key := str(Constants.ELEMENT_KEYS[index])
+        if int(elemental.get(key, 0)) > 0:
+            active_indexes.append(index)
+
+    if active_indexes.size() == 1:
+        return true
+    if active_indexes.size() != 2:
+        return false
+
+    var distance: int = absi(active_indexes[0] - active_indexes[1])
+    return distance == 1 or distance == Constants.ELEMENT_KEYS.size() - 1
+
+func _are_create_character_elemental_keys_adjacent(first_key: String, second_key: String) -> bool:
+    var first_index := Constants.ELEMENT_KEYS.find(first_key)
+    var second_index := Constants.ELEMENT_KEYS.find(second_key)
+    if first_index < 0 or second_index < 0 or first_index == second_index:
+        return false
+
+    var distance: int = absi(first_index - second_index)
+    return distance == 1 or distance == Constants.ELEMENT_KEYS.size() - 1
+
+func _create_character_elemental_label(key: String) -> String:
+    return str(Constants.ELEMENT_LABEL_BY_ENUM.get(int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unknow)), key))
+
+func _update_create_character_remaining_label() -> void:
+    if create_character_remaining_label == null or not is_instance_valid(create_character_remaining_label):
+        return
+
+    var remaining := CREATE_CHARACTER_ELEMENTAL_TOTAL - _create_character_elemental_total(_create_character_elemental())
+    create_character_remaining_label.text = "元素剩余点数: %d" % max(0, remaining)
+    create_character_remaining_label.add_theme_color_override("font_color", ERROR_TEXT_COLOR if remaining != 0 else TEXT_COLOR)
+
+func _create_character_attribute() -> Dictionary:
+    return {
+        "vitality": _create_character_attribute_value("vitality", 0),
+        "strength": _create_character_attribute_value("strength", 0),
+        "toughness": _create_character_attribute_value("toughness", 0),
+        "dexterity": _create_character_attribute_value("dexterity", 0),
+    }
+
+func _create_character_attribute_value(key: String, default_value: int) -> int:
+    if create_character_attribute_values.has(key):
+        return int(create_character_attribute_values[key])
+
+    var slider = create_character_attribute_sliders.get(key)
+    if slider != null and is_instance_valid(slider):
+        return int(round(float(slider.value)))
+
+    return default_value
+
+func _default_create_character_attribute() -> Dictionary:
+    return {
+        "vitality": 0,
+        "strength": 0,
+        "toughness": 0,
+        "dexterity": 0,
+    }
+
+func _apply_create_character_attribute_change(key: String, requested_value: int) -> void:
+    if not Constants.CHARACTER_ATTRIBUTE_KEYS.has(key):
+        return
+
+    var next_values := _create_character_attribute()
+    next_values[key] = clampi(requested_value, 0, CREATE_CHARACTER_ATTRIBUTE_TOTAL)
+
+    var overflow := _create_character_attribute_total(next_values) - CREATE_CHARACTER_ATTRIBUTE_TOTAL
+    if overflow > 0:
+        next_values[key] = max(0, int(next_values.get(key, 0)) - overflow)
+
+    create_character_attribute_values = next_values
+    _sync_create_character_attribute_controls()
+
+func _sync_create_character_attribute_controls() -> void:
+    create_character_attribute_adjusting = true
+    for raw_key in Constants.CHARACTER_ATTRIBUTE_KEYS:
+        var key := str(raw_key)
+        var value := _create_character_attribute_value(key, 0)
+
+        var slider = create_character_attribute_sliders.get(key)
+        if slider != null and is_instance_valid(slider):
+            slider.value = float(value)
+
+        var value_label = create_character_attribute_value_labels.get(key)
+        if value_label != null and is_instance_valid(value_label):
+            value_label.text = str(value)
+
+    create_character_attribute_adjusting = false
+    _update_create_character_attribute_remaining_label()
+
+func _create_character_attribute_validation_error() -> String:
+    var attribute := _create_character_attribute()
+    for raw_key in Constants.CHARACTER_ATTRIBUTE_KEYS:
+        var key := str(raw_key)
+        var value := int(attribute.get(key, 0))
+        if value < 0 or value > CREATE_CHARACTER_ATTRIBUTE_TOTAL:
+            return "状态%s必须在 0-20." % _create_character_attribute_label(key)
+
+    var total := _create_character_attribute_total(attribute)
+    if total != CREATE_CHARACTER_ATTRIBUTE_TOTAL:
+        var remaining := CREATE_CHARACTER_ATTRIBUTE_TOTAL - total
+        if remaining > 0:
+            return "基本状态剩余点数需分配完: %d." % remaining
+        return "体力腕力耐力速度总和不能超过 20."
+
+    return ""
+
+func _is_create_character_attribute_valid() -> bool:
+    return _create_character_attribute_validation_error().is_empty()
+
+func _create_character_attribute_total(attribute: Dictionary) -> int:
+    var total := 0
+    for raw_key in Constants.CHARACTER_ATTRIBUTE_KEYS:
+        total += int(attribute.get(str(raw_key), 0))
+    return total
+
+func _create_character_attribute_label(key: String) -> String:
+    return str(Constants.CHARACTER_ATTRIBUTE_LABEL_BY_KEY.get(key, key))
+
+func _update_create_character_attribute_remaining_label() -> void:
+    if create_character_attribute_remaining_label == null or not is_instance_valid(create_character_attribute_remaining_label):
+        return
+
+    var remaining := CREATE_CHARACTER_ATTRIBUTE_TOTAL - _create_character_attribute_total(_create_character_attribute())
+    create_character_attribute_remaining_label.text = "状态剩余点数: %d" % max(0, remaining)
+    create_character_attribute_remaining_label.add_theme_color_override("font_color", ERROR_TEXT_COLOR if remaining != 0 else TEXT_COLOR)
 
 func _selected_create_character_id() -> int:
     if create_character_option == null or create_character_option.get_item_count() <= 0:
@@ -768,13 +1172,15 @@ func _selected_create_character_id() -> int:
 func _on_create_character_confirm_pressed() -> void:
     var character_id := _selected_create_character_id()
     var character_nick := _create_character_nick()
-    if character_id <= 0 or character_nick.is_empty() or character_nick.length() > CHARACTER_NICK_MAX_LENGTH:
+    var character_elemental := _create_character_elemental()
+    var character_attribute := _create_character_attribute()
+    if character_id <= 0 or character_nick.is_empty() or character_nick.length() > CHARACTER_NICK_MAX_LENGTH or not _is_create_character_elemental_valid() or not _is_create_character_attribute_valid():
         _update_create_character_confirm_state()
         return
 
     _set_create_character_pending(true)
     _set_create_character_status("创建中...", false)
-    GTray.create_character(create_character_slot_index, character_id, character_nick)
+    GTray.create_character(create_character_slot_index, character_id, character_nick, character_elemental, character_attribute)
 
 func _on_character_create_completed(_account_record) -> void:
     _set_create_character_pending(false)
@@ -786,6 +1192,30 @@ func _on_character_create_failed(message: String) -> void:
     _set_create_character_pending(false)
     _set_create_character_status(message, true)
 
+func _on_character_online_pressed(character_uuid: int) -> void:
+    GTray.set_character_online(character_uuid)
+
+func _on_character_offline_pressed(character_uuid: int) -> void:
+    GTray.set_character_offline(character_uuid)
+
+func _on_character_online_completed(_character_uuid: int) -> void:
+    if dialog_window != null and dialog_window.visible:
+        _reload_dialog_content()
+
+func _on_character_online_failed(_character_uuid: int, message: String) -> void:
+    push_warning(message)
+    if dialog_window != null and dialog_window.visible:
+        _reload_dialog_content()
+
+func _on_character_offline_completed(_character_uuid: int) -> void:
+    if dialog_window != null and dialog_window.visible:
+        _reload_dialog_content()
+
+func _on_character_offline_failed(_character_uuid: int, message: String) -> void:
+    push_warning(message)
+    if dialog_window != null and dialog_window.visible:
+        _reload_dialog_content()
+
 func _set_create_character_pending(pending: bool) -> void:
     if create_character_confirm_button != null and is_instance_valid(create_character_confirm_button):
         create_character_confirm_button.disabled = pending
@@ -793,6 +1223,17 @@ func _set_create_character_pending(pending: bool) -> void:
         create_character_option.disabled = pending
     if create_character_nick_edit != null and is_instance_valid(create_character_nick_edit):
         create_character_nick_edit.editable = not pending
+    for slider in create_character_elemental_sliders.values():
+        if slider != null and is_instance_valid(slider):
+            slider.editable = not pending
+            slider.mouse_filter = Control.MOUSE_FILTER_IGNORE if pending else Control.MOUSE_FILTER_STOP
+    for slider in create_character_attribute_sliders.values():
+        if slider != null and is_instance_valid(slider):
+            slider.editable = not pending
+            slider.mouse_filter = Control.MOUSE_FILTER_IGNORE if pending else Control.MOUSE_FILTER_STOP
+
+    if not pending:
+        _update_create_character_confirm_state()
 
 func _set_create_character_status(message: String, is_error: bool) -> void:
     if create_character_status_label == null or not is_instance_valid(create_character_status_label):
@@ -1142,11 +1583,8 @@ func _current_battle_pet_record():
         if character_record == null or int(character_record.get_uuid()) == 0:
             continue
 
-        var pet_map: Dictionary = character_record.get_pet_record_map()
-        var pet_keys := pet_map.keys()
-        pet_keys.sort()
-        for pet_key in pet_keys:
-            var pet_record = pet_map[pet_key]
+        var pet_list: Array = character_record.get_pet_record_list()
+        for pet_record in pet_list:
             if pet_record != null and int(pet_record.get_carry_status()) == GPB.PetCarryStatus.PetCarryStatus_Battle:
                 return pet_record
 
@@ -1221,8 +1659,8 @@ func _account_id_header_label() -> Label:
 
 func _account_id_header_text() -> String:
     if GRecord.account_record == null:
-        return "id:-"
-    return "id:%d" % int(GRecord.account_record.get_uid())
+        return "aid:-"
+    return "aid:%d" % int(GRecord.account_record.get_aid())
 
 # 创建复古分组面板.
 # 标题放在面板内部的紧凑 header 行, 让分组仍由 Godot Container 正常计算尺寸, 避免手工覆盖标题导致控件重叠.
@@ -1498,6 +1936,7 @@ func _on_character_slot_tab_changed(tab_index: int) -> void:
         return
 
     selected_character_slot_index = tab_index
+    GTray.activate_character_slot(tab_index)
     if str(state.get("mode", "主控")) == "主控":
         _update_setting_window_title_for_character_slot(tab_index)
 
@@ -1619,10 +2058,15 @@ func _apply_opacity(value: float) -> void:
 
 # `隐藏石器` 会产生主窗口显隐副作用.
 # 配置写回成功后再操作真实窗口, 避免窗口状态已经变化但 tray.yaml 没有记录成功.
+# 未登录时主透明业务窗口必须继续隐藏, 取消勾选只保存用户期望, 不提前显示空窗口.
 func _apply_hide_stoneage(should_hide: bool) -> void:
     assert(window_controller != null and is_instance_valid(window_controller), "设置窗口缺少有效 WindowController, 无法控制主窗口显隐.")
 
     if should_hide:
+        window_controller.hide_window()
+        return
+
+    if GRecord.account_record == null:
         window_controller.hide_window()
         return
 
@@ -1631,13 +2075,10 @@ func _apply_hide_stoneage(should_hide: bool) -> void:
     window_controller.set_opacity(GTrayConfig.get_window_opacity())
     window_controller.set_click_through(GTrayConfig.get_window_click_through())
 
-# `鼠标穿透` 写入 setting.login.click_through 后才应用到真实窗口.
-# 如果主窗口已经被隐藏, 运行时会保持临时穿透; 取消隐藏时再恢复用户配置状态.
+# `鼠标穿透` 写入 setting.login.click_through 后直接应用到真实窗口.
+# 即使主窗口已经隐藏, 也按用户配置更新原生穿透状态, 不再保留运行时覆盖状态.
 func _apply_click_through(enabled: bool) -> void:
     assert(window_controller != null and is_instance_valid(window_controller), "设置窗口缺少有效 WindowController, 无法控制鼠标穿透.")
-
-    if _section_bool("login", "hide_stoneage"):
-        return
 
     window_controller.set_click_through(enabled)
 
@@ -1720,4 +2161,15 @@ func _centered_position(size: Vector2i, screen: int) -> Vector2i:
     return screen_position + Vector2i(
         int((screen_size.x - size.x) * 0.5),
         int((screen_size.y - size.y) * 0.5)
+    )
+
+# 创建角色弹窗由鼠标点击触发, 优先贴近当前鼠标位置, 再限制到屏幕可用区域内.
+func _mouse_positioned_position(size: Vector2i, screen: int) -> Vector2i:
+    var mouse_position := DisplayServer.mouse_get_position()
+    var usable_rect := DisplayServer.screen_get_usable_rect(screen)
+    var max_x := maxi(usable_rect.position.x, usable_rect.position.x + usable_rect.size.x - size.x)
+    var max_y := maxi(usable_rect.position.y, usable_rect.position.y + usable_rect.size.y - size.y)
+    return Vector2i(
+        clampi(mouse_position.x, usable_rect.position.x, max_x),
+        clampi(mouse_position.y, usable_rect.position.y, max_y)
     )

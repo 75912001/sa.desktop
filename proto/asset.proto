@@ -1,12 +1,12 @@
 syntax = "proto3";
 
-package user;
+package account;
 option go_package = "server/proto/pb;pb";
 
 enum AssetType {
   AssetType_Record = 0;
   AssetType_Character = 1;
-  AssetType_Map = 2;
+  AssetType_Scene = 2;
   AssetType_Item = 3;
   AssetType_Pet = 4;
   AssetType_NPC = 5;
@@ -22,8 +22,8 @@ enum AssetIDRange {
   AssetIDRange_Record_End = 1000000;
   AssetIDRange_Character_Start = 1000001;
   AssetIDRange_Character_End = 1999999;
-  AssetIDRange_Map_Start = 2000001;
-  AssetIDRange_Map_End = 2999999;
+  AssetIDRange_Scene_Start = 2000001;
+  AssetIDRange_Scene_End = 2999999;
   AssetIDRange_Item_Start = 3000001;
   AssetIDRange_Item_End = 3999999;
   AssetIDRange_Pet_Start = 4000001;
@@ -47,7 +47,7 @@ enum AssetIDRecord {
   AssetIDRecord_HP = 3;
   AssetIDRecord_MP = 4;
   AssetIDRecord_CreateTimestamp = 5;
-  AssetIDRecord_MapID = 7;
+  AssetIDRecord_SceneID = 7;
   AssetIDRecord_Direction = 10;
   AssetIDRecord_Action = 11;
   AssetIDRecord_RebirthCount = 13;
@@ -55,6 +55,7 @@ enum AssetIDRecord {
   AssetIDRecord_ElementalWater = 102;
   AssetIDRecord_ElementalFire = 103;
   AssetIDRecord_ElementalWind = 104;
+
   AssetIDRecord_Character_LastLoginTimestamp = 1001;
   AssetIDRecord_Character_LastLogoutTimestamp = 1002;
   AssetIDRecord_Character_Available_Point = 1101;
@@ -62,14 +63,24 @@ enum AssetIDRecord {
   AssetIDRecord_Character_Attributes_Strength = 1103;
   AssetIDRecord_Character_Attributes_Toughness = 1104;
   AssetIDRecord_Character_Attributes_Dexterity = 1105;
+
+  // 宠物忠诚度; 创建默认值当前为 100, 作为宠物基础档案字段持久化.
   AssetIDRecord_Pet_Loyalty = 2001;
+  // 宠物保存基础体力成长值; 创建宠物时由配置基础值叠加个体随机值生成, 后续升级成长继续使用该固定值.
   AssetIDRecord_Pet_SavedBase_Vitality = 2101;
+  // 宠物保存基础腕力成长值; 创建宠物时由配置基础值叠加个体随机值生成, 后续升级成长继续使用该固定值.
   AssetIDRecord_Pet_SavedBase_Strength = 2102;
+  // 宠物保存基础耐力成长值; 创建宠物时由配置基础值叠加个体随机值生成, 后续升级成长继续使用该固定值.
   AssetIDRecord_Pet_SavedBase_Toughness = 2103;
+  // 宠物保存基础速度成长值; 创建宠物时由配置基础值叠加个体随机值生成, 后续升级成长继续使用该固定值.
   AssetIDRecord_Pet_SavedBase_Dexterity = 2104;
+  // 宠物当前原始体力值; 创建和升级时累加生成, 战斗运行期 HP 等派生属性由该值参与换算.
   AssetIDRecord_Pet_Raw_Vitality = 2201;
+  // 宠物当前原始腕力值; 创建和升级时累加生成, 战斗运行期攻击等派生属性由该值参与换算.
   AssetIDRecord_Pet_Raw_Strength = 2202;
+  // 宠物当前原始耐力值; 创建和升级时累加生成, 战斗运行期防御等派生属性由该值参与换算.
   AssetIDRecord_Pet_Raw_Toughness = 2203;
+  // 宠物当前原始速度值; 创建和升级时累加生成, 战斗运行期敏捷等派生属性由该值参与换算.
   AssetIDRecord_Pet_Raw_Dexterity = 2204;
 }
 

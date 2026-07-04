@@ -21,15 +21,15 @@ func create_for_current_record():
     var battle_id := _new_battle_id()
     battle_start.set_battle_id(battle_id)
 
-    var account_uid := int(GRecord.account_record.get_uid())
+    var aid := int(GRecord.account_record.get_aid())
     var character_record = _default_character_record()
     var character_uuid := int(character_record.get_uuid())
     var character_asset_records: Dictionary = character_record.get_asset_id_record_map()
     var character_id := int(character_record.get_asset_id())
     assert(Share.is_character_id(character_id), "开战角色资源 ID 非法: %d" % character_id)
 
-    _add_character_unit(battle_start, account_uid, character_uuid, character_id, character_asset_records)
-    _add_pet_units(battle_start, account_uid, character_record, character_uuid, character_id)
+    _add_character_unit(battle_start, aid, character_uuid, character_id, character_asset_records)
+    _add_pet_units(battle_start, aid, character_record, character_uuid, character_id)
     _add_enemy_units(battle_start, battle_id, _random_enemy_group(), character_asset_records)
 
     assert(not battle_start.get_unit_list().is_empty(), "开战快照没有任何可见单位.")
@@ -48,9 +48,9 @@ func _default_character_record():
             return character_record
     return null
 
-func _add_character_unit(battle_start, account_uid: int, character_uuid: int, character_id: int, asset_records: Dictionary) -> void:
+func _add_character_unit(battle_start, aid: int, character_uuid: int, character_id: int, asset_records: Dictionary) -> void:
     var unit = battle_start.add_unit_list()
-    _set_unit_key(unit, account_uid, character_uuid, 0)
+    _set_unit_key(unit, aid, character_uuid, 0)
     unit.set_camp(GPB.CombatCamp.CombatCamp_Initiator)
     unit.set_position(INITIATOR_CHARACTER_POSITION_START)
     unit.set_character_id(character_id)
@@ -61,27 +61,29 @@ func _add_character_unit(battle_start, account_uid: int, character_uuid: int, ch
     var strength := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength)
     var toughness := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness)
     var dexterity := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity)
-    var hp := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_HP)
+    var hp := _character_hp(vitality, strength, toughness, dexterity)
 
     var attribute = unit.new_attribute()
     attribute.set_exp(_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Exp))
-    attribute.set_hp(maxi(hp, vitality * 4 + strength + toughness + dexterity))
+    attribute.set_hp(hp)
     attribute.set_attack(maxi(1, int(float(strength) + float(toughness) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
     attribute.set_defense(maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
     attribute.set_agility(maxi(1, dexterity))
     attribute.set_loyalty(0)
 
-func _add_pet_units(battle_start, account_uid: int, character_record, character_uuid: int, character_id: int) -> void:
-    var pet_map: Dictionary = character_record.get_pet_record_map()
-    if pet_map.is_empty():
+func _add_pet_units(battle_start, aid: int, character_record, character_uuid: int, character_id: int) -> void:
+    var pet_list: Array = character_record.get_pet_record_list()
+    if pet_list.is_empty():
         return
 
-    var pet_keys := pet_map.keys()
-    pet_keys.sort()
-    var pet_count := mini(pet_keys.size(), MAX_CARRIED_PETS)
-    for index in range(pet_count):
-        var pet_uuid := int(pet_keys[index])
-        var pet_record = pet_map[pet_keys[index]]
+    var pet_position_index := 0
+    for pet_record in pet_list:
+        if pet_record == null:
+            continue
+        if pet_position_index >= MAX_CARRIED_PETS:
+            break
+
+        var pet_uuid := int(pet_record.get_uuid())
         var asset_records: Dictionary = pet_record.get_asset_record_base_map()
         var pet_id := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_AssetID)
         assert(Share.is_pet_id(pet_id), "开战宠物资源 ID 非法: %d" % pet_id)
@@ -89,9 +91,9 @@ func _add_pet_units(battle_start, account_uid: int, character_record, character_
         assert(pet_entry != null, "开战宠物配置不存在: %d" % pet_id)
 
         var unit = battle_start.add_unit_list()
-        _set_unit_key(unit, account_uid, character_uuid, pet_uuid)
+        _set_unit_key(unit, aid, character_uuid, pet_uuid)
         unit.set_camp(GPB.CombatCamp.CombatCamp_Initiator)
-        unit.set_position(CARRIED_PET_POSITION_START + index)
+        unit.set_position(CARRIED_PET_POSITION_START + pet_position_index)
         unit.set_character_id(character_id)
         unit.set_pet_id(pet_id)
         unit.set_mount_pet_id(0)
@@ -109,6 +111,7 @@ func _add_pet_units(battle_start, account_uid: int, character_record, character_
         attribute.set_defense(GPetCalculator.calculate_pet_defense(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_agility(GPetCalculator.calculate_pet_agility(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_loyalty(_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Loyalty))
+        pet_position_index += 1
 
 func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGroup.EnemyGroupEntry, character_asset_records: Dictionary) -> void:
     assert(enemy_group != null, "自动遇敌敌人组不能为空.")
@@ -144,9 +147,9 @@ func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGrou
         attribute.set_agility(GPetCalculator.calculate_pet_agility(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_loyalty(0)
 
-func _set_unit_key(unit, account_uid: int, character_uuid: int, pet_uuid: int) -> void:
+func _set_unit_key(unit, aid: int, character_uuid: int, pet_uuid: int) -> void:
     var key = unit.new_key()
-    key.set_account_uid(account_uid)
+    key.set_aid(aid)
     key.set_character_uuid(character_uuid)
     key.set_pet_uuid(pet_uuid)
 
@@ -234,3 +237,6 @@ func _choose_weighted_enemy(weighted: Array):
 
 func _record_value(asset_records: Dictionary, key: int, default_value: int = 0) -> int:
     return int(asset_records.get(key, default_value))
+
+func _character_hp(vitality: int, strength: int, toughness: int, dexterity: int) -> int:
+    return vitality * 4 + strength + toughness + dexterity

@@ -28,8 +28,8 @@ SYNC_PROTO_FILES=(
 	equipment.proto
 	pet.proto
 	record.proto
-	user.cmd.proto
-	user.proto
+	account.cmd.proto
+	account.proto
 	account.record.proto
 	weapon.proto
 )

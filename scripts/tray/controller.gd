@@ -6,7 +6,7 @@ extends Node
 # 它不负责业务页面切换: 登录完成和调试边框变化只通过信号抛给 GTray, 由 GTray 和 MainWindow 处理业务结果.
 # 菜单不用 StatusIndicator.menu, 而是用 force_native Window 自绘, 目的是避免 Windows 原生 popup 阻塞 Godot 主循环.
 
-# 账号手动登录动作在托盘选项窗口完成, 启动自动登入由 tray.yaml 配置触发, 登录后由主场景决定显示哪个页面.
+# 账号手动登录动作在托盘选项窗口完成, 启动自动登入由 tray.yaml 配置触发, 登录后由 GTray 准备窗口和后续角色场景.
 signal account_login_completed(session: Dictionary)
 # 设置窗口中的调试边框开关变化后, 由主场景负责实际绘制或隐藏.
 signal debug_border_changed(enabled: bool)
@@ -143,7 +143,7 @@ func _build_setting_dialog() -> void:
     setting_dialog.auto_encounter_changed.connect(_on_setting_auto_encounter_changed)
     setting_dialog.auto_combat_changed.connect(_on_setting_auto_combat_changed)
 
-# 启动时由 GTray 调用, 让 tray.yaml 已启用 `setting.login.auto_login` 时可以直接进入游戏.
+# 启动时由 GTray 调用, 让 tray.yaml 已启用 `setting.login.auto_login` 时可以直接完成联网登录.
 func run_auto_login_if_enabled() -> void:
     if setting_dialog != null:
         setting_dialog.run_auto_login_if_enabled()
@@ -544,7 +544,7 @@ func _on_options_pressed() -> void:
         options_dialog.show_dialog()
 
 # 启动自动登入完成后, 托盘控制器只转发信号.
-# 具体进入游戏页由 GTray 处理.
+# 登录后的主窗口显隐和角色 game 场景创建由 GTray 处理.
 func _on_setting_account_login_completed(session: Dictionary) -> void:
     completed_login_source = "setting"
     account_login_completed.emit(session)

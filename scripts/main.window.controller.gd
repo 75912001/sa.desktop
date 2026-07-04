@@ -106,11 +106,10 @@ func reset_position() -> void:
 func set_position(position: Vector2i) -> void:
     DisplayServer.window_set_position(_clamp_position(position))
 
-# 隐藏窗口时同时临时启用运行时穿透.
-# 这样透明窗口即使处于隐藏流程中, 也不容易挡住桌面点击.
+# 隐藏窗口只负责停止拖拽并最小化真实 OS 窗口.
+# 点击穿透只能由 setting.login.click_through 决定, 避免隐藏流程覆盖用户配置.
 func hide_window() -> void:
     drag_active = false
-    set_click_through(true)
     DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 
 # 显示窗口并恢复基础 flags.

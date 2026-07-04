@@ -1,7 +1,7 @@
 extends Node
 
 # GTray 是托盘流程的全局协调入口.
-# 它不创建业务页面, 只处理托盘初始化、账号登录完成后的页面跳转和设置项变化.
+# 它负责托盘初始化、账号登录完成后的主窗口显隐、角色上线后的 game 场景挂载和设置项变化.
 # 这个脚本作为 Autoload 常驻, 生命周期早于 MainWindow; 因此它不能在 `_ready()` 里直接访问主场景节点.
 # MainWindow 完成窗口控制器创建并注册到 GMainWindow 后, 才会显式调用 initialize() 接上真实窗口和托盘节点.
 # 这样做可以让托盘流程成为全局能力, 同时避免把窗口 DisplayServer 操作散落到多个业务脚本中.
@@ -10,6 +10,10 @@ var gateway_client: GatewayClient = null
 
 signal character_create_completed(account_record)
 signal character_create_failed(message: String)
+signal character_online_completed(character_uuid: int)
+signal character_online_failed(character_uuid: int, message: String)
+signal character_offline_completed(character_uuid: int)
+signal character_offline_failed(character_uuid: int, message: String)
 
 # `_ready()` 当前不做初始化.
 # 此时主场景可能还没有进入树, 所以这里不初始化托盘图标、不读取 MainWindow 子节点.
@@ -39,31 +43,46 @@ func initialize() -> void:
         tray_controller.auto_combat_changed.connect(_on_auto_combat_changed)
     tray_controller.run_auto_login_if_enabled()
 
-# 启动时把托盘配置应用到真实窗口.
+# 启动时把托盘配置应用到真实窗口, 然后保持主透明业务窗口隐藏.
 # GTrayConfig 负责读取配置, WindowController 只负责执行窗口操作.
-# 顺序上先缩放和移动, 再设置透明度和穿透; 如果 `设置... -> 隐藏石器` 已勾选, 最后再隐藏窗口.
-# 这样可以保证用户从设置窗口取消隐藏时, 看到的是已经恢复到上次配置的窗口状态.
+# 顺序上先缩放和移动, 再按 setting.login.click_through 设置穿透, 最后最小化窗口; 最小化不会覆盖穿透配置.
 func _apply_window_config(window_controller: WindowController) -> void:
     window_controller.set_scale(GTrayConfig.get_window_scale())
     window_controller.set_position(GTrayConfig.get_window_position())
     window_controller.set_opacity(GTrayConfig.get_window_opacity())
     window_controller.set_click_through(GTrayConfig.get_window_click_through())
+    window_controller.hide_window()
 
+# 托盘设置页自动登入或选项页手动登入完成 HTTP + gateway + AccountRecord 联网登录后只准备主窗口和 gateway.
+# game 场景必须等角色上线成功后再按槽位创建, 避免登录后默认展示第一个角色.
+func _on_account_login_completed(_session: Dictionary) -> void:
+    assert(GRecord.account_record != null, "登录完成后缺少服务端账号档案.")
+    assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法完成登录后窗口流程.")
+
+    var active_slot_index := GMainWindow.main_window.get_active_character_slot_index()
+    GMainWindow.main_window.clear_scene()
+    if active_slot_index >= 0:
+        GMainWindow.main_window.activate_game_scene_for_slot(active_slot_index)
+    _adopt_gateway_client(tray_controller.release_gateway_client())
+    _apply_logged_in_window_config()
+    _sync_auto_encounter_setting()
+
+func _apply_logged_in_window_config() -> void:
+    assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法恢复登录后窗口.")
+    assert(GMainWindow.main_window.window_controller != null and is_instance_valid(GMainWindow.main_window.window_controller), "GTray 缺少有效 WindowController, 无法恢复登录后窗口.")
+
+    var window_controller := GMainWindow.main_window.window_controller
     var setting := GTrayConfig.get_setting_state()
     var login := setting["login"] as Dictionary
     if bool(login["hide_stoneage"]):
         window_controller.hide_window()
+        return
 
-# 托盘设置页自动登入或选项页手动登入完成 HTTP + gateway + AccountRecord 联网登录后进入游戏页面.
-# GRecord 已经在对应窗口控制器里保存服务端 AccountRecord 和本次 session, 因此这里直接进入游戏页.
-# GTray 负责“登录完成后切哪个页面”这个流程决策, 窗口控制器只负责发出登录完成信号.
-func _on_account_login_completed(_session: Dictionary) -> void:
-    assert(GRecord.account_record != null, "登录完成后缺少服务端账号档案.")
-    assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法进入游戏页面.")
-
-    _adopt_gateway_client(tray_controller.release_gateway_client())
-    GMainWindow.main_window.switch_scene(Constants.GAME_SCENE)
-    _sync_auto_encounter_setting()
+    window_controller.show_window()
+    window_controller.set_scale(GTrayConfig.get_window_scale())
+    window_controller.set_position(GTrayConfig.get_window_position())
+    window_controller.set_opacity(GTrayConfig.get_window_opacity())
+    window_controller.set_click_through(GTrayConfig.get_window_click_through())
 
 # 设置页勾选或取消调试边框后, 只通知主场景重绘.
 # 调试边框状态已经由 SettingDialogController 写入 tray.yaml, 这里不重复写配置.
@@ -95,8 +114,12 @@ func _adopt_gateway_client(client) -> void:
     if gateway_client.get_parent() != self:
         add_child(gateway_client)
 
-    _connect_gateway_signal(gateway_client.account_create_completed, _on_account_create_completed)
-    _connect_gateway_signal(gateway_client.account_create_failed, _on_account_create_failed)
+    _connect_gateway_signal(gateway_client.character_create_completed, _on_character_create_completed)
+    _connect_gateway_signal(gateway_client.character_create_failed, _on_character_create_failed)
+    _connect_gateway_signal(gateway_client.character_online_completed, _on_character_online_completed)
+    _connect_gateway_signal(gateway_client.character_online_failed, _on_character_online_failed)
+    _connect_gateway_signal(gateway_client.character_offline_completed, _on_character_offline_completed)
+    _connect_gateway_signal(gateway_client.character_offline_failed, _on_character_offline_failed)
     _connect_gateway_signal(gateway_client.auto_encounter_set, _on_auto_encounter_set)
     _connect_gateway_signal(gateway_client.combat_started, _on_combat_started)
     _connect_gateway_signal(gateway_client.combat_round_prepared, _on_combat_round_prepared)
@@ -127,22 +150,80 @@ func send_combat_round_action(battle_id: int, round_number: int, unit_key, actio
     assert(gateway_client != null and is_instance_valid(gateway_client), "缺少 GatewayClient, 无法提交战斗出手.")
     gateway_client.send_combat_round_action(battle_id, round_number, unit_key, action_type, action_id, target_key)
 
-func create_character(slot_index: int, character_id: int, character_nick: String) -> void:
+func create_character(slot_index: int, character_id: int, character_nick: String, character_elemental: Dictionary, character_attribute: Dictionary) -> void:
     if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
         character_create_failed.emit("gateway 尚未登录, 无法创建角色.")
         return
 
-    gateway_client.send_account_create(slot_index, character_id, character_nick)
+    gateway_client.send_character_create(slot_index, character_id, character_nick, character_elemental, character_attribute)
+
+func is_character_online(character_uuid: int) -> bool:
+    if gateway_client == null or not is_instance_valid(gateway_client):
+        return false
+    return gateway_client.is_character_online(character_uuid)
+
+func activate_character_slot(slot_index: int) -> void:
+    if GMainWindow.main_window == null or not is_instance_valid(GMainWindow.main_window):
+        return
+
+    var character_record = _character_record_at_slot(slot_index)
+    if character_record != null and is_character_online(int(character_record.get_uuid())):
+        GMainWindow.main_window.ensure_game_scene_for_slot(slot_index, character_record)
+
+    GMainWindow.main_window.activate_game_scene_for_slot(slot_index)
+
+func set_character_online(character_uuid: int) -> void:
+    if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
+        character_online_failed.emit(character_uuid, "gateway 尚未登录, 无法上线角色.")
+        return
+
+    gateway_client.send_character_online(character_uuid)
+
+func set_character_offline(character_uuid: int) -> void:
+    if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
+        character_offline_failed.emit(character_uuid, "gateway 尚未登录, 无法下线角色.")
+        return
+
+    gateway_client.send_character_offline(character_uuid)
 
 func _on_auto_encounter_set(enabled: bool, _server_timestamp_ms: int) -> void:
     print("自动遇敌状态已同步: %s." % ("开启" if enabled else "关闭"))
 
-func _on_account_create_completed(account_record) -> void:
+func _on_character_create_completed(account_record) -> void:
     GRecord.update_account_record(account_record)
     character_create_completed.emit(account_record)
 
-func _on_account_create_failed(message: String) -> void:
+func _on_character_create_failed(message: String) -> void:
     character_create_failed.emit(message)
+
+func _on_character_online_completed(character_uuid: int) -> void:
+    var slot_index := _character_slot_index_for_uuid(character_uuid)
+    if slot_index >= 0 and GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window):
+        var character_record = _character_record_at_slot(slot_index)
+        if character_record != null:
+            GMainWindow.main_window.ensure_game_scene_for_slot(slot_index, character_record)
+            var active_slot_index := GMainWindow.main_window.get_active_character_slot_index()
+            if active_slot_index < 0 or active_slot_index == slot_index:
+                GMainWindow.main_window.activate_game_scene_for_slot(slot_index)
+    elif slot_index < 0:
+        push_warning("角色上线成功但本地账号档案找不到角色 UUID: %d." % character_uuid)
+
+    character_online_completed.emit(character_uuid)
+
+func _on_character_online_failed(character_uuid: int, message: String) -> void:
+    character_online_failed.emit(character_uuid, message)
+
+func _on_character_offline_completed(character_uuid: int) -> void:
+    var slot_index := _character_slot_index_for_uuid(character_uuid)
+    if slot_index >= 0 and GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window):
+        GMainWindow.main_window.remove_game_scene_for_slot(slot_index)
+    elif slot_index < 0:
+        push_warning("角色下线成功但本地账号档案找不到角色 UUID: %d." % character_uuid)
+
+    character_offline_completed.emit(character_uuid)
+
+func _on_character_offline_failed(character_uuid: int, message: String) -> void:
+    character_offline_failed.emit(character_uuid, message)
 
 func _on_combat_started(battle_start) -> void:
     assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法进入战斗页面.")
@@ -179,3 +260,28 @@ func _current_combat_scene() -> Node:
     if GMainWindow.main_window.current_scene == null or not is_instance_valid(GMainWindow.main_window.current_scene):
         return null
     return GMainWindow.main_window.current_scene
+
+func _character_slot_index_for_uuid(character_uuid: int) -> int:
+    if GRecord.account_record == null:
+        return -1
+
+    var character_list: Array = GRecord.account_record.get_character_record_list()
+    for slot_index in range(character_list.size()):
+        var character_record = character_list[slot_index]
+        if character_record != null and int(character_record.get_uuid()) == int(character_uuid):
+            return slot_index
+    return -1
+
+func _character_record_at_slot(slot_index: int):
+    if GRecord.account_record == null:
+        return null
+
+    var character_list: Array = GRecord.account_record.get_character_record_list()
+    if slot_index < 0 or slot_index >= character_list.size():
+        return null
+
+    var character_record = character_list[slot_index]
+    if character_record == null or int(character_record.get_uuid()) == 0:
+        return null
+
+    return character_record
