@@ -65,18 +65,23 @@ func _show_character() -> void:
     var character_id := int(character_record.get_asset_id())
     assert(Share.is_character_id(character_id), "角色资源 ID 非法: %d" % character_id)
 
-    var asset_records: Dictionary = character_record.get_asset_id_record_map()
     var character_entry: ConfigCharacter.Entry = GCfgMgr.character_config.get_by_id(character_id)
     assert(character_entry != null, "角色配置不存在: %d" % character_id)
+
+    var attribute = character_record.get_attribute()
+    var vitality := int(attribute.get_vitality()) if attribute != null else 0
+    var strength := int(attribute.get_strength()) if attribute != null else 0
+    var toughness := int(attribute.get_toughness()) if attribute != null else 0
+    var dexterity := int(attribute.get_dexterity()) if attribute != null else 0
 
     info_label.text = "%s  角色:%s  HP:%s 活力:%s 腕力:%s 耐力:%s 敏捷:%s" % [
         str(character_record.get_nick()),
         character_entry.name,
-        str(_character_hp(asset_records)),
-        _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality),
-        _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength),
-        _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness),
-        _asset_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity),
+        str(_character_hp(vitality, strength, toughness, dexterity)),
+        str(vitality),
+        str(strength),
+        str(toughness),
+        str(dexterity),
     ]
     _set_status("槽位 %d 角色已进入游戏." % (character_slot_index + 1))
 
@@ -92,14 +97,7 @@ func _show_character() -> void:
         Vector2.ZERO
     )
 
-func _asset_record_value(asset_records: Dictionary, key: int) -> String:
-    return str(int(asset_records.get(key, 0)))
-
-func _character_hp(asset_records: Dictionary) -> int:
-    var vitality := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality, 0))
-    var strength := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength, 0))
-    var toughness := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness, 0))
-    var dexterity := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity, 0))
+func _character_hp(vitality: int, strength: int, toughness: int, dexterity: int) -> int:
     return vitality * 4 + strength + toughness + dexterity
 
 func _set_status(text: String) -> void:

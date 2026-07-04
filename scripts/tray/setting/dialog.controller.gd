@@ -495,8 +495,7 @@ func _add_character_online_button(body: VBoxContainer, character_record) -> void
     body.add_child(button)
 
 func _character_record_level(character_record) -> int:
-    var asset_records: Dictionary = character_record.get_asset_id_record_map()
-    var exp := int(asset_records.get(GPB.AssetIDRecord.AssetIDRecord_Exp, 0))
+    var exp := int(character_record.get_exp())
     return GCfgMgr.experience.get_level(exp)
 
 func _update_setting_window_title_for_mode(tab_index: int) -> void:

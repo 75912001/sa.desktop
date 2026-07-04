@@ -5,7 +5,7 @@ set -E
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
-SERVER_CONFIG_DIR="${SERVER_CONFIG_DIR:-D:/src/github.com/server/config}"
+SERVER_CONFIG_DIR="${SERVER_CONFIG_DIR:-D:/src/github.com/sa.project/server/config}"
 SYNC_CONFIG_FILES=(
 	character.yaml
 	enemy.group.yaml

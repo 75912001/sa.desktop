@@ -19,7 +19,7 @@ GODOT_BIN="${GODOT_BIN:-}"
 PROTO_ENTRY="proto/sa.proto"
 # server/proto 是所有双端共享协议的唯一源头。
 # 本脚本每次生成前只做 server -> desktop 单向同步, 避免客户端和服务端维护两套协议定义。
-SERVER_PROTO_DIR="${SERVER_PROTO_DIR:-D:/src/github.com/server/proto}"
+SERVER_PROTO_DIR="${SERVER_PROTO_DIR:-D:/src/github.com/sa.project/server/proto}"
 SYNC_PROTO_FILES=(
 	asset.proto
 	character.proto

@@ -24,13 +24,12 @@ func create_for_current_record():
     var aid := int(GRecord.account_record.get_aid())
     var character_record = _default_character_record()
     var character_uuid := int(character_record.get_uuid())
-    var character_asset_records: Dictionary = character_record.get_asset_id_record_map()
     var character_id := int(character_record.get_asset_id())
     assert(Share.is_character_id(character_id), "开战角色资源 ID 非法: %d" % character_id)
 
-    _add_character_unit(battle_start, aid, character_uuid, character_id, character_asset_records)
+    _add_character_unit(battle_start, aid, character_uuid, character_id, character_record)
     _add_pet_units(battle_start, aid, character_record, character_uuid, character_id)
-    _add_enemy_units(battle_start, battle_id, _random_enemy_group(), character_asset_records)
+    _add_enemy_units(battle_start, battle_id, _random_enemy_group(), character_record)
 
     assert(not battle_start.get_unit_list().is_empty(), "开战快照没有任何可见单位.")
     return battle_start
@@ -48,7 +47,7 @@ func _default_character_record():
             return character_record
     return null
 
-func _add_character_unit(battle_start, aid: int, character_uuid: int, character_id: int, asset_records: Dictionary) -> void:
+func _add_character_unit(battle_start, aid: int, character_uuid: int, character_id: int, character_record) -> void:
     var unit = battle_start.add_unit_list()
     _set_unit_key(unit, aid, character_uuid, 0)
     unit.set_camp(GPB.CombatCamp.CombatCamp_Initiator)
@@ -57,14 +56,15 @@ func _add_character_unit(battle_start, aid: int, character_uuid: int, character_
     unit.set_pet_id(0)
     unit.set_mount_pet_id(0)
 
-    var vitality := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Vitality)
-    var strength := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Strength)
-    var toughness := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Toughness)
-    var dexterity := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Character_Attributes_Dexterity)
+    var character_attribute = character_record.get_attribute()
+    var vitality := int(character_attribute.get_vitality()) if character_attribute != null else 0
+    var strength := int(character_attribute.get_strength()) if character_attribute != null else 0
+    var toughness := int(character_attribute.get_toughness()) if character_attribute != null else 0
+    var dexterity := int(character_attribute.get_dexterity()) if character_attribute != null else 0
     var hp := _character_hp(vitality, strength, toughness, dexterity)
 
     var attribute = unit.new_attribute()
-    attribute.set_exp(_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Exp))
+    attribute.set_exp(int(character_record.get_exp()))
     attribute.set_hp(hp)
     attribute.set_attack(maxi(1, int(float(strength) + float(toughness) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
     attribute.set_defense(maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
@@ -98,11 +98,11 @@ func _add_pet_units(battle_start, aid: int, character_record, character_uuid: in
         unit.set_pet_id(pet_id)
         unit.set_mount_pet_id(0)
 
-        var pet_exp := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Exp)
-        var raw_vital := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Raw_Vitality)
-        var raw_str := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Raw_Strength)
-        var raw_tough := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Raw_Toughness)
-        var raw_dex := _record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Raw_Dexterity)
+        var pet_exp := int(pet_record.get_exp())
+        var raw_vital := int(pet_record.get_raw_vitality())
+        var raw_str := int(pet_record.get_raw_strength())
+        var raw_tough := int(pet_record.get_raw_toughness())
+        var raw_dex := int(pet_record.get_raw_dexterity())
 
         var attribute = unit.new_attribute()
         attribute.set_exp(pet_exp)
@@ -110,10 +110,10 @@ func _add_pet_units(battle_start, aid: int, character_record, character_uuid: in
         attribute.set_attack(GPetCalculator.calculate_pet_attack(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_defense(GPetCalculator.calculate_pet_defense(raw_vital, raw_str, raw_tough, raw_dex))
         attribute.set_agility(GPetCalculator.calculate_pet_agility(raw_vital, raw_str, raw_tough, raw_dex))
-        attribute.set_loyalty(_record_value(asset_records, GPB.AssetIDRecord.AssetIDRecord_Pet_Loyalty))
+        attribute.set_loyalty(int(pet_record.get_loyalty()))
         pet_position_index += 1
 
-func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGroup.EnemyGroupEntry, character_asset_records: Dictionary) -> void:
+func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGroup.EnemyGroupEntry, character_record) -> void:
     assert(enemy_group != null, "自动遇敌敌人组不能为空.")
     var selected_enemies := _select_enemies(enemy_group)
     for index in range(mini(selected_enemies.size(), PB.CombatCampPosition.CombatCampPosition_Count)):
@@ -124,7 +124,7 @@ func _add_enemy_units(battle_start, battle_id: int, enemy_group: ConfigEnemyGrou
         var pet_entry: ConfigPet.Entry = GCfgMgr.pet_config.get_by_id(pet_id)
         assert(pet_entry != null, "自动遇敌敌人宠物配置不存在: %d" % pet_id)
 
-        var level := _enemy_level(enemy_group, enemy, character_asset_records)
+        var level := _enemy_level(enemy_group, enemy, character_record)
         var generated_attributes := GPetCalculator.create_pet(pet_id, level)
         var raw_vital := int(generated_attributes[GPetCalculator.KEY_RAW_VITAL])
         var raw_str := int(generated_attributes[GPetCalculator.KEY_RAW_STR])
@@ -204,12 +204,12 @@ func _enemy_target_count(enemy_group: ConfigEnemyGroup.EnemyGroupEntry) -> int:
     var max_count := clampi(enemy_group.count_range.y, min_count, PB.CombatCampPosition.CombatCampPosition_Count)
     return rng.randi_range(min_count, max_count)
 
-func _enemy_level(enemy_group: ConfigEnemyGroup.EnemyGroupEntry, enemy: ConfigEnemyGroup.EnemyEntry, character_asset_records: Dictionary) -> int:
+func _enemy_level(enemy_group: ConfigEnemyGroup.EnemyGroupEntry, enemy: ConfigEnemyGroup.EnemyEntry, character_record) -> int:
     if enemy.level > 0:
         return enemy.level
 
     if enemy_group.role_level_offset != Vector2i.ZERO:
-        var character_exp := _record_value(character_asset_records, GPB.AssetIDRecord.AssetIDRecord_Exp)
+        var character_exp := int(character_record.get_exp())
         var character_level := GCfgMgr.experience.get_level(character_exp)
         var offset := rng.randi_range(enemy_group.role_level_offset.x, enemy_group.role_level_offset.y)
         return clampi(character_level + offset, GPB.LevelRange.LevelRange_Min, GPB.LevelRange.LevelRange_Max)

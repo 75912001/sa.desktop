@@ -50,33 +50,6 @@ message AccountRecordRes {
   AccountRecord account_record = 1; // 账号档案
 }
 
-message ElementalPoints
-{
-  uint32 earth = 1; // 地元素点数, 0-10
-  uint32 water = 2; // 水元素点数, 0-10
-  uint32 fire = 3; // 火元素点数, 0-10
-  uint32 wind = 4; // 风元素点数, 0-10
-}
-
-message CharacterAttributePoints
-{
-  uint32 vitality = 1; // 体力点数, 0-20
-  uint32 strength = 2; // 腕力点数, 0-20
-  uint32 toughness = 3; // 耐力点数, 0-20
-  uint32 dexterity = 4; // 速度点数, 0-20
-}
-
-enum ElementalLimit {
-  ElementalLimit_Unspecified = 0; // 未指定元素限制, proto3 enum 默认值
-  ElementalLimit_MaxActiveTypeCount = 2; // 最多允许同时分配的元素种类数量
-  ElementalLimit_TotalPoint = 10; // 地水火风元素总点数
-}
-
-enum CharacterAttributeLimit {
-  CharacterAttributeLimit_Unspecified = 0; // 未指定角色基础状态限制, proto3 enum 默认值
-  CharacterAttributeLimit_TotalPoint = 20; // 创建角色时体力腕力耐力速度总点数
-}
-
 //0x00000E#client->gateway#创建角色-请求
 message CharacterCreateReq
 {

@@ -75,7 +75,7 @@ sa 桌面版
 - `config/exp.yaml`: 经验等级配置, 由 `ConfigExp` 缓存并通过 `GCfgMgr.experience` 查询.
 - `config/tray.yaml.tpl`: 托盘右键菜单样式、窗口状态、调试开关和设置/选项窗口 UI 状态模板, `window` 下保存位置和调试边框, `menu` 下保存 `font_size` 和 `colors`, `setting` 下保存复古设置辅助面板和选项面板控件状态, 其中 `setting.window.scale` 控制主窗口缩放, `setting.window.opacity` 控制内容透明度, `setting.login.server_url/email/password` 控制 `选项... -> 登入` 的 login HTTP 邮箱密码登录配置, `setting.login.auto_login` 控制启动自动执行完整联网登录, 当前不在设置窗口显示复选框, `setting.login.hide_stoneage` 控制主窗口显隐, `setting.login.click_through` 控制鼠标穿透, `setting.combat.auto_encounter` 当前只保存 UI 状态; 所有托盘菜单项都是固定功能, 不在配置中声明; 本地运行期 `tray.yaml` 首次启动自动生成且不入库.
 - `config/enemy.group.yaml`: 战斗展示用敌人组配置.
-- `proto/`: 本地协议生成工作区. `D:\src\github.com\server\proto` 是唯一协议源, `proto/gen.sh` 每次生成前会从 server/proto 单向同步共享协议文件, `proto/sa.proto` 只作为 Godobuf 总入口 import 当前需要的协议.
+- `proto/`: 本地协议生成工作区. `D:\src\github.com\sa.project\server\proto` 是唯一协议源, `proto/gen.sh` 每次生成前会从 server/proto 单向同步共享协议文件, `proto/sa.proto` 只作为 Godobuf 总入口 import 当前需要的协议.
 - `proto/sa.pb.gd`: Godobuf 生成的 GDScript 协议脚本. `proto/gen.sh` 会在生成后给文件头补上 `class_name PB` 和 `extends Node`, 删除生成过程产生的临时 Godot sidecar 文件, 让 `sa.pb.gd` 作为唯一提交的 GDScript 协议产物; 业务代码通过 `GPB.XXX` 使用协议类和枚举.
 - `scenes/`: Godot `.tscn` 场景.
 - `scenes/main.window.tscn`: 主运行场景, 根节点为 `MainWindow`, 持有 `ContentRoot` 并挂载业务内容; 启动时只创建场景内 `TrayController` 和内部 `WindowController` helper, 并把真实主窗口实例注册到 `GMainWindow.main_window`; 托盘初始化和托盘请求转发由全局 `GTray` 管理, 托盘配置由全局 `GTrayConfig` 管理, 启动和未登录时主透明业务窗口保持隐藏且不加载业务页面.
@@ -87,7 +87,7 @@ sa 桌面版
 
 ## 协议生成
 
-共享协议只在 `D:\src\github.com\server\proto` 维护. 修改 server/proto 后先在 server 仓库运行:
+共享协议只在 `D:\src\github.com\sa.project\server\proto` 维护. 修改 server/proto 后先在 server 仓库运行:
 
 ```bash
 python gen.py
@@ -104,12 +104,12 @@ python gen.py
 ```bash
 GODOT_BIN=/path/to/Godot_console.exe ./proto/gen.sh
 GODOT_BIN=Godot ./proto/gen.sh
-SERVER_PROTO_DIR=D:/src/github.com/server/proto ./proto/gen.sh
+SERVER_PROTO_DIR=D:/src/github.com/sa.project/server/proto ./proto/gen.sh
 ```
 
 运行期业务代码优先通过 `GPB.XXX` 使用协议. 如果协议枚举需要参与脚本 `const` 初始化, 该脚本可以保留本地 `Proto := preload("res://proto/sa.pb.gd")`, 避免 Autoload 在常量初始化阶段不可用.
 
-`AccountRecord` 是账号级档案聚合根, `character_record_list` 的数组下标是角色槽位, 空槽使用 `uuid == 0` 的 `CharacterRecord` 占位, 每个账号最多可用角色槽位数量由 proto 常量 `AccountRecordLimit_MaxCharacterSlotCount` 定义, 完整角色业务 key 是 `AccountRecord.aid + CharacterRecord.uuid`. 账号不保存昵称, 角色昵称来自 `CharacterRecord.nick`; 客户端读取角色资源 ID 时只使用 `CharacterRecord.asset_id`; `CharacterRecord.asset_id_record_map` 只保存经验、地图、方向、动作、元素、基础状态和创建时间等持久数值记录, HP 由基础状态计算; `CharacterRecord.pet_record_list` 是按携带顺序排列的角色随身宠物列表. 旧本地记录协议不再同步到本项目; 如果旧 cache 档案缺少 `CharacterRecord.asset_id` 或仍使用旧账号 ID 字段和缓存 key, 登录校验会失败, 需要清理旧 cache 后重新创建账号.
+`AccountRecord` 是账号级档案聚合根, `character_record_list` 的数组下标是角色槽位, 空槽使用 `uuid == 0` 的 `CharacterRecord` 占位, 每个账号最多可用角色槽位数量由 proto 常量 `AccountRecordLimit_MaxCharacterSlotCount` 定义, 完整角色业务 key 是 `AccountRecord.aid + CharacterRecord.uuid`. 账号不保存昵称, 角色昵称来自 `CharacterRecord.nick`; 客户端读取角色资源 ID 时只使用 `CharacterRecord.asset_id`; `CharacterRecord.asset_id_record_map` 不再承载角色资源 ID、经验、元素、基础属性、场景、创建时间、转生次数和上下线时间戳, 这些基础字段直接读取 `CharacterRecord.asset_id/exp/elemental/attribute/scene_id/create_timestamp_ms/rebirth_count/last_login_timestamp_ms/last_logout_timestamp_ms`; 宠物经验、忠诚度和 Raw/SavedBase 属性直接读取 `PetRecord`, 宠物资源 ID 仍从 `PetRecord.asset_record_base_map[AssetIDRecord_AssetID]` 读取; `CharacterRecord.pet_record_list` 是按携带顺序排列的角色随身宠物列表. 旧本地记录协议不再同步到本项目; 如果旧 cache 档案缺少 `CharacterRecord.asset_id` 或仍使用旧账号 ID 字段和缓存 key, 登录校验会失败, 需要清理旧 cache 后重新创建账号.
 
 ## 战斗开战前协议
 
