@@ -8,11 +8,15 @@ cd "$PROJECT_ROOT"
 SERVER_CONFIG_DIR="${SERVER_CONFIG_DIR:-D:/src/github.com/sa.project/server/config}"
 SYNC_CONFIG_FILES=(
 	character.yaml
+	character.sprite.yaml
+	character.skill.yaml
 	enemy.group.yaml
 	exp.yaml
+	pet.sprite.yaml
 	pet.skill.yaml
 	pet.yaml
 )
+SELECTED_CONFIG_FILES=()
 
 print_error() {
 	printf '\033[91m%s\033[0m\n' "$1" >&2
@@ -60,18 +64,50 @@ resolve_config_dir() {
 	printf '%s\n' "$input_dir"
 }
 
+is_supported_config_file() {
+	local requested_file="$1"
+	local supported_file
+	for supported_file in "${SYNC_CONFIG_FILES[@]}"; do
+		if [ "$requested_file" = "$supported_file" ]; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+select_config_files() {
+	if [ "$#" -eq 0 ]; then
+		SELECTED_CONFIG_FILES=("${SYNC_CONFIG_FILES[@]}")
+		return 0
+	fi
+
+	local requested_file
+	for requested_file in "$@"; do
+		is_supported_config_file "$requested_file" || error "不支持同步的配置文件: $requested_file"
+		SELECTED_CONFIG_FILES+=("$requested_file")
+	done
+}
+
 sync_server_configs() {
 	local server_config_dir
 	server_config_dir="$(resolve_config_dir "$SERVER_CONFIG_DIR")"
 	require_dir "$server_config_dir"
 	require_dir "config"
+	select_config_files "$@"
 
 	local config_file
-	for config_file in "${SYNC_CONFIG_FILES[@]}"; do
+	local synced_count=0
+	local skipped_count=0
+	for config_file in "${SELECTED_CONFIG_FILES[@]}"; do
 		require_file "$server_config_dir/$config_file"
-		cp "$server_config_dir/$config_file" "config/$config_file"
+		if [ -f "config/$config_file" ] && cmp -s "$server_config_dir/$config_file" "config/$config_file"; then
+			((skipped_count += 1))
+			continue
+		fi
+		cp -- "$server_config_dir/$config_file" "config/$config_file"
+		((synced_count += 1))
 	done
-	print_success "同步 server/config 到客户端 config 成功."
+	print_success "同步 server/config 到客户端 config 成功: 更新 ${synced_count} 个, 跳过 ${skipped_count} 个."
 }
 
-sync_server_configs
+sync_server_configs "$@"

@@ -1,7 +1,7 @@
 # 宠物技能-配置
 # 任何修改此文件的行为都需要通知客户端和服务端开发人员
 
-# 宠物技能 [9000001,9999999]
+# 宠物技能 [9000000,9999999]
 
 skill:
   - id: 9000001
@@ -10,7 +10,7 @@ skill:
     cost: 500
   - id: 9000002
     name: 攻击
-    description: 通常攻击,other_without_myself
+    description: 通常攻击
     cost: 1000
   - id: 9000003
     name: 防御
@@ -18,13 +18,2443 @@ skill:
     cost: 1000
   - id: 9000004
     name: 破除防御
-    description: 对采取防敌人攻击可能,other_without_myself
+    description: 对采取防敌人攻击可能
+    guardBreak: {}
     cost: 1500
   - id: 9000005
     name: 连续攻击
-    description: 两次连续攻击,other_without_myself
+    description: 两次连续攻击
+    continuationAttack:
+      segmentCount: 2
     cost: 2000
   - id: 9000006
     name: 三段攻击
-    description: 3次连续攻击,other_without_myself
+    description: 3次连续攻击
+    continuationAttack:
+      segmentCount: 3
     cost: 5000
+  - id: 9000007
+    name: 愤怒
+    description: 防御率下降 攻击力和敏捷上升 给予敌人愤怒一击
+    wildViolentAttack:
+      attackPercentModifier: 200
+      defensePercentModifier: -60
+      targetDodgePercentBonus: 70
+    cost: 1000
+  - id: 9000008
+    name: 不防守战法
+    description: 本回合不主动攻击, 闪避率增加30%, 反击率增加50%; 会心率20%仅保留8.5原始配置, 当前源码不生效
+    noGuard:
+      dodgePercent: 30
+      counterPercent: 50
+      criticalPercent: 20
+    cost: 3000
+  - id: 9000009
+    name: 不防守战法2
+    description: 本回合不主动攻击, 闪避率增加40%, 反击率增加60%; 会心率30%仅保留8.5原始配置, 当前源码不生效
+    noGuard:
+      dodgePercent: 40
+      counterPercent: 60
+      criticalPercent: 30
+    cost: 15000
+  - id: 9000010
+    name: 不防守战法3
+    description: 本回合不主动攻击, 闪避率增加50%, 反击率增加70%; 会心率40%仅保留8.5原始配置, 当前源码不生效
+    noGuard:
+      dodgePercent: 50
+      counterPercent: 70
+      criticalPercent: 40
+    cost: 25000
+  - id: 9000011
+    name: 破除防御之2
+    description: 敌防御时攻+30% 敌非防御时攻-30%
+    guardBreak2: {}
+    cost: 1000
+  - id: 9000012
+    name: 狂乱暴走
+    description: 乱数攻击对手3次 攻20% 防30% 下降
+    attackCrazed:
+      segmentCount: 3
+    cost: 0
+  - id: 9000013
+    name: 栗子连激
+    description: 乱数连续投掷栗子8~10颗
+    attackShoot:
+      minSegmentCount: 8
+      maxSegmentCount: 10
+    cost: 2000
+  - id: 9000014
+    name: 撕裂伤口1
+    description: 撕裂旧伤口 增加20%伤害
+    tearDamage:
+      missingHpPercent: 20
+    cost: 10000
+  - id: 9000015
+    name: 撕裂伤口2
+    description: 撕裂旧伤口 增加50%伤害
+    tearDamage:
+      missingHpPercent: 50
+    cost: 10000
+  - id: 9000016
+    name: 毒煞蔓延
+    description: 让对手中毒 且有机会传染到周围的人
+    sars: {}
+    cost: 5000
+  - id: 9000017
+    name: 音波冲击
+    description: 攻击宠物时 可贯穿伤害至人物身上 伤害值为1/2
+    columnAttack:
+      secondaryDamagePercent: 50
+      attackPercentModifier: 0
+      useBaseDefensePower: false
+    cost: 3000
+  - id: 9000018
+    name: 回旋攻击
+    description: 攻击力下降20% 可攻击敌方一排
+    gyrate:
+      attackPercentModifier: -20
+    cost: 3000
+  - id: 9000019
+    name: 威吓攻击
+    description: 攻击力下降30% 敏捷下降30% 有60%的机率使对手麻痹一回合
+    hector:
+      attackPercentModifier: -30
+      agilityPercentModifier: -30
+    cost: 5000
+  - id: 9000020
+    name: 追迹攻击
+    description: 对手在第一次攻击闪避的话 将会80%的机率发动第二次攻击
+    retrace:
+      retryThresholdExclusive: 80
+      secondAttackPercentModifier: 20
+    cost: 3000
+  - id: 9000021
+    name: 针刺外皮
+    description: 可令攻击者受到1/2的伤害
+    acupuncture:
+      attackerDamageDivisor: 2
+    cost: 5000
+  - id: 9000022
+    name: 浴血狂袭
+    description: Hp50%以下时才可使用 攻敏上升20% 会心一击上升30% 吸收伤害30%转Hp
+    damageToHPSecond:
+      attackPercentModifier: 20
+      agilityPercentModifier: 20
+      criticalPercentModifier: 30
+      lifeStealPercent: 30
+    cost: 5000
+  - id: 9000023
+    name: 火线猎杀
+    description: 攻击力下降20%攻击目标后, 再以火属性魔法攻击目标所在一排
+    fireKill:
+      attackPercentModifier: -20
+      magicElement: fire
+      magicPower: 200
+      magicLevel: 4
+    cost: 5000
+  - id: 9000024
+    name: 媚惑术
+    description: 使宠物变成小狐狸
+    becomeFox:
+      successThresholdExclusive: 31
+      attackPercentModifier: -20
+      defensePercentModifier: -20
+      agilityPercentModifier: -20
+      durationRounds: 3
+    cost: 3000
+  - id: 9000025
+    name: 手下留情
+    description: 使对方Hp剩下一点 不会将对方致死
+    showMercy: {}
+    cost: 10000
+  - id: 9000026
+    name: 难得糊涂
+    description: 随机让对方产生异常状态或回复
+    combined:
+      targetScope: whole_camp
+      magicIdList: [21, 139, 159, 169, 179, 189]
+    cost: 2000
+  - id: 9000028
+    name: 难得糊涂改
+    description: 随机让对方产生异常状态
+    combined:
+      targetScope: whole_camp
+      magicIdList: [135, 155, 165, 175, 185]
+    cost: 2000
+  - id: 9000029
+    name: 地灵威能
+    description: 可招唤地精灵魔法威力的技能
+    combined:
+      targetScope: whole_camp
+      magicIdList: [306]
+      attackMagicById:
+        306: {element: earth, power: 250, level: 4}
+    cost: 2000
+  - id: 9000031
+    name: 逆转
+    description: 反转属性
+    combined:
+      targetScope: single
+      magicIdList: [240]
+    cost: 5000
+  - id: 9000032
+    name: 群蝠四窜
+    description: 吸血
+    batFly:
+      targetHpDivisor: 10
+    cost: 5000
+  - id: 9000033
+    name: 分身地裂
+    description: 全体攻击
+    divideAttack:
+      targetHpDivisor: 5
+    cost: 5000
+  - id: 9000036
+    name: 净化之舞
+    description: 全部状态异常回复 (一方全体)
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [61]
+    cost: 20000
+  - id: 9000037
+    name: 群蜂乱舞
+    description: 攻击力下降20% 全体麻痹一回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 2
+        remainingActions: 1
+        baseSuccess: 30
+      attackPercentModifier: -25
+    cost: 10000
+  - id: 9000039
+    name: 憾甲一击
+    description: 无视敌方装备防御攻击前后方敌人 使用时攻击上升30%防御下降50%
+    columnAttack:
+      secondaryDamagePercent: 80
+      attackPercentModifier: 30
+      useBaseDefensePower: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 20
+    cost: 10000
+  - id: 9000040
+    name: 群蜂乱舞改
+    description: BUG技能已限制！
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -50
+    cost: 10000
+  - id: 9000044
+    name: 初级元气
+    description: 回覆我方全体体力
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [23, 24, 25]
+    cost: 20000
+  - id: 9000045
+    name: 元气
+    description: 回覆我方全体体力
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [20, 21, 22, 23, 24, 25]
+    cost: 20000
+  - id: 9000046
+    name: 栗子连激改
+    description: 乱数连续投掷栗子6~8颗
+    attackShoot:
+      minSegmentCount: 6
+      maxSegmentCount: 8
+    cost: 20000
+  - id: 9000047
+    name: 配药
+    description: 随机医治我方全体异常状态
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [71, 81, 91, 101, 121, 61]
+    cost: 20000
+  - id: 9000048
+    name: 肆无忌蛋
+    description: 攻击力下降5%   丢鸡蛋攻击敌方全体 附加睡眠效果
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 3
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -5
+    cost: 20000
+  - id: 9000049
+    name: 狂猫乱抓
+    description: 猫人专属技能   攻击力下降5% 全体麻痹2回合
+    battleModel:
+      objectCount: 6
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 2
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -5
+    cost: 10000
+  - id: 9000050
+    name: 疯狂攻击术
+    description: 防御力减50%　攻击力加60%　 命中率下降50%
+    wildViolentAttack:
+      attackPercentModifier: 60
+      defensePercentModifier: -50
+      targetDodgePercentBonus: 50
+    cost: 1000
+  - id: 9000051
+    name: T回旋攻击
+    description: 攻击力上升40% 可攻击敌方一排
+    gyrate:
+      attackPercentModifier: 40
+    cost: 3000
+  - id: 9000052
+    name: 肆无忌蛋
+    description: 攻击力下降3%   丢海宠蛋攻击敌方全体 附加石化效果
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 4
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -3
+    cost: 20000
+  - id: 9000053
+    name: 撕裂伤口3
+    description: 撕裂旧伤口 增加70%伤害
+    tearDamage:
+      missingHpPercent: 70
+    cost: 10000
+  - id: 9000054
+    name: 撕裂伤口4
+    description: 撕裂旧伤口 增加120%伤害
+    tearDamage:
+      missingHpPercent: 120
+    cost: 10000
+  - id: 9000055
+    name: 撕裂伤口5
+    description: 撕裂旧伤口 增加150%伤害
+    tearDamage:
+      missingHpPercent: 150
+    cost: 10000
+  - id: 9000056
+    name: 玄武铁壁
+    description: 提高己方全体防御力50%3回合
+    magicStatusChange:
+      status: super_wall
+      remainingActions: 3
+      defensePercent: 50
+      targetScope: whole_allied_camp
+    cost: 0
+  - id: 9000057
+    name: T浴血狂袭
+    description: 任何时候都可使用 攻敏上升20% 会心一击上升30% 吸收伤害100%转Hp
+    damageToHPSecond:
+      attackPercentModifier: 20
+      agilityPercentModifier: 20
+      criticalPercentModifier: 30
+      lifeStealPercent: 100
+    cost: 5000
+  - id: 9000058
+    name: 卡沃之甲
+    description: 我方全体防御力4回合内提升60%
+    setMagicPet:
+      effect: defense
+      remainingActions: 4
+      power: 70
+      targetScope: whole_allied_camp
+    cost: 2500
+  - id: 9000059
+    name: T水灵滋润
+    description: 我方单体体力800回复
+    setMagicPet:
+      effect: hp_recovery
+      remainingActions: 3
+      power: 800
+      targetScope: single_allied
+    cost: 112500
+  - id: 9000060
+    name: 卡沃之怒
+    description: 我方全体攻击力4回合内提升60%
+    setMagicPet:
+      effect: attack
+      remainingActions: 4
+      power: 70
+      targetScope: whole_allied_camp
+    cost: 2500
+  - id: 9000061
+    name: T风之吹息
+    description: 我方全体敏捷力4回合内提升40%
+    setMagicPet:
+      effect: agility
+      remainingActions: 4
+      power: 40
+      targetScope: whole_allied_camp
+    cost: 112500
+  - id: 9000062
+    name: 龙战于野
+    description: 机械人龙专属技能 攻击上-15% 全体麻痹2回合
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -15
+    cost: 10000
+  - id: 9000063
+    name: T狂暴攻击
+    description: 防御力减20%　　攻击力加200%　　　　　 命中率下降10%
+    wildViolentAttack:
+      attackPercentModifier: 200
+      defensePercentModifier: -20
+      targetDodgePercentBonus: 10
+    cost: 1000
+  - id: 9000064
+    name: T憾甲一击
+    description: 使时无视敌方装备防御攻击前后方敌人，使用时攻+60%防御下降40%
+    columnAttack:
+      secondaryDamagePercent: 80
+      attackPercentModifier: 50
+      useBaseDefensePower: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 30
+    cost: 10000
+  - id: 9000065
+    name: 青龙摆尾
+    description: 攻击力上升60% 可攻击敌方一排
+    gyrate:
+      attackPercentModifier: 60
+    cost: 3000
+  - id: 9000066
+    name: 白虎之怒
+    description: 攻击力上升，附加睡眠效果3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 3
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 200000
+  - id: 9000067
+    name: 朱雀之怒
+    description: 攻击力上升，附加石化效果3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 4
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 200000
+  - id: 9000068
+    name: 破釜沉舟
+    description: 攻击力上升150%防御下降99%
+    powerBalance:
+      attackPercentModifier: 150
+      defensePercentModifier: -99
+    cost: 130000
+  - id: 9000069
+    name: 暴走
+    description: 防御力减25%　　攻击力加120%　　　　　 命中率下降10%
+    wildViolentAttack:
+      attackPercentModifier: 120
+      defensePercentModifier: -25
+      targetDodgePercentBonus: 10
+    cost: 1000
+  - id: 9000070
+    name: 全体沉默
+    description: 敌全体无法使用咒术三回合
+    areaStatus:
+      status: no_cast
+      remainingActions: 3
+      baseSuccess: 50
+      targetScope: whole_opposing_camp
+    cost: 8000000
+  - id: 9000071
+    name: 全体魔障
+    description: 敌全体两回合无法行动
+    areaStatus:
+      status: barrier
+      remainingActions: 2
+      baseSuccess: 50
+      targetScope: whole_opposing_camp
+    cost: 8000000
+  - id: 9000072
+    name: 虎虎生威
+    description: 攻击力提高70% 敏捷上升40% 有50%的机率使对手麻痹两回合
+    hector:
+      attackPercentModifier: 70
+      agilityPercentModifier: 40
+    cost: 5000
+  - id: 9000073
+    name: E大地的精灵
+    description: 魔法LV5
+    fieldAttributeChange:
+      element: earth
+      power: 100
+      durationRounds: 5
+    cost: 0
+  - id: 9000074
+    name: E水的精灵
+    description: 魔法LV5
+    fieldAttributeChange:
+      element: water
+      power: 100
+      durationRounds: 5
+    cost: 0
+  - id: 9000075
+    name: E火炎的精灵
+    description: 魔法LV5
+    fieldAttributeChange:
+      element: fire
+      power: 100
+      durationRounds: 5
+    cost: 0
+  - id: 9000076
+    name: E疾风的精灵
+    description: 魔法LV5
+    fieldAttributeChange:
+      element: wind
+      power: 100
+      durationRounds: 5
+    cost: 0
+  - id: 9000077
+    name: E极光的精灵
+    description: 魔法LV5
+    elementReverse:
+      targetScope: whole_opposing_camp
+    cost: 0
+  - id: 9000086
+    name: E咒灵术
+    description: 1击必杀
+    callDragon:
+      attackPower: 99999
+      targetScope: single_opponent
+    cost: 0
+  - id: 9000087
+    name: E收魂
+    description: 1击必杀
+    callDragon:
+      attackPower: 99999
+      targetScope: single_opponent
+    cost: 0
+  - id: 9000095
+    name: 逆转攻击-地
+    description: 转换自己为地属性攻击对方
+    modifyAttackElement:
+      element: earth
+      power: 100
+    cost: 2000
+  - id: 9000096
+    name: 逆转攻击-水
+    description: 转换自己为水属性攻击对方
+    modifyAttackElement:
+      element: water
+      power: 100
+    cost: 2000
+  - id: 9000097
+    name: 逆转攻击-火
+    description: 转换自己为火属性攻击对方
+    modifyAttackElement:
+      element: fire
+      power: 100
+    cost: 2000
+  - id: 9000098
+    name: 逆转攻击-风
+    description: 转换自己为风属性攻击对方
+    modifyAttackElement:
+      element: wind
+      power: 100
+    cost: 2000
+  - id: 9000099
+    name: 裂地
+    description: 将战场变为地属性
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [194]
+    cost: 20000
+  - id: 9000100
+    name: 涌泉
+    description: 将战场变为水属性
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [204]
+    cost: 20000
+  - id: 9000101
+    name: 熔炎
+    description: 将战场变为火属性
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [214]
+    cost: 20000
+  - id: 9000102
+    name: 激风
+    description: 将战场变为风属性
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [224]
+    cost: 20000
+  - id: 9000103
+    name: 调和
+    description: 将全体回复成无属性
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [230]
+    cost: 20000
+  - id: 9000104
+    name: 剧毒攻击
+    description: 攻击力加20%六回合前后让敌人中剧毒
+    statusChange:
+      status: deep_poison
+      durationActions: 6
+      attackPercentModifier: 20
+    cost: 4000
+  - id: 9000105
+    name: 石化攻击
+    description: 攻击力减30%九回合前后让敌人石化
+    statusChange:
+      status: stone
+      durationActions: 9
+      attackPercentModifier: -30
+    cost: 2300
+  - id: 9000106
+    name: 混乱攻击
+    description: 攻击力减30%六回合前后让敌人混乱
+    statusChange:
+      status: confusion
+      durationActions: 6
+      attackPercentModifier: -30
+    cost: 2000
+  - id: 9000107
+    name: 催眠攻击
+    description: 攻击力减30%六回合前后让敌人沉睡
+    statusChange:
+      status: sleep
+      durationActions: 6
+      attackPercentModifier: -30
+    cost: 2500
+  - id: 9000108
+    name: 亢奋
+    description: 暂时提高攻击力 并有一定几率让对手瘫痪
+    statusChange:
+      status: weaken
+      durationActions: 9
+      attackPercentModifier: 70
+    cost: 2500
+  - id: 9000109
+    name: 亢奋
+    description: 暂时提高攻击力 并有一定几率让对手麻痹
+    statusChange:
+      status: paralysis
+      durationActions: 2
+      attackPercentModifier: 65
+    cost: 2500
+  - id: 9000110
+    name: Q雷分身
+    description: 雷尔宝宝的分身术 使敌人魔障2回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 9
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000111
+    name: 分身术
+    description: 海盗宝宝的分身术 使敌人睡眠2回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 3
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000112
+    name: 影分身之术
+    description: 忍者宝宝的分身术 使敌人石化2回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 4
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000113
+    name: 分身术
+    description: 奶牛宝宝的分身术 使敌人虚弱2回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 7
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000114
+    name: 神之祝福
+    description: 我方全体体力800回复
+    setMagicPet:
+      effect: hp_recovery
+      remainingActions: 3
+      power: 900
+      targetScope: whole_allied_camp
+    cost: 0
+  - id: 9000115
+    name: Q雷之怒
+    description: 无视敌人防御 攻击前后方敌人，使用时攻上升，防御下降50%
+    columnAttack:
+      secondaryDamagePercent: 80
+      attackPercentModifier: -10
+      useBaseDefensePower: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 50
+    cost: 10000
+  - id: 9000116
+    name: 分身术
+    description: 绅士猪的分身术 使敌人混乱2回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 6
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -20
+    cost: 10000
+  - id: 9000117
+    name: 炎凝杀
+    description: 火虎王必杀 上升攻击力分身攻击 并附加眩晕2回合效果
+    battleModel:
+      objectCount: 10
+      coverAllTargets: false
+      physicalDamage: false
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000118
+    name: 卧虎藏龙
+    description: 2D虎专属技能   攻击力上升，全体麻痹2回合
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000119
+    name: 地之祝福
+    description: 我方全体体防御力6回合内提升50%
+    setMagicPet:
+      effect: defense
+      remainingActions: 6
+      power: 50
+      targetScope: whole_allied_camp
+    cost: 112500
+  - id: 9000120
+    name: 炎之祝福
+    description: 我方全体攻击力4回合内提升40%
+    setMagicPet:
+      effect: attack
+      remainingActions: 4
+      power: 40
+      targetScope: whole_allied_camp
+    cost: 112500
+  - id: 9000121
+    name: 风之祝福
+    description: 我方全体敏捷力4回合内提升40%
+    setMagicPet:
+      effect: agility
+      remainingActions: 4
+      power: 40
+      targetScope: whole_allied_camp
+    cost: 112500
+  - id: 9000122
+    name: 福星高照
+    description: 提高己方全体防御力60%3回合
+    magicStatusChange:
+      status: super_wall
+      remainingActions: 3
+      defensePercent: 60
+      targetScope: whole_allied_camp
+    cost: 0
+  - id: 9000123
+    name: T水灵滋润
+    description: 我方全体体力800回复
+    setMagicPet:
+      effect: hp_recovery
+      remainingActions: 3
+      power: 800
+      targetScope: whole_allied_camp
+    cost: 2500
+  - id: 9000124
+    name: 土系魔法初级
+    description: 土系魔法初级
+    combined:
+      targetScope: single
+      magicIdList: [470, 471, 472, 473, 474, 475, 476, 477]
+      attackMagicById:
+        470: {element: earth, power: 50, level: 5}
+        471: {element: earth, power: 100, level: 5}
+        472: {element: earth, power: 260, level: 5}
+        473: {element: earth, power: 500, level: 5}
+        474: {element: earth, power: 700, level: 5}
+        475: {element: earth, power: 980, level: 5}
+        476: {element: earth, power: 1160, level: 5}
+        477: {element: earth, power: 1440, level: 5}
+    cost: 20000
+  - id: 9000125
+    name: 土系魔法中级
+    description: 土系魔法中级
+    combined:
+      targetScope: opposing_row
+      magicIdList: [480, 481, 482, 483, 484]
+      attackMagicById:
+        480: {element: earth, power: 120, level: 5}
+        481: {element: earth, power: 240, level: 5}
+        482: {element: earth, power: 360, level: 5}
+        483: {element: earth, power: 480, level: 5}
+        484: {element: earth, power: 640, level: 5}
+    cost: 20000
+  - id: 9000126
+    name: 土系魔法高级
+    description: 土系魔法高级
+    combined:
+      targetScope: whole_camp
+      magicIdList: [490, 491, 492, 493]
+      attackMagicById:
+        490: {element: earth, power: 100, level: 5}
+        491: {element: earth, power: 200, level: 5}
+        492: {element: earth, power: 300, level: 5}
+        493: {element: earth, power: 440, level: 5}
+    cost: 20000
+  - id: 9000127
+    name: 水系魔法初级
+    description: 水系魔法初级
+    combined:
+      targetScope: single
+      magicIdList: [500, 501, 502, 503, 504, 505, 506, 507]
+      attackMagicById:
+        500: {element: water, power: 50, level: 5}
+        501: {element: water, power: 100, level: 5}
+        502: {element: water, power: 260, level: 5}
+        503: {element: water, power: 500, level: 5}
+        504: {element: water, power: 700, level: 5}
+        505: {element: water, power: 980, level: 5}
+        506: {element: water, power: 1160, level: 5}
+        507: {element: water, power: 1440, level: 5}
+    cost: 20000
+  - id: 9000128
+    name: 水系魔法中级
+    description: 水系魔法中级
+    combined:
+      targetScope: opposing_row
+      magicIdList: [510, 511, 512, 513, 514]
+      attackMagicById:
+        510: {element: water, power: 120, level: 5}
+        511: {element: water, power: 240, level: 5}
+        512: {element: water, power: 360, level: 5}
+        513: {element: water, power: 480, level: 5}
+        514: {element: water, power: 640, level: 5}
+    cost: 20000
+  - id: 9000129
+    name: 水系魔法高级
+    description: 水系魔法高级
+    combined:
+      targetScope: whole_camp
+      magicIdList: [520, 521, 522, 523]
+      attackMagicById:
+        520: {element: water, power: 100, level: 5}
+        521: {element: water, power: 200, level: 5}
+        522: {element: water, power: 300, level: 5}
+        523: {element: water, power: 440, level: 5}
+    cost: 20000
+  - id: 9000130
+    name: 火系魔法初级
+    description: 火系魔法初级
+    combined:
+      targetScope: single
+      magicIdList: [530, 531, 532, 533, 534, 535, 536, 537]
+      attackMagicById:
+        530: {element: fire, power: 50, level: 5}
+        531: {element: fire, power: 100, level: 5}
+        532: {element: fire, power: 260, level: 5}
+        533: {element: fire, power: 500, level: 5}
+        534: {element: fire, power: 700, level: 5}
+        535: {element: fire, power: 980, level: 5}
+        536: {element: fire, power: 1160, level: 5}
+        537: {element: fire, power: 1440, level: 5}
+    cost: 20000
+  - id: 9000131
+    name: 火系魔法中级
+    description: 火系魔法中级
+    combined:
+      targetScope: opposing_row
+      magicIdList: [540, 541, 542, 543, 544]
+      attackMagicById:
+        540: {element: fire, power: 120, level: 5}
+        541: {element: fire, power: 240, level: 5}
+        542: {element: fire, power: 360, level: 5}
+        543: {element: fire, power: 480, level: 5}
+        544: {element: fire, power: 640, level: 5}
+    cost: 20000
+  - id: 9000132
+    name: 火系魔法高级
+    description: 火系魔法高级
+    combined:
+      targetScope: whole_camp
+      magicIdList: [550, 551, 552, 553]
+      attackMagicById:
+        550: {element: fire, power: 100, level: 5}
+        551: {element: fire, power: 200, level: 5}
+        552: {element: fire, power: 300, level: 5}
+        553: {element: fire, power: 440, level: 5}
+    cost: 20000
+  - id: 9000133
+    name: 风系魔法初级
+    description: 风系魔法初级
+    combined:
+      targetScope: single
+      magicIdList: [560, 561, 562, 563, 564, 565, 566, 567]
+      attackMagicById:
+        560: {element: wind, power: 50, level: 5}
+        561: {element: wind, power: 100, level: 5}
+        562: {element: wind, power: 260, level: 5}
+        563: {element: wind, power: 500, level: 5}
+        564: {element: wind, power: 700, level: 5}
+        565: {element: wind, power: 980, level: 5}
+        566: {element: wind, power: 1160, level: 5}
+        567: {element: wind, power: 1440, level: 5}
+    cost: 20000
+  - id: 9000134
+    name: 风系魔法中级
+    description: 风系魔法中级
+    combined:
+      targetScope: opposing_row
+      magicIdList: [570, 571, 572, 573, 574]
+      attackMagicById:
+        570: {element: wind, power: 120, level: 5}
+        571: {element: wind, power: 240, level: 5}
+        572: {element: wind, power: 360, level: 5}
+        573: {element: wind, power: 480, level: 5}
+        574: {element: wind, power: 640, level: 5}
+    cost: 20000
+  - id: 9000135
+    name: 风系魔法高级
+    description: 风系魔法高级
+    combined:
+      targetScope: whole_camp
+      magicIdList: [580, 581, 582, 583]
+      attackMagicById:
+        580: {element: wind, power: 100, level: 5}
+        581: {element: wind, power: 200, level: 5}
+        582: {element: wind, power: 300, level: 5}
+        583: {element: wind, power: 440, level: 5}
+    cost: 20000
+  # 8.5的812至823号天罗地网术只在客户端蜂群图片编号上不同. 当前阶段冻结
+  # 专用客户端表现, 因而12个现代技能ID复用同一BattleModel服务端参数.
+  - id: 9000136
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000137
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000138
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000139
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000140
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000141
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000142
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000143
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000144
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000145
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000146
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  - id: 9000147
+    name: 天罗地网术
+    description: 黑暗战士专署攻击技能 分身攻击后一定几率将对方网住
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 14
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -4
+    cost: 10000
+  # 8.5技能824的“-攻%50”是把工作攻击直接覆盖成FIXSTR的50%, 不是
+  # 普通的-50%增量修正. “+敏%100”把工作敏捷提高到FIXDEX的200%.
+  # 正伤害后仍严格消费一次rand()%100; 当前PVE敌人不是对方玩家宠物,
+  # 因而成功判定不会把怪物错误移出战场. PVP宠物回栏保持待开发.
+  - id: 9000148
+    name: 男人恐吓
+    description: 野蛮男人使用时攻下降50% 敏上升100% 使敌方宠物受到恐吓回到宠物栏
+    timid:
+      attackPowerPercent: 50
+      agilityPercentModifier: 100
+      returnPetPercent: 100
+    cost: 10000
+  # 8.5技能825至828使用PETSKILL_Modifyattack, 与697至700的
+  # PETSKILL_Mdfyattack不是同一处理器. 四个技能都先完成普通物理伤害,
+  # 再按目标对应原始元素及basePercent放大; 不覆盖攻击者本身的元素.
+  #
+  # 旧option第二段都是9999, 结算时先除以100得到99.99倍追加比例.
+  # 目标元素随机项还保留8.5的C整数除法异常, 由战斗处理器统一执行.
+  - id: 9000149
+    name: 地属性强化攻击
+    description: 对地属性强化99999%攻击
+    modifyAttack:
+      element: earth
+      basePercent: 9999
+    cost: 2000
+  - id: 9000150
+    name: 水属性强化攻击
+    description: 对水属性强化99999%攻击
+    modifyAttack:
+      element: water
+      basePercent: 9999
+    cost: 2000
+  - id: 9000151
+    name: 火属性强化攻击
+    description: 对火属性强化99999%攻击
+    modifyAttack:
+      element: fire
+      basePercent: 9999
+    cost: 2000
+  - id: 9000152
+    name: 风属性强化攻击
+    description: 对风属性强化99999%攻击
+    modifyAttack:
+      element: wind
+      basePercent: 9999
+    cost: 2000
+  # 8.5技能1030、1031和1033继续调用既有PETSKILL_BattleModel. type的bit 0
+  # 决定对象不足时是否继续覆盖余下目标, bit 2只决定忠犬和受击反应是否
+  # 按物理路径处理; 两种类型都会对每个对象执行完整的普通伤害公式.
+  #
+  # 群龙暴乱的麻痹仍保留8.5特例: option中的30会被解析, 但实际阈值固定为
+  # 20-抗麻. 玄武火炮的晕眩没有该特例, baseSuccess 35真实进入普通状态公式.
+  # 旧客户端对象图片编号属于表现资源, 当前只下发标准Action、Damage和Status.
+  - id: 9000153
+    name: 群龙暴乱
+    description: 3D人龙专属技能 攻击上升，全体麻痹1回合
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 1
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  - id: 9000154
+    name: 玄武火炮
+    description: 三代玄武必杀 上升攻击力分身攻击 使敌人晕眩4回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 12
+        remainingActions: 4
+        baseSuccess: 35
+      attackPercentModifier: -1
+    cost: 10000
+  # 8.5技能1032“近藏化”的数据option是`30 300 100407`, 但
+  # PETSKILL_BecomePig在执行阶段用`pszOption == "\0"`比较指针.
+  # 正常非空option固定进入else, 所以服务器实际参数是100%成功阈值、
+  # 60秒和乌力形象100250. 这里保存可执行结果, 不保存不会生效的表面参数.
+  #
+  # 该技能先执行完整普通物理攻击和反击链. 只有攻击结果有效、目标仍存活、
+  # 目标为敌方玩家时才消费rand()%100并判定变身. 当前玩家宠物PVE只能选择
+  # 怪物目标, 因而准确结果是普通物理攻击且不追加变身随机. 敌方特殊技能AI、
+  # 玩家在线秒计时和跨战斗状态按共同待开发边界保留.
+  - id: 9000155
+    name: 近藏化
+    description: 在一定时间内使对方变成近藏
+    becomePig:
+      successThresholdExclusive: 100
+      durationSeconds: 60
+      imageId: 100250
+    cost: 20000
+  # 8.5技能1033“雷斯特分身”的option是`5|5|障|3|25|攻%-1|110150`.
+  # type=5同时开启全目标覆盖bit 0和物理受击bit 2, 五个分身对象仍各自
+  # 执行完整AttackSeq. “障”对应BATTLE_ST_BARRIER=9, 基础成功值25进入
+  # 等级、幸运、Barrier抗性和体力占比公式, 不是固定25%成功率.
+  #
+  # BattleModel直接把turn=3写入Barrier工作槽. 8.5状态循环每次先3->2,
+  # 随后只要Barrier仍大于0就加回1, 因而实际保持3->2->3且不会自然到期,
+  # 只能由净化或战斗结束清除. 图片110150属于冻结的客户端专用表现.
+  - id: 9000156
+    name: 雷斯特分身
+    description: 雷斯特的分身术 使敌人魔障3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 9
+        remainingActions: 3
+        baseSuccess: 25
+      attackPercentModifier: -1
+    cost: 10000
+  # 8.5技能1034“隐身术”调用PETSKILL_SetDuck, option为`6|90`.
+  # 处理器只给施术者自己写入6次行动和闪避阈值90; 状态已存在时仍执行
+  # 本次技能动作, 但不会覆盖、叠加或刷新原有数值.
+  #
+  # 闪避阶段使用原始`rand()%100 <= 90`, 包含等号意味着0至90均成功,
+  # 实际是100个结果中的91个. 这里保存旧服阈值90, 不改写为人为校正值.
+  # 专用星星表现暂不处理, 服务器先返回标准Action和Text飘字.
+  - id: 9000157
+    name: 隐身术
+    description: 六回合内闪避率上升90　　有效时间六回合
+    setDuck:
+      remainingActions: 6
+      dodgePower: 90
+    cost: 1000
+  # 8.5技能1035“凤舞九天”继续调用既有PETSKILL_Hector. 处理器只从
+  # option读取`攻%70`和`敏%30`, 所以实际敏捷修正是+30%, 不是说明中的
+  # +35%. `麻 turn 2`同样未被Hector执行分支解析.
+  #
+  # 执行阶段固定先以RAND(1,100)<60尝试写Paralysis=1, 随后贯穿普通
+  # 单体物理和反击链. 因此说明中的60%实际是59个成功结果, 两回合也不会
+  # 生效. 当前只返回标准Status、Action和飘字, 专用表现继续待开发.
+  - id: 9000158
+    name: 凤舞九天
+    description: 攻击力提高70% 敏捷上升35% 有60%的机率使对手麻痹两回合
+    hector:
+      attackPercentModifier: 70
+      agilityPercentModifier: 30
+    cost: 5000
+  # 8.5技能1036“冰凝杀”继续调用PETSKILL_BattleModel. 旧option为
+  # `3|3|障|2|30|攻%-20|130029 128001`: type=3的bit 0要求三个
+  # 对象不足以覆盖敌方存活单位时循环复用对象, bit 2没有开启, 所以不走
+  # 忠犬和普通物理受击反应路径. 这不代表没有物理伤害; 每个对象仍完整
+  # 执行AttackSeq和DamageSub, 只是针刺等受击反应不触发也不被消耗.
+  #
+  # 攻%-20在提交阶段把本回合工作攻击改为约80%, 防御和敏捷不变.
+  # 正伤害且目标存活、没有其他普通状态时, 基础值30进入Barrier通用状态
+  # 公式. 成功直接写Barrier=2并清目标命令及Guard/NoGuard. 旧状态循环
+  # 每次形成2->1->2, 因而不会自然到期; 说明中的“1回合”不是实际计数.
+  #
+  # 130029和128001只控制旧客户端三个对象按前者、后者、前者循环显示,
+  # 不参与服务器结算. 当前只下发标准Action、Damage、Status和飘字.
+  - id: 9000159
+    name: 冰凝杀
+    description: 水虎王必杀 上升攻击力分身攻击 并附加魔障1回合效果
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 9
+        remainingActions: 2
+        baseSuccess: 30
+      attackPercentModifier: -20
+    cost: 10000
+  # 8.5技能1037“净化之舞”与637号同名技能使用完全相同的
+  # PETSKILL_Combined数据: target=2, option=`综合法|1|61`, cost=20000.
+  # 旧表中的522、637、1037和2012四条数据只有kind列可能为空或Ap,
+  # PETSKILL_Combined没有读取kind, 因而服务器结算不能人为制造差异.
+  #
+  # 候选数量虽然只有1, 提交阶段仍真实执行一次rand()%1并锁定magic 61,
+  # 随后才进入default行动值随机. 执行阶段按己方存活单位顺序扫描,
+  # 每个目标只解除当前编号最高的一项普通状态; 健康目标仍属于本次技能目标,
+  # 但不伪造状态变化. 当前只返回标准Action、Status和Text飘字.
+  - id: 9000160
+    name: 净化之舞
+    description: 全部状态异常回复 (一方全体)
+    combined:
+      targetScope: whole_allied_camp
+      magicIdList: [61]
+    cost: 20000
+  # 8.5技能1038“群猪齐福”调用PETSKILL_BattleModel, 旧option为
+  # `3|3|晕|1|30|攻%-20|100820 102006 110122`. type=3只开启
+  # 全目标覆盖bit 0, 没有开启物理受击反应bit 2. 三个对象仍分别执行
+  # 完整AttackSeq和DamageSub并造成物理伤害; “非物理模式”只表示不走
+  # 忠犬等普通物理受击反应路径, 不能被解释成只附加状态而没有伤害.
+  #
+  # 攻%-20在提交阶段只把本回合工作攻击按C float语义修正为约80%,
+  # 防御和敏捷不变. 每个对象只有在造成正伤害、目标仍存活且没有其他
+  # 普通状态时, 才按Dizzy通用公式和基础值30严格判定. 成功直接写入
+  # Dizzy=1, 命中瞬间不清目标当前命令或Guard/NoGuard; 目标真正开始
+  # 下一次行动时才清姿态、把1减为0并只返回Status移除, 不返回Action、
+  # Wait或“没有动作”占位.
+  #
+  # 100820、102006和110122只是一一对应三个旧客户端对象的表现图片,
+  # 不参与服务器结算. 当前继续使用标准Action、Damage、Status和飘字,
+  # 三张专用图片按已确认边界标记为客户端待开发.
+  - id: 9000161
+    name: 群猪齐福
+    description: 攻击力-20% 有一定几率让对方眩晕
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 12
+        remainingActions: 1
+        baseSuccess: 30
+      attackPercentModifier: -20
+    cost: 10000
+  # 8.5技能1039“T朱雀之怒”调用PETSKILL_BattleModel, 旧option为
+  # `5|5|石|3|30|攻%-1|101616 101413`. type=5同时开启全目标覆盖
+  # bit 0和物理受击反应bit 2, 五个对象分别执行完整AttackSeq和
+  # DamageSub. 服务器参数与669号“朱雀之怒”完全相同, 所以继续复用
+  # 同一个BattleModel处理器; 技能ID、名称、费用和客户端图片差异不构成
+  # 新算法.
+  #
+  # 攻%-1在提交阶段只把本回合工作攻击按C float降低约1%, 防御和敏捷
+  # 不变. 每个对象只有在正伤害、目标存活且没有其他普通状态时才按
+  # Stone通用公式和基础值30严格判定. 成功直接写Stone=3并立即清目标
+  # 当前命令及Guard/NoGuard. Stone存续时会在每次物理伤害公式中把
+  # 目标防御乘2, 所以后续对象重复攻击同一目标时会立刻读取这个倍率.
+  #
+  # 目标随后三次轮到行动都被取消并依次执行3->2->1->0, 第三次只返回
+  # Status移除, 不返回Action、Wait或“没有动作”占位. Stone不会被后续
+  # 正伤害唤醒. 101616和101413只按前者、后者交替控制五个旧客户端对象,
+  # 当前继续使用标准Action、Damage、Status和飘字, 专用图片明确待开发.
+  - id: 9000162
+    name: T朱雀之怒
+    description: 攻击力上升，附加石化效果3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 4
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+  # 8.5技能1040“端午烈炎”调用PETSKILL_SetMagicPet, 旧option为
+  # `3|30|STR`, target=2、use_type=2、cost=2500. 它不是攻击技能,
+  # 也不进入MAGIC_DirectUse; 客户端提交的己方锚点只负责确认阵营,
+  # BATTLE_MultiList会按战斗站位把目标扩展为己方全部存活单位.
+  #
+  # 每个目标在写入前依次检查Duck、STR、TGH、DEX四个工作槽, 任一槽
+  # 已有正数就跳过该目标, 不覆盖、不叠加、不刷新. 施放只写STR=3和
+  # STRPOWER=30, 不立即重算本回合攻击. 下一次PreCommand属性重算时,
+  # 8.5的Other_DefcharWorkInt先读取FIXSTR, 增量却错误使用FIXTOUGH,
+  # 所以实际公式是`FIXSTR += FIXTOUGH*30/100`, 不是攻击自身增加30%.
+  #
+  # 状态在目标每次真正轮到行动时递减, 包括施放当回合中排在施术者之后
+  # 的目标; 到0只移除跨回合槽位, 不取消动作, 本回合已生成的FIX攻击
+  # 保留到下一次属性重算. 旧提交函数检查了三次使用计数, 但从未递增该
+  # 计数, 因而实际没有次数限制. 当前只返回标准Action、Status和Text
+  # 飘字, 不生成Wait; 旧客户端星星表现明确待开发.
+  - id: 9000163
+    name: 端午烈炎
+    description: 我方全体攻击力三回合内提升30%
+    setMagicPet:
+      effect: attack
+      remainingActions: 3
+      power: 30
+      targetScope: whole_allied_camp
+    cost: 2500
+  # 8.5技能1041“端午铁壁”继续调用PETSKILL_SetMagicPet, 旧option为
+  # `3|30|TGH`, target=2、use_type=2、cost=2500. 它和1040共用同一
+  # 独立战斗命令、己方锚点校验及整营扩展, 只通过第三段TGH选择防御槽,
+  # 不复制处理器.
+  #
+  # BATTLE_MultiList按己方战斗站位取得全部存活单位. 每个目标在Duck、
+  # STR、TGH、DEX任一工作槽已有正值时直接跳过, 不覆盖、不叠加、不
+  # 刷新. 成功目标只写TGH=3和TGHPOWER=30, 施放时不立即重算本回合
+  # FIX防御, 整个执行过程不消费随机数.
+  #
+  # 下一次PreCommand等价属性重算按旧Other_DefcharWorkInt执行
+  # `FIXTOUGH += FIXTOUGH*30/100`. 乘除使用C整数向零截断, 所以基础
+  # 防御99得到128, 不能四舍五入成129. 状态按目标每次实际行动开始递减;
+  # 施放当回合中排在施术者之后的目标会先执行3->2, 但仍使用施放前已经
+  # 生成的FIX防御. 到0只清跨回合槽位和输出标准状态飘字, 不取消动作,
+  # 本回合FIX防御保留到下一次属性重算.
+  #
+  # 本技能不进入MAGIC_DirectUse, 因此NoCast只按自己的行动开始时序递减,
+  # 不阻止技能执行. 旧提交函数的三次使用计数仍然从未递增, 当前不添加
+  # 实际不存在的次数限制. 客户端专用星星表现、骑乘、敌方特殊技能AI和
+  # PVP继续待开发.
+  - id: 9000164
+    name: 端午铁壁
+    description: 我方全体防御力三回合内提升30%
+    setMagicPet:
+      effect: defense
+      remainingActions: 3
+      power: 30
+      targetScope: whole_allied_camp
+    cost: 2500
+  # 8.5技能1042“端午疾速”仍调用PETSKILL_SetMagicPet, 旧option为
+  # `3|30|DEX`, target=2、use_type=2、cost=2500. 现代配置只把第三段
+  # DEX映射为agility, 与1040/1041以及既有属性强化共用同一个处理器,
+  # 不按技能ID复制执行逻辑.
+  #
+  # 旧BATTLE_MultiList按己方战斗位置顺序取得全部存活单位. Duck、STR、
+  # TGH、DEX任一槽已有正值的目标直接跳过, 不覆盖、不叠加、不刷新.
+  # 成功目标只写DEX=3和DEXPOWER=30; 技能执行本身不抽随机数, 施放时也
+  # 不回改本回合已经生成的FIX敏捷或已经排好的行动顺序.
+  #
+  # 下一次PreCommand等价属性重算必须保留8.5源码错误: 它先读取FIXDEX
+  # 作为原值, 百分比增量却使用此前保存的FIXTOUGH, 实际公式是
+  # `FIXDEX += FIXTOUGH*30/100`. 乘除按C整数向零截断, 所以基础敏捷101、
+  # 基础防御99固定得到130, 不能按敏捷自身计算成131.
+  #
+  # 状态按目标每次真正执行动作递减. 施放当回合排在施术者之后的目标会先
+  # 执行3->2, 但继续使用本回合原FIX敏捷; 到0只清跨回合槽位和输出标准
+  # Status/Text飘字, 不取消当前动作, 到期当回合已生成的FIX敏捷保持到下
+  # 一次属性重算. NoCast不拦截这个独立战斗命令, 旧提交函数的三次计数也
+  # 没有递增. 客户端专用星星、骑乘、敌方特殊技能AI和PVP继续待开发.
+  - id: 9000165
+    name: 端午疾速
+    description: 我方全体敏捷力三回合内提升30%
+    setMagicPet:
+      effect: agility
+      remainingActions: 3
+      power: 30
+      targetScope: whole_allied_camp
+    cost: 2500
+  # 8.5技能1043“端午滋润”继续调用PETSKILL_SetMagicPet, 旧option为
+  # `3|800|HP`, target=2、use_type=2、cost=2500. 它与794号
+  # T水灵滋润的服务器参数完全相同, 但保留独立技能ID、名称和费用记录;
+  # 两个技能只通过结构化参数复用同一个HP回复处理器, 不复制算法.
+  #
+  # HP分支在Duck/STR/TGH/DEX四槽检查之前直接调用BATTLE_MultiRecovery,
+  # 所以已有任一魔法宠属性状态都不阻止回复, 也不会被本技能覆盖或刷新.
+  # option中的turn=3只为精确追溯旧表保留, HP分支不写持续状态.
+  #
+  # BATTLE_MultiList按己方战斗position升序取得全部存活单位. 每个存活目标
+  # 独立执行一次浮点边界RAND(800*0.9,800*1.1), 即720至880; 满HP目标
+  # 仍消费随机数, 死亡或离场目标不进入列表也不抽数. 当前8.5编译启用
+  # _MAGIC_REHPAI, 非骑乘目标直接按抽取值回复并由服务器HP上限封顶,
+  # 不乘GetRecoveryRate.
+  #
+  # 8.5同时启用_TYPE_TOXICATION, 但它读取角色连接上的getToxication(fd),
+  # 不是战斗Poison或DeepPoison, 且对宠物固定放行. 当前Go账户和战斗协议
+  # 没有这个外部连接标记, 因而不能拿普通战斗中毒冒充禁疗. 外部账号中毒、
+  # 骑乘时按双方缺血比例拆分、宠物关系值副作用和旧客户端SPR_heal3/BD表现
+  # 明确待开发; 当前服务器返回标准Action和权威实际Heal差量, 不生成Wait.
+  - id: 9000166
+    name: 端午滋润
+    description: 我方全体体力800回复
+    setMagicPet:
+      effect: hp_recovery
+      remainingActions: 3
+      power: 800
+      targetScope: whole_allied_camp
+    cost: 2500
+  # 8.5技能1045“撕杀”继续调用PETSKILL_Hector, 旧option为
+  # `麻 turn 3 攻%50 敏%45`, target=1、use_type=2、cost=5000.
+  # 处理器只搜索并读取攻%和敏%, 因而提交阶段按C float把本回合工作
+  # 攻击和敏捷分别改为FIX值的约150%和145%. 说明文字中的“敏捷上升
+  # 40%”不是执行参数, 不能用它覆盖option中的+45%.
+  #
+  # 旧主循环在TargetAdjust和物理攻击前, 先对原COM2 Entry消费一次
+  # RAND(1,100). 死亡目标或已有普通异常仍占用该抽数, 只有Entry离场
+  # 或同队时才在抽数前停止. 随机值严格小于60且目标存活、没有普通
+  # 异常时固定写Paralysis=1; option中的`turn 3`和说明中的“两回合”
+  # 都没有被Hector执行分支读取.
+  #
+  # 状态判定后旧case没有break, 会继续执行一段普通物理攻击、目标重选
+  # 和普通反击链, 并把专用命令提升为ATTACK; 但回合开始的合击分组仍
+  # 不包含Hector. 当前PVE返回标准Status、Action、Damage和Text飘字,
+  # 不生成Wait. 骑乘、其他未接入受击反应、敌方特殊技能AI、客户端
+  # 专用表现和PVP继续按共同边界待开发.
+  - id: 9000167
+    name: 撕杀
+    description: 攻击力提高50% 敏捷上升40% 有60%的机率使对手麻痹两回合
+    hector:
+      attackPercentModifier: 50
+      agilityPercentModifier: 45
+    cost: 5000
+  # 8.5技能1046“八卦六十四掌”继续调用PETSKILL_BattleModel, 旧option为
+  # `5|5|晕|3|35|攻%-1|110010 128002`, target=3、use_type=3、
+  # cost=10000. type=5的bit 0表示对象数少于存活敌人时继续复用对象覆盖
+  # 敌方整营, bit 2表示DamageSub启用忠犬、针刺等物理受击反应; 它不是
+  # 技能类型ID, 也不会令本技能进入普通合击或反击链.
+  #
+  # 五个对象分别执行完整AttackSeq和DamageSub. 当存活目标少于五个时,
+  # 前几个对象先按敌方position升序各攻击一个目标; 剩余对象必须等前一
+  # 对象完成命中、会心、伤害、Guard和状态判定后, 才各自执行一次随机
+  # 目标选择. 抽到已被前一对象击倒的Entry时静默跳过, 不改选、不返回
+  # Wait或失败占位.
+  #
+  # 说明写“上升攻击力”, 但PETSKILL_BattleModel实际只解析option中的
+  # `攻%-1`: 提交阶段按C float把本回合工作攻击降低约1%, 基础攻击101
+  # 得到100; 防御和敏捷没有配置字段, 必须保持原值. 本技能继续使用
+  # default行动值并只消费一次行动值随机数.
+  #
+  # 每个对象只有在造成正伤害、目标仍存活且没有其他普通状态时, 才把
+  # Dizzy基础值35带入等级差、幸运、眩晕抗性和体力占比公式, 并严格执行
+  # `RAND(1,100)<threshold`. 成功直接写Dizzy=3, 但命中瞬间不清目标
+  # 当前命令或Guard/NoGuard; 目标真正轮到行动时才清姿态并递减, 连续
+  # 取消三次行动机会, 第三次只返回Status移除, 不返回Action或Wait.
+  #
+  # 110010和128002只按前者、后者、前者、后者、前者控制旧客户端五个
+  # 攻击对象的表现图片, 不参与服务器结算. 当前返回标准Action、Damage、
+  # Status和Text飘字; 专用图片、骑乘、忠犬/守护完整目标替换、光镜守、
+  # 其他受击反应、敌方特殊技能AI和PVP继续按共同边界待开发.
+  - id: 9000168
+    name: 八卦六十四掌
+    description: 司尔顿王必杀 上升攻击力，攻击 并附加眩晕3回合效果
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 12
+        remainingActions: 3
+        baseSuccess: 35
+      attackPercentModifier: -1
+    cost: 10000
+  # 8.5技能1047“横扫千军”继续调用PETSKILL_Gyrate, 旧option为
+  # `攻%+100`, target=1、use_type=2、cost=3000. 提交阶段先把
+  # 百分比解析为C float并除以100, 再执行:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * 1.0)
+  #
+  # 因而基础攻击100得到200; 大于float32整数精确范围的FIXSTR仍必须
+  # 保留旧舍入层级. 防御和敏捷不变, 本技能继续走default行动值并只
+  # 消费一次行动值随机数.
+  #
+  # 原目标只用于确定敌方0至4或5至9横排, 执行时不调用TargetAdjust.
+  # 即使原目标已经倒下或离场, 也不能切换到另一排. 行动开始按position
+  # 升序一次性快照该排存活单位, 快照本身不消费随机数; 每个目标随后
+  # 分别执行完整AttackSeq. 快照目标若在自己的攻击段前倒下则静默跳过,
+  # 不能随机改打其他单位.
+  #
+  # Gyrate不参加普通合击、不提升为ATTACK, 自身不能成为反击者, 所有
+  # 攻击段也不启动目标反击链. 当前返回真实技能ID的标准Action和Damage
+  # 飘字, 空排不生成占位事件或Wait. 骑乘、忠犬/守护、光镜守、其他
+  # 未接入受击反应、敌方特殊技能AI、客户端专用表现和PVP继续待开发.
+  - id: 9000169
+    name: 横扫千军
+    description: 攻击力上升100% 回旋攻击对方一排敌人
+    gyrate:
+      attackPercentModifier: 100
+    cost: 3000
+  # 8.5技能1048“横行冲撞”继续调用PETSKILL_Regret, 旧option为
+  # `命%30 攻%+150 防-90%`, target=7、use_type=2、cost=10000.
+  # PETSKILL_Regret提交时只解析连续文本`攻%`和`防%`: `攻%+150`
+  # 成功匹配并按C float执行:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * 1.5)
+  #
+  # 因而基础攻击100得到250. `防-90%`在“防”和“%”之间多了“-”,
+  # 无法匹配`防%`, 所以施术者防御保持FIXTOUGH, 不能按说明擅自降低90%.
+  # 敏捷也不变, 本技能继续走default行动值并恰好消费一次排序随机数.
+  #
+  # BATTLE_COM_S_REGRET先按普通TargetAdjust确认主目标. 主目标位于阵营
+  # 后排position 5至9时, 在第一段伤害前锁定同阵营position-5前排Entry;
+  # 主目标执行完整伤害, 锁定的前排目标再独立执行一次完整AttackSeq,
+  # 第二段在普通或暴击伤害完成后、GuardAdjust前按C double乘80%.
+  # 两段都会先消费适用的SuperWall和敌方防御浮动随机、执行石化翻倍,
+  # 然后由Regret规则把本次公式防御整体覆盖为目标FIXTOUGH.
+  #
+  # 每个实际目标的受击事件在物理结果后各执行一次RAND(1,100), 再检查
+  # 目标存活和普通状态互斥; 只有严格roll<30时写Dizzy=2并清除目标当前
+  # 动作姿态. DODGE和0伤害仍会判定, 已死亡或已有状态也先抽数后失败;
+  # 防守方存在尚未接入的光镜守等受击反应时, 旧服会跳过Regret状态分支.
+  #
+  # 本技能不参加普通合击、不提升为ATTACK, 不能成为反击者, 两个攻击段
+  # 都不启动目标反击链. 当前返回真实技能ID的标准Action、Damage、Status
+  # 和Text飘字, 不生成Wait. 骑乘、忠犬/守护、光镜守、其他受击反应、
+  # 敌方特殊技能AI、客户端专用表现和PVP继续按共同边界待开发.
+  - id: 9000170
+    name: 横行冲撞
+    description: 使用时攻+150%防御下降90%
+    columnAttack:
+      secondaryDamagePercent: 80
+      attackPercentModifier: 150
+      useBaseDefensePower: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 30
+    cost: 10000
+  # 8.5技能1049“牛气冲天”继续调用PETSKILL_BattleModel, 旧option为
+  # `5|5|晕|2|35|攻%-20|110087 110089 128003`, target=3、
+  # use_type=3、cost=10000. type=5同时开启全敌覆盖bit 0和物理
+  # DamageSub bit 2; 第二段固定5表示本次生成5个攻击对象.
+  #
+  # 提交阶段只按option中的`攻%-20`执行C float工作攻击修正:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * -0.2)
+  #
+  # 因而基础攻击100得到80; 说明中的“上升攻击力”与真实option冲突,
+  # 服务器必须服从option并降低20%. 防御和敏捷未配置, 保持各自FIX值;
+  # 本技能继续走default行动值且只消费一次行动值随机数.
+  #
+  # 执行时忽略请求中的单体锚点, 按敌方存活单位position升序建立目标快照.
+  # 目标多于5个时先攻击前5个, 再循环复用对象覆盖余下目标; 目标不足5个
+  # 时先各攻击一次, 剩余对象必须在前一对象完成完整AttackSeq后现场执行
+  # RAND(0,targetCount-1), 允许重复. 抽中的快照目标若已经死亡则静默跳过,
+  # 不重抽目标, 不生成Action、MISS或Wait.
+  #
+  # 每个实际对象都独立执行完整AttackSeq和物理DamageSub. 只有造成正伤害、
+  # 目标仍存活且没有其他普通状态时, 才把Dizzy基础值35带入等级差、幸运、
+  # 眩晕抗性和体力占比公式, 并严格执行`RAND(1,100)<threshold`.
+  # 成功写Dizzy=2, 但命中瞬间保留目标当前命令和Guard/NoGuard; 目标真正
+  # 轮到行动时才清姿态并递减, 连续取消两次行动机会, 第二次只返回Status
+  # 移除, 不返回Action或Wait. 正伤害会先唤醒旧Sleep, 死亡、DODGE、
+  # 0伤害或已有普通状态都不消费本次状态随机数.
+  #
+  # 110087、110089和128003只按前两张循环控制旧客户端5个对象的专用图片,
+  # 不参与服务器结算. 当前返回真实技能ID的标准Action、Damage、Status和
+  # Text飘字; 专用图片、骑乘、忠犬/守护、光镜守、其他未接入受击反应、
+  # 敌方特殊技能AI和PVP继续按共同边界待开发.
+  - id: 9000171
+    name: 牛气冲天
+    description: 牛就是牛 上升攻击力，攻击 并附加眩晕2回合效果
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 35
+      attackPercentModifier: -20
+    cost: 10000
+  # 8.5技能1050“蛮牛暴击”继续调用PETSKILL_WildViolentAttack, 旧option为
+  # `攻%+233 防%-66 回避50`, target=6、use_type=2、cost=1000.
+  # target=6是PETSKILL_TARGET_OTHERWITHOUTMYSELF, 只决定旧客户端可选择自己
+  # 以外的单位; 服务端BATTLE_TargetListSet会拒绝同阵营目标, 所以实际仍要求
+  # 一个敌方锚点, 不是随机攻击6个目标.
+  #
+  # 提交阶段按旧C float顺序分别计算本回合攻防工作值:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * 2.33)
+  #   WORKDEFENCEPOWER = FIXTOUGH + int(float32(FIXTOUGH) * -0.66)
+  #
+  # 因而基础攻防100得到333和34; 处理器不读取敏捷, 行动值仍走default且
+  # 恰好消费一次排序随机. 每次执行先抽RAND(3,10), 同一结果同时作为计划
+  # 攻击段数和正伤害分摊除数. 每段都执行完整AttackSeq, 原目标存活时继续
+  # 攻击同一Entry; 原目标失效后才由TargetAdjust随机改选当前存活敌人.
+  #
+  # 回避50写入旧gBattleDuckModyfy, 在每个主动攻击段的目标基础闪避率之后、
+  # 乘100和75%封顶之前相加; 双方有效敏捷相等时闪避阈值为5000. 全部段
+  # 完成后先清该修正, 再仅按最后一个实际段检查一次普通反击, 因而反击不
+  # 继承回避50. 专用命令不参加普通合击, 但动作开始后提升为ATTACK.
+  #
+  # 旧kind为空, 没有额外服务器结算参数. 当前返回真实技能ID的标准Action、
+  # Dodge、Damage、Guard、击倒和Text飘字, 不生成Wait. 骑乘、忠犬/守护、
+  # 光镜守、其他未接入受击反应、敌方特殊技能AI和PVP继续按共同边界待开发.
+  - id: 9000172
+    name: 蛮牛暴击
+    description: 乱数攻击敌人N次 但防御和命中会中等下降
+    wildViolentAttack:
+      attackPercentModifier: 233
+      defensePercentModifier: -66
+      targetDodgePercentBonus: 50
+    cost: 1000
+  # 8.5技能1051“九尾分身”继续调用PETSKILL_BattleModel, 旧option为
+  # `3|3|麻|3|40|攻%-1|131048 131049 131050 131000`, target=3、
+  # use_type=3、cost=20000. target=3是PETSKILL_TARGET_ALLOTHERSIDE;
+  # 旧提交函数本身不保存玩家选择的单体目标, 执行时直接扫描敌方存活阵营.
+  #
+  # type=3的bit 0开启“对象不足时仍覆盖全敌”; bit 1在BattleModel执行器
+  # 中没有任何分支, bit 2没有开启, 所以三个分身仍分别执行完整AttackSeq
+  # 和普通物理伤害公式, 但DamageSub不启用忠犬、光镜守和针刺等物理受击
+  # 反应. 目标不超过3个时每个目标先受一次攻击, 剩余对象在前一个对象完整
+  # 结算后现场RAND选取已有目标; 目标超过3个时三个对象循环覆盖余下目标.
+  #
+  # 提交阶段只按option中的`攻%-1`执行C float工作攻击修正:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * -0.01)
+  #
+  # 基础攻击100得到99; 基础16777219固定得到16609447. 防御和敏捷没有
+  # option字段, 保持各自FIX值. 本技能继续走default行动值, 恰好消费一次
+  # 排序随机, BattleModel属性激活本身不抽数.
+  #
+  # “麻”映射BATTLE_ST_PARALYSIS=2. option中的基础值40会被解析并传到
+  # BATTLE_StatusAttackCheck, 但麻痹分支明确忽略该值, 实际阈值始终为
+  # `20-目标抗麻`, 并使用严格`RAND(1,100)<threshold`. 只有对象造成正
+  # 伤害、目标仍存活且没有其他普通状态时才消费这次状态随机; 成功直接
+  # 写Paralysis=3并立即清除目标本回合命令和Guard/NoGuard. 后续三次实际
+  # 行动机会分别执行3->2、2->1、1->0, 前两次不生成事件, 最后一次只返回
+  # Status移除, 不生成Action或Wait.
+  #
+  # 四张图片会被旧执行器解析, 但objectCount=3只给三个对象分配
+  # 131048、131049、131050; 第四张131000不会分配给任何对象. 图片和分身
+  # 对象复用只影响旧客户端表现, 当前不写入服务器配置. 本技能不接近/回位、
+  # 不参加合击也不进入反击链. 当前返回真实技能ID的标准Action、Damage、
+  # Status和Text飘字; 骑乘、忠犬/守护、光镜守、其他未接入受击反应、
+  # 敌方特殊技能AI、客户端专用分身表现和PVP继续按共同边界待开发.
+  - id: 9000173
+    name: 九尾分身
+    description: 九尾狐分身之术 全体麻痹3回合
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 3
+        baseSuccess: 40
+      attackPercentModifier: -1
+    cost: 20000
+
+  # 8.5技能1052“疯狂状态”继续使用PETSKILL_AttackCrazed, 数据表为
+  # option `15`、target=1、use_type=2、cost=0. target=1允许旧客户端
+  # 选择一个单位, 但当前编译版本启用_SHOOTCHESTNUT, 共享
+  # BATTLE_TargetListSet会拒绝同阵营目标; 现代请求因此只接受敌方锚点.
+  #
+  # 提交函数不按技能ID读取其他倍率, 仍固定执行C double乘法:
+  #
+  #   WORKATTACKPOWER = int(FIXSTR * 0.8)
+  #   WORKDEFENCEPOWER = int(FIXTOUGH * 0.7)
+  #
+  # 也就是说明中的攻击下降20%、防御下降30%. 敏捷不变, 继续使用default
+  # 行动值并恰好消费一次排序随机. 降低后的防御在自身行动前已经生效,
+  # 本回合结束后由工作属性重置恢复.
+  #
+  # option 15写入COM3高位并在主循环覆盖attack_max, 但不会修改gDamageDiv,
+  # 所以15段各自执行完整AttackSeq和完整伤害, 不是把一次伤害除以15.
+  # BATTLE_TargetListSet会在第一段前对position 0至8的当前存活敌人执行
+  # 15次RAND并允许重复; position 9因旧循环`i < deftop`而被排除.
+  # 旧通用攻击循环首段实际仍使用玩家提交的原目标, 因而预抽数组第0项
+  # 只消耗随机数却不会用于攻击; 第2至第15段使用预抽项1至14. 某个
+  # 预抽目标到执行时已经失效, 才由TargetAdjust从当时全部存活敌人改选.
+  #
+  # 专用命令不参加普通合击. 目标预抽完成、实际动作开始后才被主循环
+  # 提升为ATTACK, 此后可作为后续反击者; 自身15段全部结束后只按最后
+  # 实际段结果进入一次最多5次的反击链. 未执行段不返回占位事件或Wait.
+  # 旧_BATTLE_TIMESPEED对该处理器仍固定使用200*3, 不随15段变化,
+  # 属于旧客户端节奏而非伤害结算. 当前客户端先使用标准逐段Action、
+  # Damage和Text飘字; 骑乘、忠犬/光镜守、其他未接入受击反应、
+  # 敌方特殊技能AI、专用疯狂动作和PVP继续待开发.
+  - id: 9000174
+    name: 疯狂状态
+    description: 使牛神进入疯狂状态并乱数攻击对手15次 攻20% 防30% 下降
+    attackCrazed:
+      segmentCount: 15
+    cost: 0
+
+  # 8.5技能1053“鼠年我最威”继续使用PETSKILL_Hector. 旧数据表为
+  # option `罗 turn 2 攻%100 敏%50`、target=1、use_type=2、cost=5000.
+  # cost是学习该宠物技能的商店价格, 不是每次战斗执行时扣除的资源.
+  #
+  # Hector提交函数只搜索`攻%`和`敏%`, 不读取说明文字, 也不解析option
+  # 中的`罗`或`turn 2`. 因此说明中的攻击+70%、敏捷+35%不会参与结算,
+  # 实际按C float执行:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * 1.00)
+  #   WORKQUICK = FIXDEX + int(float32(FIXDEX) * 0.50)
+  #
+  # 即本回合攻击约为基础200%、敏捷约为基础150%, 防御保持FIXTOUGH.
+  # 两项修正发生在敌方AI选择目标和行动值排序之前; 下一回合工作值重置.
+  #
+  # “罗”在8.5状态表中本应是BATTLE_ST_DRAGNET=14“天罗地网”, 但Hector
+  # 执行case同样不读取它. 五个Hector技能都固定先调用状态2“麻痹”、
+  # 成功阈值60的检查. RAND(1,100)使用严格小于比较, 所以实际有59个
+  # 成功结果; 成功后固定写Paralysis=1, 只取消目标下一次行动, 不是网住
+  # 两回合. 该随机在死亡和普通状态互斥检查之前消费; 原Entry死亡仍先抽数
+  # 再由普通TargetAdjust改选攻击目标, 原Entry离场或同队则零抽数停止.
+  #
+  # 麻痹判定发生在物理攻击之前. 成功后BATTLE_DuckCheck会因目标不能行动
+  # 而禁止本次闪避, 但专用case只写麻痹槽, 不会立即清掉目标已提交的Guard;
+  # 目标真正轮到行动时才递减1->0并取消动作. 随后case贯穿一段普通
+  # AttackSeq, 动作开始后把专用命令提升为ATTACK并进入普通反击链,
+  # 但在合击分组阶段仍不参加合击.
+  #
+  # 当前返回真实技能ID的标准Status、Action、Damage和Text飘字, 不生成
+  # Wait. 专用鼠年动作、骑乘、忠犬/光镜守、其他未接入受击反应、敌方
+  # 特殊技能AI和PVP继续待开发. 本批不读取或修改pet.yaml.
+  - id: 9000175
+    name: 鼠年我最威
+    description: 攻击力提高70% 敏捷上升35% 有60%的机率网住对手两回合
+    hector:
+      attackPercentModifier: 100
+      agilityPercentModifier: 50
+    cost: 5000
+
+  # 8.5技能1054“九尾出鞘”和618“音波冲击”使用完全相同的
+  # PETSKILL_Sonic提交函数及BATTLE_COM_S_SONIC执行分支. 两者只有技能ID、
+  # 名称、说明措辞和旧客户端kind不同, 服务器不按技能ID切换算法或参数.
+  # 旧数据表为option空、target=1、use_type=2、cost=3000. cost是学习价格,
+  # 不是战斗执行时扣除的宠物MP或其他资源.
+  #
+  # 提交函数只保存所选目标和技能表数组序号, 不解析option, 也不修改本回合
+  # 攻击、防御或敏捷. 因此本技能使用未修改敏捷的default行动值, 整次动作
+  # 恰好消费一次排序RAND.
+  #
+  # 动作开始时先按普通TargetAdjust确认实际第一目标. 只有第一目标位于阵营内
+  # 后排position 5至9时, 才在任何伤害发生前用position-5锁定同列前排Entry.
+  # 第一段对实际第一目标执行完整AttackSeq. 锁定的前排Entry存在时, 第二段
+  # 再独立执行一遍完整AttackSeq; 它会重新判定闪避、会心、普通伤害、
+  # DamageSub和Guard, 不能直接复制第一段结果或把第一段伤害除以2.
+  #
+  # 第二段只在普通或暴击伤害已经计算完成后、GuardAdjust之前按C double乘0.5
+  # 并向零截断. 若随后伤害小于1, 仍执行普通最低伤害RAND(0,1). 前排Entry
+  # 在首段前已经锁定; 即使它已经倒下但仍保留在战斗Entry中, 也不会随机改打
+  # 其他单位. 已离场Entry等价于不存在, 不执行第二段.
+  #
+  # SONIC专用case位于普通攻击循环之外, 不参加合击, 不把命令提升为ATTACK,
+  # 两段都不启动目标反击链, 施术者也不会因本动作获得反击资格. 当前返回真实
+  # 技能ID的标准Action、Dodge、Damage、Guard、击倒和Text飘字; 旧客户端
+  # 101703/101704专用图像、其他未接入受击反应、敌方特殊技能AI和PVP继续
+  # 待开发. 本批不读取或修改pet.yaml.
+  - id: 9000176
+    name: 九尾出鞘
+    description: 攻击敌方宠物时 可贯穿伤害至人物身上 伤害值为1/2
+    columnAttack:
+      secondaryDamagePercent: 50
+      attackPercentModifier: 0
+      useBaseDefensePower: false
+    cost: 3000
+
+  # 8.5技能1055“血染霜天”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `10|10|晕|4|35|攻%-1|110180`、target=3、use_type=3、
+  # cost=20000. cost是学习该宠物技能的商店价格, 不是每次战斗执行时
+  # 扣除的宠物MP或其他资源.
+  #
+  # option首段十进制10不包含bit 0和bit 2, 因而既不在对象数不足时循环
+  # 覆盖余下敌人, 也不启用DamageSub的物理受击反应. 后者只关闭针刺等
+  # 受击反应, 十个对象仍各自执行完整AttackSeq和物理伤害. 当前PVE一方
+  # 最多十个站位, 所以真实1055总是先让每个动作开始时存活的敌人按position
+  # 各受击一次; 多余对象再在前一对象完整结算后逐个RAND选择初始存活快照,
+  # 允许重复. 抽到已被前一对象击倒的快照Entry时静默跳过, 不重抽也不返回
+  # Wait或占位事件.
+  #
+  # 提交阶段只按C float执行`WORKATTACKPOWER = FIXSTR +
+  # int(float32(FIXSTR) * -0.01)`, 防御和敏捷不变, 因而继续使用default
+  # 行动值且恰好消费一次排序RAND. 每个对象只有在产生正伤害、目标仍存活
+  # 且没有其他普通状态时, 才以基础35进入普通Dizzy公式并消费一次严格
+  # `RAND(1,100)<threshold`; 成功写Dizzy 4. Dizzy命中瞬间不会清除目标
+  # Guard/NoGuard, 而是在目标之后四次真实行动开始时取消动作并递减,
+  # 第四次只返回Status移除, 不生成Action或Wait.
+  #
+  # BattleModel独立命令不参加合击, 不提升为ATTACK, 不进入双方反击链.
+  # 110180只控制旧客户端十个对象共用的冰雪表现, 当前服务器配置不保存.
+  # 当前返回真实技能ID的标准Action、Damage、Status和Text飘字; 骑乘、
+  # 忠犬/守护、光镜守、其他未接入受击反应、敌方特殊技能AI、专用表现和
+  # PVP继续待开发. 本批不读取或修改pet.yaml.
+  - id: 9000177
+    name: 血染霜天
+    description: 化身为冰雪撕杀敌人 让血染红天空 附加晕4回合
+    battleModel:
+      objectCount: 10
+      coverAllTargets: false
+      physicalDamage: false
+      status:
+        statusId: 12
+        remainingActions: 4
+        baseSuccess: 35
+      attackPercentModifier: -1
+    cost: 20000
+
+  # 8.5技能1056“撕夜”继续使用PETSKILL_BattleTearDamage. 旧数据表为
+  # option `100`、target=1、use_type=2、cost=10000. option只表示
+  # “目标已经损失生命的追加百分比”, 不是普通物理伤害倍率, 也不是客户端
+  # 可以提交或覆盖的参数.
+  #
+  # 提交阶段固定按C double把本回合工作攻击覆盖为FIXSTR的90%, 工作防御
+  # 覆盖为FIXTOUGH的80%, 敏捷不变. 因而本技能仍使用default行动值且只
+  # 消费一次排序RAND. 执行阶段只进行一次AttackSeq; 结果为DODGE时立即
+  # 跳过旧伤追加, 其他结果均按C float计算
+  # `int(float32(maxHP-currentHP) * 1.0)`并加到基础伤害.
+  #
+  # 旧处理器的特殊边界必须原样保留: 目标满血时会把整次最终伤害强制为0;
+  # 基础AttackSeq为MISS0但目标已经受伤时, 仍会产生正的旧伤伤害并保留
+  # MISS表现. 本技能是独立命令, 不参加合击, 不提升为ATTACK, 攻守双方
+  # 都不进入本动作的反击链, 也不生成Wait事件.
+  #
+  # 骑乘玩家目标需要在C float乘法前合并角色与骑宠缺失HP; 光镜守等
+  # 受击反应使react非0时需要跳过旧伤追加. 这两类生产输入、敌方特殊技能
+  # AI、客户端专用动作和PVP当前尚未接入, 明确留作后续开发. 本批不读取或
+  # 修改pet.yaml.
+  - id: 9000178
+    name: 撕夜
+    description: 撕裂敌人旧伤口 增加100%伤害
+    tearDamage:
+      missingHpPercent: 100
+    cost: 10000
+
+  # 8.5技能1057“VIP极速之豹”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `10|10|晕|4|40|攻%-1|110126 110125 110124`、target=3、
+  # use_type=3、cost=20000. 该处理器没有按1057技能ID执行专用服务器分支,
+  # 因而这里只增加一组BattleModel参数, 不复制对象分配、伤害或状态算法.
+  #
+  # type十进制10的bit 0和bit 2均为0: 对象少于目标时不循环补齐其余目标,
+  # DamageSub也不启用忠犬、针刺等普通物理受击反应. 这两个false都不表示
+  # “不造成物理伤害”; 每个对象仍调用完整AttackSeq. 当前PVE一方最多十个
+  # 站位, 所以十个对象先按position各覆盖一个动作开始时存活的目标; 若目标
+  # 少于十个, 剩余对象在前一对象完整结算后逐个随机复用初始目标快照.
+  #
+  # 提交阶段按C float把工作攻击修正为FIXSTR加-1%, 防御和敏捷不变. 因而
+  # 本技能继续走default行动值并只消费一次排序RAND. Dizzy使用旧option的
+  # 基础40进入普通状态公式, 命中写4; 命中瞬间不清Guard/NoGuard, 目标在
+  # 后续四次真正开始行动时才依次取消动作并递减到0.
+  #
+  # 110126、110125和110124由旧客户端按对象序号循环表现, 十个对象的顺序为
+  # 110126/110125/110124/110126/110125/110124/110126/110125/110124/
+  # 110126. 当前服务器只返回真实技能ID的标准Action、Damage、Status和Text
+  # 飘字, 不保存客户端图片号. 本技能不参加合击、不提升为ATTACK, 双方不进入
+  # 本动作反击链. 骑乘、忠犬/守护、光镜守、其他受击反应、敌方特殊技能AI、
+  # 专用表现和PVP继续待开发. 本批不读取或修改pet.yaml.
+  - id: 9000179
+    name: VIP极速之豹
+    description: 极速云豹群攻必杀技 附加晕4回合
+    battleModel:
+      objectCount: 10
+      coverAllTargets: false
+      physicalDamage: false
+      status:
+        statusId: 12
+        remainingActions: 4
+        baseSuccess: 40
+      attackPercentModifier: -1
+    cost: 20000
+
+  # 8.5技能1058“圣灵滋润”继续使用PETSKILL_SetMagicPet. 旧数据表为
+  # option `3|900|HP`、target=2、use_type=2、cost=2500, 说明和可执行
+  # power都是“我方全体体力900回复”. PETSKILL_SetMagicPet及其战斗执行器
+  # 没有1058技能ID分支, 所以这里只新增一组服务器参数, 不复制回复算法.
+  #
+  # option第一段3会被提交和执行函数解析, 但HP分支在解析出HP后直接调用
+  # BATTLE_MultiRecovery; 它不会写STR/TGH/DEX属性槽, 也不会创建持续3次
+  # 行动的状态. target=2在旧提交链中变成己方阵营目标, BATTLE_MultiList
+  # 再按战斗position顺序展开所有存活单位. 死亡或离场单位不进入目标列表.
+  #
+  # 每个实际存活目标分别执行一次
+  # `RAND(900*0.9,900*1.1)`, 即RAND(810,990). RAND宏保留C double边界
+  # 完成缩放后才赋给C int; 满HP目标仍消费这次随机, 只是服务器实际HP增量
+  # 被上限钳制为0. 当前8.5编译启用_MAGIC_REHPAI, 非骑乘目标不再乘
+  # GetRecoveryRate. HP分支位于Duck/STR/TGH/DEX占用检查之前, 所以已有
+  # 魔法宠属性槽不阻止回复, 也不会被本技能覆盖或刷新.
+  #
+  # SetMagicPet使用独立BATTLE_COM_S_SETMAGICPET命令, 不进入MAGIC_DirectUse,
+  # 因而NoCast只按公共状态阶段递减, 不阻止本技能. _TYPE_TOXICATION检查的是
+  # 玩家连接级中毒标记, 不是战斗Poison或DeepPoison; 当前模型没有该外部
+  # 标记, 不能用普通战斗中毒代替. 骑乘时按角色和骑宠缺失HP比例拆分回复、
+  # 连接级中毒、每场首次治疗宠物的关系值副作用和旧SPR_heal3表现继续标记
+  # 待开发. 当前服务器返回真实技能ID的标准Action、Heal和Text飘字.
+  # 本批不读取或修改pet.yaml.
+  - id: 9000180
+    name: 圣灵滋润
+    description: 我方全体体力900回复
+    setMagicPet:
+      effect: hp_recovery
+      remainingActions: 3
+      power: 900
+      targetScope: whole_allied_camp
+    cost: 2500
+
+  # 8.5技能1059“VIP机豹撕杀”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `10|10|麻|5|35|攻%-20|101423`、target=3、use_type=3、
+  # cost=10000. 旧说明写“攻击力上升 全体麻痹3回合”, 但服务器不会读取
+  # 说明参与结算: 真正执行的是攻击降低20%和Paralysis持续5次行动.
+  #
+  # type十进制10的bit 0和bit 2均为0, 所以该技能不在对象少于目标时循环
+  # 补齐全敌, 也不启用忠犬、针刺等普通物理受击反应. 这两个false都不表示
+  # “不造成物理伤害”; 十个对象仍分别调用完整AttackSeq. 当前PVE单方最多
+  # 十个站位, 所以先按position让每个动作开始时存活目标各受一次攻击; 目标
+  # 少于十个时, 余下对象在前一对象完整结算后从初始目标快照逐个随机复用,
+  # 允许重复. 若抽中的快照目标已死亡或离场, 该对象静默跳过且不重新抽取.
+  #
+  # 提交阶段按C float执行FIXSTR+int(float32(FIXSTR)*float32(-20/100)).
+  # 基础攻击16777219固定得到13421775, 防御和敏捷不变. 麻痹分支会忽略
+  # baseSuccess 35, 实际以`20-目标抗麻`作为严格小于判定阈值; 35仍按旧
+  # option原样保存, 用于配置追溯并防止不同技能参数被合并. 只有正伤害、
+  # 目标仍存活且没有其他普通状态时才消费一次状态随机. 命中写Paralysis 5
+  # 并立即清除Guard/NoGuard; 后续五次真实行动机会全部取消, 第五次只返回
+  # 状态移除事件, 不生成Action或Wait.
+  #
+  # 101423是旧客户端给十个对象共同使用的图片号, 当前服务器不保存客户端
+  # 图片参数, 只返回真实技能ID的标准Action、Damage、Status和Text飘字.
+  # 本技能继续使用default行动值, 不参加合击、不提升为ATTACK, 也不进入
+  # 反击链. 骑乘、忠犬/守护、光镜守、其他受击反应、敌方特殊技能AI、
+  # 专用表现和PVP继续待开发. 费用10000只用于学习配置, 战斗中不扣MP或
+  # 其他资源. 本批不读取或修改pet.yaml.
+  - id: 9000181
+    name: VIP机豹撕杀
+    description: 机豹分身攻击 攻击力上升 全体麻痹3回合
+    battleModel:
+      objectCount: 10
+      coverAllTargets: false
+      physicalDamage: false
+      status:
+        statusId: 2
+        remainingActions: 5
+        baseSuccess: 35
+      attackPercentModifier: -20
+    cost: 10000
+
+  # 8.5技能1060“乌宝宝全家福”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `5|5|眠|3|30|攻%-1|100263 100264 100265 100830`、
+  # target=3、use_type=3、cost=10000. 说明中的“攻击力上升”不参与结算;
+  # 服务器实际按option把本回合攻击降低1%, Sleep持续值则准确使用3.
+  #
+  # type十进制5同时开启bit 0和bit 2. 五个对象少于敌方存活目标数时,
+  # 对象会循环复用并按position覆盖剩余目标, 所以当前PVE最多十个敌人都
+  # 会各受一次攻击; 该分支不抽目标随机. 敌方少于五个时先各受一次攻击,
+  # 剩余对象在前一对象完整AttackSeq后从动作开始时的目标快照逐次随机复用.
+  # 抽中的快照目标若已死亡或离场, 该对象静默跳过且不重新抽取.
+  #
+  # bit 2会进入忠犬、针刺等普通物理受击反应路径. 当前服务器已实现的针刺
+  # 会给目标伤害补偶并被消耗, 但BattleModel标记会按8.5抑制对施术者反伤.
+  # 忠犬、光镜守和其他受击反应尚未接入, 必须保留为待开发边界, 不能把
+  # physicalDamage改成false来绕过.
+  #
+  # 提交阶段按C float执行FIXSTR+int(float32(FIXSTR)*float32(-1/100)).
+  # 基础攻击16777219固定得到16609447, 防御和敏捷不变. 每个对象只有在
+  # 正伤害且目标仍存活时才先解除目标原Sleep, 再检查其他普通状态互斥并以
+  # baseSuccess 30进入等级差、幸运、睡眠抗性和体力占比公式. 命中写Sleep 3,
+  # 立即清除目标命令及Guard/NoGuard; 后续三次真实行动机会全部取消, 第三次
+  # 只返回状态移除事件, 不生成Action或Wait.
+  #
+  # 旧客户端给五个对象分配100263、100264、100265、100830、100263;
+  # 覆盖第六至第十个目标时会复用同一组对象并从100263重新开始. 当前服务器
+  # 不保存客户端图片参数, 只返回真实技能ID的标准Action、Damage、Status和
+  # Text飘字. 本技能使用default行动值, 不参加合击、不提升为ATTACK, 也不
+  # 进入反击链. 骑乘、忠犬/守护、光镜守、其他受击反应、敌方特殊技能AI、
+  # 专用表现和PVP继续待开发. 费用10000只用于学习配置, 战斗中不扣MP或
+  # 其他资源. 本批不读取或修改pet.yaml.
+  - id: 9000182
+    name: 乌宝宝全家福
+    description: 乌宝宝全家出动咯 全体睡眠3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 3
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+
+  # 8.5技能1061“凤凰二重奏”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `5|5|晕|3|30|攻%-1|131021 103121`、target=3、
+  # use_type=3、cost=10000. 说明中的“攻击力上升”不参与服务器结算;
+  # 可执行option把本回合攻击降低1%, Dizzy持续值准确使用3.
+  #
+  # type十进制5同时开启bit 0和bit 2. 五个对象少于敌方存活目标数时,
+  # 对象会从第一个开始循环复用并按position覆盖剩余目标, 所以当前PVE
+  # 最多十个敌人都会各受一次攻击; 该分支不抽目标选择随机. 敌方少于
+  # 五个时先各受一次攻击, 剩余对象在前一对象完整AttackSeq和状态判定
+  # 结束后, 从动作开始时的目标快照逐次随机复用. 抽中的快照目标若已
+  # 死亡或离场, 该对象静默跳过且不重新抽取.
+  #
+  # bit 2会进入忠犬、针刺等普通物理受击反应路径. 当前服务器已实现的
+  # 针刺会把目标奇数伤害补成偶数并被消耗, 但BattleModel标记会按8.5
+  # 抑制对施术者的反伤. 忠犬、光镜守和其他受击反应尚未接入, 必须保留
+  # 为待开发边界, 不能把physicalDamage改成false来绕过.
+  #
+  # 提交阶段按C float执行FIXSTR+int(float32(FIXSTR)*float32(-1/100)).
+  # 基础攻击16777219固定得到16609447, 防御和敏捷不变. 每个对象只有
+  # 在正伤害且目标仍存活时才先解除目标原Sleep, 再检查其他普通状态互斥,
+  # 并以baseSuccess 30进入等级差、幸运、眩晕抗性和体力占比公式.
+  # 命中写Dizzy 3, 但与Sleep不同, 命中瞬间保留目标当前命令及
+  # Guard/NoGuard; 到目标真正开始行动时才清姿态并取消动作. 三次真实
+  # 行动机会全部取消, 第三次只返回状态移除事件, 不生成Action或Wait.
+  # 已有Dizzy不会被后续伤害唤醒, 同一技能的后续对象也不会重复判定状态.
+  #
+  # 旧客户端给五个对象分配131021、103121、131021、103121、131021;
+  # 覆盖第六至第十个目标时会复用同一组对象并从131021重新开始. 当前
+  # 服务器不保存客户端图片参数, 只返回真实技能ID的标准Action、Damage、
+  # Status和Text飘字. 本技能使用default行动值, 不参加合击、不提升为
+  # ATTACK, 也不进入反击链. 骑乘、忠犬/守护、光镜守、其他受击反应、
+  # 敌方特殊技能AI、专用表现和PVP继续待开发. 费用10000只用于学习配置,
+  # 战斗中不扣MP或其他资源. 已核对当前pet.yaml, 其中尚无4001975至
+  # 4001978四只巴肯条目, 因而本项不凭空新增宠物主体或技能槽.
+  - id: 9000183
+    name: 凤凰二重奏
+    description: 3D凤凰技能 攻击力上升，全体眩晕3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 12
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+
+  # 8.5技能1062“威威和宝宝”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `5|5|晕|3|30|攻%-1|100830 100831 100832 100266 100263`、
+  # target=3、use_type=3、cost=10000. 说明中的“攻击力上升”不是结算
+  # 参数; 旧提交函数只执行option中的攻击-1%、Dizzy 3和基础成功值30.
+  #
+  # type十进制5同时开启bit 0和bit 2. 五个对象少于敌方存活目标数时,
+  # 对象会从第一个开始复用并按position继续覆盖剩余目标, 该分支不抽目标
+  # 选择随机. 敌方少于五个时先按position各受一次攻击, 剩余对象各自在
+  # 前一对象完整AttackSeq和状态判定后从动作开始时的目标快照随机复用.
+  # 抽中的快照目标若已死亡或离场, 当前对象静默跳过且不重新抽取.
+  #
+  # bit 2使每个对象进入普通物理受击反应. 当前服务器已经实现的针刺会
+  # 把目标奇数伤害补成偶数并被消耗, 但BattleModel标记会按8.5抑制
+  # 对施术者的针刺反伤. 忠犬、光镜守和其他尚未接入的受击反应继续作为
+  # 待开发边界, 不能为了绕过它们把physicalDamage错误改成false.
+  #
+  # 提交阶段按C float执行FIXSTR+int(float32(FIXSTR)*float32(-1/100)).
+  # 基础攻击16777219固定得到16609447, 防御和敏捷不变. 每个对象只有在
+  # 正伤害且目标存活时才先解除旧Sleep, 再检查普通状态互斥, 并以基础30
+  # 进入等级差、幸运、眩晕抗性和体力占比公式. 首对象命中写Dizzy 3后,
+  # 后续对象因状态互斥不重复抽取或覆盖. Dizzy命中瞬间保留当前命令及
+  # Guard/NoGuard, 到目标第一次真实行动开始才清姿态. 三次行动机会全部
+  # 取消, 第三次只返回状态移除事件, 不生成Action或Wait.
+  #
+  # 旧option虽然列出五个图片号, 但BATTLE_BattleModel只声明四项图片数组
+  # 并只解析前四项; 100263永远不会分配. 五个初始对象的实际旧客户端图号
+  # 是100830、100831、100832、100266、100830, 覆盖第六至第十个目标时
+  # 对象身份和图号从100830重新开始. 当前服务器不保存任何客户端图片参数,
+  # 只返回真实技能ID的标准Action、Damage、Status和Text飘字. 本技能使用
+  # default行动值, 不参加合击、不提升为ATTACK, 也不进入反击链. 骑乘、
+  # 忠犬/守护、光镜守、其他受击反应、敌方特殊技能AI、专用表现和PVP继续
+  # 待开发. 费用10000只用于学习配置, 战斗中不扣MP或其他资源. 旧数据行
+  # option后的原始空白不参与解析. 本批不读取或修改pet.yaml.
+  - id: 9000184
+    name: 威威和宝宝
+    description: 威威和宝宝技能 攻击力上升 全体眩晕3回合
+    battleModel:
+      objectCount: 5
+      coverAllTargets: true
+      physicalDamage: true
+      status:
+        statusId: 12
+        remainingActions: 3
+        baseSuccess: 30
+      attackPercentModifier: -1
+    cost: 10000
+
+  # 8.5技能1063“树大招风”继续使用PETSKILL_BattleModel. 旧数据表为
+  # option `3|3|晕|1|45|攻%-1|100468`、target=3、use_type=3、
+  # cost=10000. 说明中的“攻击力上升-30%”不是可执行参数: 旧提交函数
+  # 不解析说明文本, 只执行option中的攻击-1%、Dizzy 1和基础成功值45.
+  #
+  # type十进制3只开启BattleModel有实际用途的bit 0, bit 1在该处理器中
+  # 没有执行含义. `coverAllTargets=true`使三个对象少于敌方存活目标数时,
+  # 从第一个对象开始复用并按position确定性覆盖剩余目标, 该分支不抽目标
+  # 选择随机. 敌方少于三个时, 前面的对象先按position各攻击一个目标,
+  # 剩余对象各自在前一对象完成完整AttackSeq和状态判定后, 从动作开始时
+  # 的存活目标快照执行`RAND(0,targetCount-1)`并允许重复. 抽中已死亡或
+  # 离场的快照目标时, 当前对象静默跳过且不重新抽取.
+  #
+  # type 3没有开启bit 2, 所以`physicalDamage=false`只关闭忠犬、针刺和
+  # 光镜守等普通物理受击反应入口, 不会关闭AttackSeq、物理伤害、Guard
+  # 或状态判定. 当前服务器已实现的针刺在本技能命中时必须保持武装状态,
+  # 不能补偶、不能被消耗, 也不能反伤施术者. 忠犬、光镜守和其他尚未接入
+  # 的受击反应继续作为待开发边界, 不为它们复制新的技能处理器.
+  #
+  # 提交阶段按C float执行FIXSTR+int(float32(FIXSTR)*float32(-1/100)).
+  # 基础攻击16777219固定得到16609447, 防御和敏捷不变. 每个对象只有在
+  # 正伤害且目标存活时才先解除旧Sleep, 再检查普通状态互斥, 并以基础45
+  # 进入等级差、幸运、眩晕抗性和体力占比公式. 同等级、目标原始四维各25、
+  # 双方幸运和抗性为0时, 体力占比惩罚10使严格命中阈值为35.
+  #
+  # 首对象命中写Dizzy 1后, 后续对象因普通状态互斥不重复抽取或覆盖.
+  # Dizzy命中瞬间保留目标当前命令及Guard/NoGuard, 到目标下一次真实行动
+  # 开始才清姿态. 该次行动先被取消, 状态同时从1递减到0并只返回Remove,
+  # 不生成Action、Wait或“未执行”占位事件.
+  #
+  # 单张100468只控制旧客户端对象表现. 当前服务器不保存图片参数, 每个
+  # 实际对象只返回真实技能ID及标准Action、Damage、Status和Text飘字.
+  # 本技能使用default行动值, 不参加合击、不提升为ATTACK, 也不进入双方
+  # 反击链. 骑乘、忠犬/守护、光镜守、其他受击反应、敌方特殊技能AI、
+  # 专用表现和PVP继续待开发. 费用10000只用于学习配置, 战斗中不扣MP或
+  # 其他资源. 本批不读取或修改pet.yaml.
+  - id: 9000185
+    name: 树大招风
+    description: 树的技能 攻击力上升-30% 全体眩晕1回合
+    battleModel:
+      objectCount: 3
+      coverAllTargets: true
+      physicalDamage: false
+      status:
+        statusId: 12
+        remainingActions: 1
+        baseSuccess: 45
+      attackPercentModifier: -1
+    cost: 10000
+
+  # 8.5技能表在1063之后先出现一条ID同为1068的“众神の击”, 随后又在
+  # 1064至1067之后出现1068“雷尔总动员”. 当前编译启用
+  # `_PETSKILL_OPTIMUM`: PETSKILL_initPetskill直接以技能ID作为数组下标,
+  # 每读一行就覆盖该下标的全部字符和整数栏. 因此后行“雷尔总动员”会
+  # 完整覆盖前行“众神の击”, 运行时查询1068不可能取得“众神の击”.
+  # 这里不为旧服不可达数据分配现代技能ID; “雷尔总动员”留到它在旧表中的
+  # 实际物理行顺序再审计和接入.
+  #
+  # 8.5技能1064“转转菊花爆-改”使用PETSKILL_Hector. 旧数据表为
+  # option `麻 turn 2 攻%70 敏%50`、target=1、use_type=2、
+  # cost=5000. PETSKILL_Hector只搜索并解析`攻%`和`敏%`, 不读取
+  # “麻”或`turn 2`; 说明中的“两回合”也不参与服务器结算.
+  #
+  # 技能提交阶段立即按C float执行:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * float32(70/100))
+  #   WORKQUICK = FIXDEX + int(float32(FIXDEX) * float32(50/100))
+  #
+  # 基础攻敏100分别得到170和150; 基础值16777219分别得到28521273和
+  # 25165829. 防御保持本回合FIXTOUGH. 攻击覆盖在敌方按最高攻击选目标前
+  # 生效, 敏捷覆盖进入本回合default行动值排序, 整次动作只抽一次行动值.
+  #
+  # 执行阶段仍使用Hector硬编码规则: 对原目标先执行严格
+  # `RAND(1,100) < 60`, 成功时固定写状态2“麻痹”及计数1. 随机数位于
+  # 死亡和普通状态互斥检查之前; 原目标已死亡但仍在战斗Entry时仍先抽取,
+  # 随后的普通攻击可由TargetAdjust改选存活敌人. 原目标离场或同队时停止.
+  #
+  # 麻痹命中会立即清除目标当前命令及Guard/NoGuard, 目标下一次真实行动
+  # 开始时执行`1->0`, 取消该次行动并返回Status Remove. Hector case随后
+  # 贯穿普通单体AttackSeq: 技能不参加合击, 但开始执行后提升为普通ATTACK,
+  # 保留闪避、会心、Guard、目标改选和双方普通反击链. 当前服务器返回真实
+  # 技能ID的标准Status、Action、Damage和Text飘字; 该旧行没有图片参数,
+  # 专用客户端表现继续待开发. 骑乘、忠犬/守护、光镜守、其他尚未接入的
+  # 受击反应、敌方特殊技能AI和PVP继续待开发. 费用5000只用于学习配置,
+  # 战斗中不扣MP或其他资源. 已核对当前pet.yaml, 本技能归属仍完全以
+  # 该文件现有技能槽为准.
+  - id: 9000186
+    name: 转转菊花爆-改
+    description: 攻击力提高70% 敏捷上升50% 有60%的机率使对手麻痹两回合
+    hector:
+      attackPercentModifier: 70
+      agilityPercentModifier: 50
+    cost: 5000
+
+  # 8.5技能600“暗月变身”和1065“究极暗月变身”都使用PETSKILL_Vary,
+  # 因而现代服务器只保留一个vary处理器, 两个技能ID只提供各自参数.
+  #
+  # 旧处理器先检查CHAR_PETID必须是模板981、982、983或984. 当前8.5数据
+  # 中这四个模板只对应enemyId 1975至1978的格林巴肯、雷恩巴肯、法亚巴肯
+  # 和奇欧巴肯; 现代宠物资源ID分别为4001975至4001978. 该资格检查独立于
+  # 技能槽归属: 宠物即使错误学习了本技能, 不在列表中仍不得执行.
+  #
+  # PETSKILL_Vary只搜索option中的`攻%`和`敏%`. 600说明和option中的
+  # `魔防%-50`从未被提交函数、CHAR_complianceParameter或执行case读取,
+  # 所以服务器不能伪造魔防减半状态, vary节点也没有魔防字段.
+  #
+  # 首次施放时, 处理器用C float立即覆盖本回合工作值:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * float32(80/100))
+  #   WORKQUICK = FIXDEX + int(float32(FIXDEX) * float32(80/100))
+  #
+  # 之后每次PreCommand只要仍处于变身状态, CHAR_complianceParameter就改用
+  # C int执行`FIX + FIX*80/100`, 让180%攻敏继续参与行动排序和后续技能.
+  # 变身施放动作自身把WORKTURN从0记为1, 此后再处理五次该宠物的真实行动
+  # 阶段, 第五次结束时计数变6并解除. 被麻痹、Sleep等取消的行动仍计一次;
+  # 死亡或离场后跳过的Entry不计. 普通合击沿用旧主循环缺陷: 只有合击首名
+  # 成员经过公共尾部并计一次, 后续成员不计.
+  #
+  # _FIXWOLF只对实际旧技能ID600增加两项修复. 第一, target=5没有客户端
+  # 目标时把COM2补成施术者自身, 所以targetMode固定self, 不消费目标随机.
+  # 第二, 当前形象已经是101428时PETSKILL_Use拒绝再次施放, 因而
+  # allowRecast=false. 这两项都必须来自参数实例, 不能在共享处理器中按
+  # 现代技能ID分支. 形象101428和旧101120专用动画当前按用户要求待开发;
+  # 服务器先返回真实Action及Text飘字, 不生成Wait.
+  #
+  # 费用1000只保留学习数据, 战斗中不扣MP或其他资源. 敌方特殊技能AI、
+  # 宠物忠诚不服从、骑乘、客户端专用变身/恢复形象和PVP继续待开发.
+  # 已核对当前pet.yaml, 其中尚无4001975至4001978四只巴肯条目,
+  # 因而本项不凭空新增宠物主体或技能槽.
+  - id: 9000187
+    name: 暗月变身
+    description: 变身后增加80%的攻击力跟敏捷  魔法防御值减半  有效时间五回合
+    vary:
+      attackPercentModifier: 80
+      agilityPercentModifier: 80
+      eligiblePetIds: [4001975, 4001976, 4001977, 4001978]
+      targetMode: self
+      allowRecast: false
+    cost: 1000
+
+  # 8.5技能1065“究极暗月变身”继续复用上面的vary处理器, 但参数为
+  # 攻击+200%和敏捷+200%. “+200%”是基础值再增加两倍, 所以首次施放及
+  # 普通维持回合均得到300%攻敏, 不是200%. 说明及option中的`魔防%-5`
+  # 同样没有任何读取点, 不进入服务器属性或配置结构.
+  #
+  # 1065没有命中_FIXWOLF中写死的技能ID600修复. target=5提交时COM2保持-1,
+  # 实际执行BATTLE_TargetAdjust后会调用BATTLE_DefaultAttacker, 在全部存活
+  # 敌方Entry中恰好随机选一个作为旧魔法表现目标. 即使只有一个敌人也消费
+  # 一次RAND(0,0). 该目标不受伤、不获得状态; 变身属性只作用于施术者.
+  # 因此targetMode必须是random_opponent, 客户端仍只提交no_target.
+  #
+  # 1065也没有600的重复施放保护, 所以allowRecast=true. 重施回合的
+  # PreCommand已经先把FIX攻敏变成基础的300%, PETSKILL_Vary又以该FIX
+  # 增加200%, 本回合工作攻敏短暂得到基础的900%并参与行动排序; 随后
+  # 重置WORKTURN并刷新持续次数. 下一回合重新从基础属性计算, 恢复正常
+  # 300%, 不会永久指数叠加.
+  #
+  # 持续、状态取消、合击首成员计数、资格限制、客户端表现及待开发边界
+  # 与9000187共用同一底层. 当前服务器返回随机表现目标的真实Action和
+  # 变身Text飘字, 解除时返回Text, 全程不生成伤害、状态ID或Wait.
+  # 已核对当前pet.yaml, 其中尚无4001975至4001978四只巴肯条目,
+  # 因而本项不凭空新增宠物主体或技能槽.
+  - id: 9000188
+    name: 究极暗月变身
+    description: 变身后增加200%的攻击力跟敏捷  魔法防御值-5%  有效时间五回合
+    vary:
+      attackPercentModifier: 200
+      agilityPercentModifier: 200
+      eligiblePetIds: [4001975, 4001976, 4001977, 4001978]
+      targetMode: random_opponent
+      allowRecast: true
+    cost: 1000
+
+  # 8.5技能1066“GM转转菊花爆”继续使用PETSKILL_Hector. 旧数据表为
+  # option `麻 turn 2 攻%500 敏%500`、target=1、use_type=2、
+  # cost=5000. 该技能没有任何1066专用代码分支, 因而与其他Hector技能
+  # 共享同一个处理器, 现代技能ID只提供自己的攻敏参数和文字.
+  #
+  # PETSKILL_Hector只搜索option中的`攻%`和`敏%`, 在技能提交阶段立即用
+  # C float覆盖本回合攻击与敏捷工作值:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * float32(500/100))
+  #   WORKQUICK = FIXDEX + int(float32(FIXDEX) * float32(500/100))
+  #
+  # 因此“提高500%”表示在基础值上再增加五倍, 最终是基础攻敏的600%.
+  # 基础值100得到600; 基础值16777219经逐步float32舍入得到100663315,
+  # 不能改成整数百分比公式后得到100663314. 攻击覆盖必须在敌方按最高攻击
+  # 选择目标之前生效, 敏捷覆盖必须参与本回合行动值排序.
+  #
+  # 说明中的“100%的机率”和option中的`麻 turn 2`都没有被提交函数读取.
+  # BATTLE_COM_S_HECTOR执行时始终硬编码调用
+  # `PROFESSION_BATTLE_StatusAttackCheck(attacker, target, 2, 60)`;
+  # 内部使用严格`RAND(1,100) < 60`, 所以只有1至59成功, 实际是59/100,
+  # 不是60%或100%. 成功时同样固定写状态2“麻痹”及计数1, 只取消目标
+  # 下一次真实行动, 不是说明所写的两回合.
+  #
+  # 状态判定完成后继续贯穿普通单体AttackSeq. 本技能不参加合击, 但开始
+  # 执行后提升为普通ATTACK反击资格, 保留目标改选、闪避、会心、Guard及
+  # 双方普通反击链. 当前服务器返回真实技能ID的标准Status、Action、
+  # Damage和Text飘字, 不生成Wait. 旧数据没有专用图片参数, 客户端专用
+  # 表现、忠诚不服从、骑乘、其他尚未接入的受击反应、敌方特殊技能AI和
+  # PVP继续待开发. 费用5000只用于学习配置, 战斗中不扣MP或其他资源.
+  #
+  # 已核对当前pet.yaml, 其中没有9000189技能槽. GM技能不应被服务器擅自
+  # 塞给某只宠物; 后续学习或管理员配置仍由pet.yaml及现有归属校验决定.
+  - id: 9000189
+    name: GM转转菊花爆
+    description: 攻击力提高500% 敏捷上升500% 有100%的机率使对手麻痹两回合
+    hector:
+      attackPercentModifier: 500
+      agilityPercentModifier: 500
+    cost: 5000
+
+  # 8.5技能1067“GM横行冲撞”继续使用PETSKILL_Regret. 旧数据表为
+  # option `命%100 攻%+500 防+100%`、target=7、use_type=2、
+  # cost=10000. 该技能没有1067或GM名称专用代码分支, 因而必须与
+  # 640/666/718/1048共用同一个ColumnAttack处理器, 只保存自己的参数.
+  #
+  # PETSKILL_Regret提交阶段分别搜索连续文本`攻%`和`防%`.
+  # `攻%+500`成功匹配, 并按C float立即执行:
+  #
+  #   WORKATTACKPOWER = FIXSTR + int(float32(FIXSTR) * float32(500/100))
+  #
+  # 因此“攻+500%”表示在基础值上再增加五倍, 最终是基础攻击的600%.
+  # 基础值100得到600; 基础值16777219经逐步float32舍入得到100663315,
+  # 不能改成整数百分比后得到100663314. 防御和敏捷不受该步骤影响,
+  # 本技能继续使用default行动值并只消费一次排序随机数.
+  #
+  # `防+100%`在“防”和“%”之间插入了“+”, 无法匹配连续`防%`.
+  # 所以说明中的防御+100%在8.5服务器实际不执行, 现代配置不得增加
+  # 施术者防御修正. `useBaseDefensePower=true`表达的是每个受击目标
+  # 公式使用FIXTOUGH, 不是给施术者增加防御.
+  #
+  # BATTLE_COM_S_REGRET先通过普通TargetAdjust确认主目标. 主目标位于
+  # 敌方后排position 5至9时, 在第一段伤害发生前锁定同阵营position-5
+  # 的前排Entry. 主目标执行一次完整AttackSeq, 锁定的前排Entry再执行
+  # 一次独立AttackSeq; 第二段在普通或暴击伤害后、GuardAdjust前按
+  # C double乘80%. 两段都先消费适用的SuperWall和敌方防御浮动、
+  # 执行石化翻倍, 再把本次公式防御覆盖为目标FIXTOUGH.
+  #
+  # `命%100`不是物理命中率. REGRET和REGRET2各自在物理结果之后调用
+  # PROFESSION_BATTLE_StatusAttackCheck并先消费一次`RAND(1,100)`,
+  # 再检查目标HP、死亡和普通状态互斥. 比较严格使用`roll < 100`,
+  # 所以只有1至99成功, 实际是99/100, 随机值100仍失败. 成功固定写
+  # 状态12 Dizzy=2并立即清除目标已提交动作及Guard/NoGuard. DODGE和
+  # 0伤害仍进入判定; 已死亡或已有状态的目标仍先抽数再失败; 光镜守等
+  # 受击反应在旧服会跳过整个REGRET状态事件分支.
+  #
+  # 本技能不参加普通合击、不提升为ATTACK、不能成为反击者, 两段都不
+  # 启动目标反击链. 当前返回真实技能ID的标准Action、Damage、Status
+  # 和Text飘字, 不生成Wait. 骑乘、忠犬/守护、光镜守、其他尚未接入的
+  # 受击反应、敌方特殊技能AI、客户端专用表现和PVP继续待开发. 费用
+  # 10000只用于学习配置, 战斗中不扣MP或其他资源.
+  #
+  # 已核对当前pet.yaml, 其中没有9000190技能槽. GM技能不应被服务器
+  # 自动分配给任意宠物; 后续归属仍以pet.yaml或现有学习流程为准.
+  - id: 9000190
+    name: GM横行冲撞
+    description: 使用时攻+500%防御+100%
+    columnAttack:
+      secondaryDamagePercent: 80
+      attackPercentModifier: 500
+      useBaseDefensePower: true
+      status:
+        statusId: 12
+        remainingActions: 2
+        baseSuccess: 100
+    cost: 10000

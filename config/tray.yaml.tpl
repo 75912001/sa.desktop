@@ -39,7 +39,7 @@ setting:
   # login.auto_login 只作为启动自动登入配置保留, 当前设置窗口不再提供对应复选框.
   # login.server_url/email/password 由 `选项... -> 登入` 编辑, 并被选项页手动登入和启动自动登入流程读取.
   # login.password 是开发期明文密码, 会被复制到本地 tray.yaml 并整体写回; 不要在生产环境提交真实用户密码.
-  # setting.combat.auto_encounter 登录后会同步到 online; 客户端不再本地生成自动遇敌战斗.
+  # 自动遇敌和自动战斗开关位于各角色槽位, 只保存在当前登录会话的内存中, 不写入本模板.
   mode: "主控"
   window:
     # 主窗口缩放比例, 0.1 表示 10%, 1.0 表示 100% 即 800x600.
@@ -61,10 +61,7 @@ setting:
     click_through: false
   general: {}
   combat:
-    auto_combat: false
     quick_combat: false
-    # 登录后同步到 online, 由服务端权威触发遇敌和下发战斗状态.
-    auto_encounter: false
     detail_info: false
     auto_capture: false
     escape_on_encounter: false
