@@ -11,7 +11,7 @@ import "common.proto";
 import "equipment.proto";
 import "pet.proto";
 import "record.proto";
-import "account.cmd.proto";
+import "cmd.proto";
 import "account.proto";
 import "account.record.proto";
 import "weapon.proto";

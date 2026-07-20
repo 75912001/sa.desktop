@@ -28,7 +28,7 @@ SYNC_PROTO_FILES=(
 	equipment.proto
 	pet.proto
 	record.proto
-	account.cmd.proto
+	cmd.proto
 	account.proto
 	account.record.proto
 	weapon.proto
@@ -41,6 +41,9 @@ OUTPUT_FILE="$OUTPUT_DIR/sa.pb.gd"
 GODOBUF_OUTPUT_FILE="$OUTPUT_DIR/sa.pb.gd.generated"
 # Godobuf 的命令行脚本。Godot 会通过 --script 运行它来执行 proto 到 gd 的转换。
 GODOBUF_CMD="addons/godobuf/godobuf_cmdln.gd"
+# Godobuf 当前不能解析 proto3 reserved 声明, 生成时使用临时兼容输入目录.
+# reserved 不参与线格式和生成 API, 项目内同步后的 proto 文件仍完整保留服务端约束.
+GODOBUF_INPUT_DIR=""
 
 print_error() {
 	printf '\033[91m%s\033[0m\n' "$1" >&2
@@ -68,6 +71,17 @@ handle_unexpected_error() {
 }
 
 trap 'handle_unexpected_error "$LINENO" "$?"' ERR
+
+cleanup_godobuf_input() {
+	if [ -z "$GODOBUF_INPUT_DIR" ] || [ ! -d "$GODOBUF_INPUT_DIR" ]; then
+		return
+	fi
+	rm -f "$GODOBUF_INPUT_DIR"/*.proto
+	rmdir "$GODOBUF_INPUT_DIR"
+	GODOBUF_INPUT_DIR=""
+}
+
+trap cleanup_godobuf_input EXIT
 
 # 检查指定路径是否为普通文件。缺少输入文件或工具脚本时立即失败。
 require_file() {
@@ -181,6 +195,9 @@ sync_server_protos() {
 	fi
 	require_dir "$server_proto_dir"
 
+	# CMD 已统一为 cmd.proto, 同步前删除旧的分文件生成物, 避免 Godobuf 重复解析旧 enum.
+	rm -f "$OUTPUT_DIR/account.cmd.proto" "$OUTPUT_DIR/combat.cmd.proto"
+
 	local proto_file
 	for proto_file in "${SYNC_PROTO_FILES[@]}"; do
 		require_file "$server_proto_dir/$proto_file"
@@ -189,12 +206,21 @@ sync_server_protos() {
 	print_info "已同步 server/proto -> $OUTPUT_DIR"
 }
 
+prepare_godobuf_input() {
+	GODOBUF_INPUT_DIR="$(mktemp -d)"
+	cp "$OUTPUT_DIR"/*.proto "$GODOBUF_INPUT_DIR/"
+	local proto_file
+	for proto_file in "$GODOBUF_INPUT_DIR"/*.proto; do
+		sed -i '/^[[:space:]]*reserved /d' "$proto_file"
+	done
+}
+
 # 调用 Godot 的 headless 模式运行 Godobuf。
 # proto 输入使用绝对路径, 避免 Godobuf 内部工作目录变化导致找不到入口文件。
 # 输出使用 res:// 路径, 确保生成文件落在当前 Godot 项目的资源树内。
 run_godobuf() {
 	local proto_entry_abs
-	proto_entry_abs="$(to_godot_abs_path "$PROTO_ENTRY")"
+	proto_entry_abs="$(to_godot_abs_path "$GODOBUF_INPUT_DIR/sa.proto")"
 
 	rm -f "$GODOBUF_OUTPUT_FILE" "$GODOBUF_OUTPUT_FILE.uid"
 	print_info "使用 Godobuf 生成: $PROTO_ENTRY -> $OUTPUT_FILE"
@@ -244,6 +270,7 @@ main() {
 	print_info "项目目录: $PROJECT_ROOT"
 	validate_inputs
 	print_info "Godot: $GODOT_BIN"
+	prepare_godobuf_input
 	run_godobuf
 	check_output
 	print_success "协议生成完成: $OUTPUT_FILE"
