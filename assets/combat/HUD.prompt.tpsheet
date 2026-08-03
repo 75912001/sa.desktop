@@ -1,0 +1,34 @@
+{
+	"textures": [
+		{
+			"image": "HUD.prompt.png",
+			"size": {
+				"w": 234,
+				"h": 182
+			},
+			"sprites": [
+				{ "frameid": 8824, "region": { "x": 1, "y": 1, "w": 104, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-52, -12] },
+				{ "frameid": 8822, "region": { "x": 107, "y": 1, "w": 96, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-48, -12] },
+				{ "frameid": 321883, "region": { "x": 1, "y": 27, "w": 96, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-48, -12] },
+				{ "frameid": 8809, "region": { "x": 99, "y": 27, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8817, "region": { "x": 181, "y": 27, "w": 52, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-25, -12] },
+				{ "frameid": 8811, "region": { "x": 1, "y": 53, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8815, "region": { "x": 83, "y": 53, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8814, "region": { "x": 165, "y": 53, "w": 68, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-35, -12] },
+				{ "frameid": 8816, "region": { "x": 1, "y": 79, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8819, "region": { "x": 1, "y": 105, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8820, "region": { "x": 1, "y": 131, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8821, "region": { "x": 1, "y": 157, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8823, "region": { "x": 83, "y": 79, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8813, "region": { "x": 165, "y": 79, "w": 64, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-32, -12] },
+				{ "frameid": 321882, "region": { "x": 83, "y": 105, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8741, "region": { "x": 165, "y": 105, "w": 64, "h": 22 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-32, -10] },
+				{ "frameid": 8812, "region": { "x": 165, "y": 129, "w": 64, "h": 20 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-32, -12] },
+				{ "frameid": 321905, "region": { "x": 83, "y": 131, "w": 80, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-40, -12] },
+				{ "frameid": 8818, "region": { "x": 83, "y": 157, "w": 76, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-38, -12] },
+				{ "frameid": 8810, "region": { "x": 161, "y": 157, "w": 60, "h": 24 }, "margin": { "x": 0, "y": 0, "w": 0, "h": 0 }, "offset": [-29, -12] }
+			]
+		}
+	],
+	"meta": {"app":"https://www.codeandweb.com/texturepacker","version":"1.0","smartupdate":"$TexturePacker:SmartUpdate:0c70fc0808fe7260b99de7749e732c98:1a83a6bf736a2ed0cef57ac6b7b0255e:ff436f8c43d0c1f5d97786e3880a6cd0$"}
+}
