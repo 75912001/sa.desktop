@@ -84,10 +84,13 @@ func _init():
 
 	var parser = Parser.new()
 
-	if parser.work(Util.extract_dir(input_file_name), Util.extract_filename(input_file_name), \
+	var succeeded : bool = parser.work(Util.extract_dir(input_file_name), Util.extract_filename(input_file_name), \
 		output_file_name, "res://addons/godobuf/godobuf_core.gd", \
-		message_prefix, should_prefix_enums, custom_class_name):
+		message_prefix, should_prefix_enums, custom_class_name)
+	file.close()
+	parser.free()
 
+	if succeeded:
 		print("Compiled '", input_file_name, "' to '", output_file_name, "'.")
 	else:
 		error("Compilation failed.")
