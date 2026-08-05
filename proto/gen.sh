@@ -22,15 +22,16 @@ PROTO_ENTRY="proto/sa.proto"
 SERVER_PROTO_DIR="${SERVER_PROTO_DIR:-D:/src/github.com/sa.project/server/proto}"
 SYNC_PROTO_FILES=(
 	asset.proto
-	character.proto
-	combat.proto
 	common.proto
 	equipment.proto
-	pet.proto
+	msg.character.proto
+	msg.combat.proto
+	msg.gm.proto
+	msg.item.proto
+	msg.pet.proto
 	record.proto
 	cmd.proto
-	account.proto
-	account.record.proto
+	msg.account.proto
 	weapon.proto
 )
 # 生成代码输出目录。这里要求目录已存在, 脚本不会自动创建, 以便暴露目录结构问题。
