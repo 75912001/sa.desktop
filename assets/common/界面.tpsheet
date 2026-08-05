@@ -1,0 +1,47 @@
+{
+	"textures": [
+		{
+			"image": "界面.png",
+			"size": {
+				"w": 118,
+				"h": 85
+			},
+			"sprites": [
+				{"frameid": 9203, "region": {"x": 1, "y": 1, "w": 64, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-32, -7]},
+				{"frameid": 9207, "region": {"x": 1, "y": 1, "w": 64, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-32, -7]},
+				{"frameid": 9204, "region": {"x": 1, "y": 17, "w": 64, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-32, -7]},
+				{"frameid": 9287, "region": {"x": 67, "y": 1, "w": 32, "h": 16}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-16, -8]},
+				{"frameid": 8702, "region": {"x": 101, "y": 1, "w": 16, "h": 16}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -8]},
+				{"frameid": 9195, "region": {"x": 1, "y": 33, "w": 26, "h": 16}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-26, 109]},
+				{"frameid": 9196, "region": {"x": 1, "y": 51, "w": 26, "h": 16}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-26, 109]},
+				{"frameid": 8674, "region": {"x": 1, "y": 69, "w": 15, "h": 15}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-7, -7]},
+				{"frameid": 8678, "region": {"x": 18, "y": 69, "w": 15, "h": 15}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-7, -7]},
+				{"frameid": 8673, "region": {"x": 29, "y": 33, "w": 20, "h": 13}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -6]},
+				{"frameid": 8679, "region": {"x": 29, "y": 48, "w": 20, "h": 13}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -6]},
+				{"frameid": 8705, "region": {"x": 51, "y": 33, "w": 16, "h": 16}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -8]},
+				{"frameid": 8703, "region": {"x": 51, "y": 51, "w": 16, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -7]},
+				{"frameid": 8704, "region": {"x": 67, "y": 19, "w": 12, "h": 12}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-6, -6]},
+				{"frameid": 8706, "region": {"x": 81, "y": 19, "w": 16, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -7]},
+				{"frameid": 8708, "region": {"x": 99, "y": 19, "w": 16, "h": 16}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -8]},
+				{"frameid": 8675, "region": {"x": 69, "y": 33, "w": 8, "h": 17}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-4, -8]},
+				{"frameid": 8711, "region": {"x": 79, "y": 35, "w": 16, "h": 16}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -8]},
+				{"frameid": 8709, "region": {"x": 97, "y": 37, "w": 16, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -7]},
+				{"frameid": 8676, "region": {"x": 115, "y": 37, "w": 2, "h": 17}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [0, -8]},
+				{"frameid": 8677, "region": {"x": 35, "y": 67, "w": 8, "h": 17}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-4, -8]},
+				{"frameid": 8681, "region": {"x": 45, "y": 67, "w": 8, "h": 17}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-3, -8]},
+				{"frameid": 8682, "region": {"x": 55, "y": 67, "w": 8, "h": 17}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-3, -8]},
+				{"frameid": 8712, "region": {"x": 69, "y": 53, "w": 16, "h": 14}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -7]},
+				{"frameid": 8680, "region": {"x": 65, "y": 69, "w": 15, "h": 15}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-7, -7]},
+				{"frameid": 8683, "region": {"x": 82, "y": 69, "w": 15, "h": 15}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-7, -7]},
+				{"frameid": 8707, "region": {"x": 87, "y": 53, "w": 12, "h": 12}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-6, -6]},
+				{"frameid": 8710, "region": {"x": 101, "y": 53, "w": 12, "h": 12}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-6, -6]},
+				{"frameid": 8713, "region": {"x": 99, "y": 67, "w": 12, "h": 12}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-6, -6]}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://www.codeandweb.com/texturepacker",
+		"version": "1.0",
+		"smartupdate": "$TexturePacker:SmartUpdate:1cb7c8d539b7d1744d00049d38f2816c:1477910194ad5fb433860f7b8d94f17e:3d68788f4e07b3eb35d1c21e839d92a2$"
+	}
+}

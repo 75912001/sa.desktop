@@ -1,0 +1,32 @@
+{
+	"textures": [
+		{
+			"image": "战场.击中.png",
+			"size": {
+				"w": 52,
+				"h": 500
+			},
+			"sprites": [
+				{"frameid": 8724, "region": {"x": 1, "y": 1, "w": 48, "h": 48}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-24, -24]},
+				{"frameid": 8727, "region": {"x": 1, "y": 51, "w": 48, "h": 48}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-24, -24]},
+				{"frameid": 8730, "region": {"x": 1, "y": 101, "w": 48, "h": 48}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-24, -24]},
+				{"frameid": 8733, "region": {"x": 1, "y": 151, "w": 48, "h": 48}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-24, -24]},
+				{"frameid": 8725, "region": {"x": 1, "y": 201, "w": 44, "h": 44}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-22, -23]},
+				{"frameid": 8728, "region": {"x": 1, "y": 247, "w": 44, "h": 44}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-22, -23]},
+				{"frameid": 8731, "region": {"x": 1, "y": 293, "w": 44, "h": 44}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-22, -23]},
+				{"frameid": 8734, "region": {"x": 1, "y": 339, "w": 44, "h": 44}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-22, -23]},
+				{"frameid": 8726, "region": {"x": 1, "y": 385, "w": 30, "h": 27}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 8729, "region": {"x": 1, "y": 414, "w": 30, "h": 27}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 8732, "region": {"x": 1, "y": 443, "w": 30, "h": 27}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 8735, "region": {"x": 1, "y": 472, "w": 30, "h": 27}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 8722, "region": {"x": 33, "y": 385, "w": 18, "h": 20}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-10, -9]},
+				{"frameid": 8723, "region": {"x": 33, "y": 407, "w": 15, "h": 15}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-6, -8]}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://www.codeandweb.com/texturepacker",
+		"version": "1.0",
+		"smartupdate": "$TexturePacker:SmartUpdate:de331c6d9be4e4b06a0fb5712bb4f652:740a8d16b4b0255f99ada12a25c5afb5:e6aceab5bafb241ca92b6a886521150a$"
+	}
+}
