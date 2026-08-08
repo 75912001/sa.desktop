@@ -1,0 +1,62 @@
+{
+	"textures": [
+		{
+			"image": "武器.投掷石.png",
+			"size": {
+				"w": 127,
+				"h": 251
+			},
+			"sprites": [
+				{"frameid": 232358, "region": {"x": 1, "y": 1, "w": 34, "h": 29}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-14, -15]},
+				{"frameid": 232360, "region": {"x": 1, "y": 32, "w": 34, "h": 29}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-13, -16]},
+				{"frameid": 232553, "region": {"x": 37, "y": 1, "w": 32, "h": 26}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-13, -13]},
+				{"frameid": 232554, "region": {"x": 1, "y": 63, "w": 32, "h": 26}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-13, -13]},
+				{"frameid": 6798, "region": {"x": 37, "y": 29, "w": 28, "h": 29}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-14, -12]},
+				{"frameid": 6799, "region": {"x": 1, "y": 91, "w": 28, "h": 29}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-13, -12]},
+				{"frameid": 352423, "region": {"x": 71, "y": 1, "w": 30, "h": 26}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-15, -13]},
+				{"frameid": 232355, "region": {"x": 103, "y": 1, "w": 23, "h": 24}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-9, -11]},
+				{"frameid": 232357, "region": {"x": 67, "y": 29, "w": 28, "h": 26}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-11, -12]},
+				{"frameid": 232359, "region": {"x": 1, "y": 122, "w": 28, "h": 23}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -10]},
+				{"frameid": 232351, "region": {"x": 1, "y": 147, "w": 28, "h": 22}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-12, -12]},
+				{"frameid": 232555, "region": {"x": 1, "y": 171, "w": 27, "h": 23}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 232556, "region": {"x": 1, "y": 196, "w": 27, "h": 23}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-13, -14]},
+				{"frameid": 6232, "region": {"x": 1, "y": 221, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -14]},
+				{"frameid": 6234, "region": {"x": 103, "y": 27, "w": 23, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-10, -13]},
+				{"frameid": 232356, "region": {"x": 37, "y": 60, "w": 28, "h": 19}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-13, -9]},
+				{"frameid": 6233, "region": {"x": 67, "y": 57, "w": 27, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-12, -13]},
+				{"frameid": 6258, "region": {"x": 35, "y": 81, "w": 27, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-12, -13]},
+				{"frameid": 6259, "region": {"x": 31, "y": 104, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -14]},
+				{"frameid": 6279, "region": {"x": 31, "y": 128, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-12, -13]},
+				{"frameid": 6235, "region": {"x": 31, "y": 152, "w": 26, "h": 18}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -11]},
+				{"frameid": 6280, "region": {"x": 30, "y": 172, "w": 27, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-14, -10]},
+				{"frameid": 6763, "region": {"x": 30, "y": 195, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-10, -11]},
+				{"frameid": 6261, "region": {"x": 30, "y": 219, "w": 26, "h": 18}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -11]},
+				{"frameid": 6765, "region": {"x": 97, "y": 50, "w": 27, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-12, -10]},
+				{"frameid": 6771, "region": {"x": 96, "y": 73, "w": 27, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-12, -11]},
+				{"frameid": 6282, "region": {"x": 67, "y": 80, "w": 26, "h": 18}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -10]},
+				{"frameid": 6770, "region": {"x": 95, "y": 96, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-9, -12]},
+				{"frameid": 6768, "region": {"x": 59, "y": 104, "w": 20, "h": 22}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -10]},
+				{"frameid": 232352, "region": {"x": 59, "y": 128, "w": 26, "h": 22}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -11]},
+				{"frameid": 6260, "region": {"x": 59, "y": 152, "w": 23, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-10, -13]},
+				{"frameid": 6281, "region": {"x": 59, "y": 175, "w": 23, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-10, -13]},
+				{"frameid": 6764, "region": {"x": 58, "y": 198, "w": 23, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-10, -10]},
+				{"frameid": 6769, "region": {"x": 58, "y": 221, "w": 23, "h": 21}, "margin": {"x": 0, "y": 0, "w": 1, "h": 0}, "offset": [-9, -10]},
+				{"frameid": 6773, "region": {"x": 87, "y": 120, "w": 26, "h": 18}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-12, -9]},
+				{"frameid": 232547, "region": {"x": 87, "y": 140, "w": 22, "h": 21}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-10, -12]},
+				{"frameid": 232548, "region": {"x": 84, "y": 163, "w": 22, "h": 21}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-10, -12]},
+				{"frameid": 232353, "region": {"x": 108, "y": 163, "w": 18, "h": 16}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-9, -8]},
+				{"frameid": 232354, "region": {"x": 108, "y": 181, "w": 18, "h": 16}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-8, -8]},
+				{"frameid": 6766, "region": {"x": 84, "y": 186, "w": 20, "h": 19}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -6]},
+				{"frameid": 232549, "region": {"x": 106, "y": 199, "w": 20, "h": 21}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -12]},
+				{"frameid": 232550, "region": {"x": 83, "y": 207, "w": 20, "h": 21}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-10, -12]},
+				{"frameid": 232551, "region": {"x": 83, "y": 230, "w": 20, "h": 20}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -11]},
+				{"frameid": 232552, "region": {"x": 105, "y": 222, "w": 20, "h": 20}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-8, -11]}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://www.codeandweb.com/texturepacker",
+		"version": "1.0",
+		"smartupdate": "$TexturePacker:SmartUpdate:a6090096efc28f234f29fd3a29824333:7a6574cc2818a988429b760bf1d15cdc:72af1c82cfe082c4537d69bdd69bb199$"
+	}
+}
