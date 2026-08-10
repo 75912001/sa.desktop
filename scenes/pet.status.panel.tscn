@@ -1,0 +1,494 @@
+[gd_scene format=3 uid="uid://ot847mnkychf"]
+
+[ext_resource type="Script" path="res://scripts/tray/setting/pet.status.panel.gd" id="1_panel"]
+
+[node name="PetStatusPanel" type="Control" unique_id=643688197]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_panel")
+
+[node name="BackgroundPanel" type="Panel" parent="." unique_id=1806427647]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="OuterMargin" type="MarginContainer" parent="." unique_id=2041626244]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="PetTabs" type="TabContainer" parent="OuterMargin" unique_id=1930479041]
+unique_name_in_owner = true
+layout_mode = 2
+current_tab = 0
+
+[node name="PetPage" type="Control" parent="OuterMargin/PetTabs" unique_id=535574470]
+unique_name_in_owner = true
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="ContentRow" type="HBoxContainer" parent="OuterMargin/PetTabs/PetPage" unique_id=1948345185]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 7
+
+[node name="LeftPanel" type="PanelContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow" unique_id=1769666732]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 0)
+layout_mode = 2
+
+[node name="LeftMargin" type="MarginContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/LeftPanel" unique_id=477009624]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 7
+
+[node name="LeftVBox" type="VBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/LeftPanel/LeftMargin" unique_id=913786004]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="PetScroll" type="ScrollContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/LeftPanel/LeftMargin/LeftVBox" unique_id=2048815003]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PetList" type="VBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/LeftPanel/LeftMargin/LeftVBox/PetScroll" unique_id=704189922]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="DetailPanel" type="PanelContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow" unique_id=1395404681]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetailMargin" type="MarginContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel" unique_id=328215294]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 9
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 9
+
+[node name="DetailStack" type="Control" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin" unique_id=1746298660]
+layout_mode = 2
+
+[node name="DetailEmpty" type="CenterContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack" unique_id=1641324793]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="EmptyLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailEmpty" unique_id=1842366522 groups=["pet_status_secondary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "当前角色没有携带宠物."
+horizontal_alignment = 1
+
+[node name="DetailContent" type="VBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack" unique_id=1445054595]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="TopRow" type="HBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent" unique_id=720236327]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 9
+
+[node name="PreviewPanel" type="PanelContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow" unique_id=1991532496]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 154)
+layout_mode = 2
+
+[node name="PreviewArea" type="Control" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/PreviewPanel" unique_id=1319378408]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SummaryVBox" type="VBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow" unique_id=236045475]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="PetIdentityLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=225988531 groups=["pet_status_secondary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "名称 · 系别"
+text_overrun_behavior = 3
+
+[node name="PetNameLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=2137915755]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "宠物"
+text_overrun_behavior = 3
+
+[node name="GradeBadge" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=981244238 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 12
+
+[node name="MiniGrid" type="GridContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=1593469516]
+layout_mode = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 2
+columns = 4
+
+[node name="LoyaltyLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/MiniGrid" unique_id=1874806174 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "忠诚"
+
+[node name="LoyaltyValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/MiniGrid" unique_id=389377940 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "100"
+
+[node name="RebirthLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/MiniGrid" unique_id=2085499289 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "转生"
+
+[node name="RebirthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/MiniGrid" unique_id=1772191369 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+
+[node name="ElementRow" type="HBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=1635387270]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EarthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/ElementRow" unique_id=807264675]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "地 0"
+
+[node name="WaterValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/ElementRow" unique_id=713200327]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "水 0"
+
+[node name="FireValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/ElementRow" unique_id=472402653]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "火 0"
+
+[node name="WindValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/ElementRow" unique_id=1371205572]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "风 0"
+
+[node name="SkillTitle" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=1337817957 groups=["pet_status_primary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "技能"
+
+[node name="SkillList" type="HBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox" unique_id=1698922006]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="GrowthGrid" type="GridContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent" unique_id=1245288325]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 3
+columns = 6
+
+[node name="HeaderSpacer" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1974234958]
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+
+[node name="LevelHeader" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=746851330 groups=["pet_status_secondary_text"]]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "等级"
+horizontal_alignment = 1
+
+[node name="DurabilityHeader" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1617959770 groups=["pet_status_secondary_text"]]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "耐久"
+horizontal_alignment = 1
+
+[node name="AttackHeader" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1230955078 groups=["pet_status_secondary_text"]]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "攻击"
+horizontal_alignment = 1
+
+[node name="DefenseHeader" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=907417846 groups=["pet_status_secondary_text"]]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "防御"
+horizontal_alignment = 1
+
+[node name="AgilityHeader" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=151127061 groups=["pet_status_secondary_text"]]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "敏捷"
+horizontal_alignment = 1
+
+[node name="InitialRowLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=16382926 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "初始"
+horizontal_alignment = 1
+
+[node name="InitialLevelValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=33330769 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="InitialDurabilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1105991085 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="InitialAttackValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1823318300 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="InitialDefenseValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=217262683 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="InitialAgilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1894158820 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="CurrentRowLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1771635512 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "当前"
+horizontal_alignment = 1
+
+[node name="CurrentLevelValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=269268215 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "1"
+horizontal_alignment = 1
+
+[node name="CurrentDurabilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=821067846 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+horizontal_alignment = 1
+
+[node name="CurrentAttackValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1336477649 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+horizontal_alignment = 1
+
+[node name="CurrentDefenseValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=26328298 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+horizontal_alignment = 1
+
+[node name="CurrentAgilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=203707230 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0"
+horizontal_alignment = 1
+
+[node name="GrowthRowLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=142846068 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "成长"
+horizontal_alignment = 1
+
+[node name="TotalGrowthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=436736375 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="DurabilityGrowthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=855602933 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="AttackGrowthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=2053541259 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="DefenseGrowthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1054162913 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="AgilityGrowthValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=2080964011 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="PredictionRowLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1922775021 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "预测"
+horizontal_alignment = 1
+
+[node name="PredictionLevelInput" type="SpinBox" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=741168462]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 24)
+layout_mode = 2
+tooltip_text = "填写预测等级"
+min_value = 1.0
+max_value = 140.0
+value = 140.0
+alignment = 1
+update_on_text_changed = true
+select_all_on_focus = true
+
+[node name="PredictedDurabilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=198098664 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="PredictedAttackValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1047983457 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="PredictedDefenseValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=772313054 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="PredictedAgilityValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/GrowthGrid" unique_id=1827568159 groups=["pet_status_primary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "--"
+horizontal_alignment = 1
+
+[node name="ExpRow" type="HBoxContainer" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent" unique_id=1059434537]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ExpLabel" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/ExpRow" unique_id=440665139 groups=["pet_status_secondary_text"]]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "EXP"
+
+[node name="ExpProgress" type="ProgressBar" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/ExpRow" unique_id=885253409]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 13)
+layout_mode = 2
+size_flags_horizontal = 3
+show_percentage = false
+
+[node name="ExpValue" type="Label" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/ExpRow/ExpProgress" unique_id=1337699652]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+text = "0 / 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExpAddButton" type="Button" parent="OuterMargin/PetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/ExpRow" unique_id=2004948269]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+tooltip_text = "没有可用的宠物经验道具."
+focus_mode = 0
+text = "+"
+
+[node name="WarehousePage" type="Control" parent="OuterMargin/PetTabs" unique_id=969099776]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="CatalogPage" type="Control" parent="OuterMargin/PetTabs" unique_id=1672778552]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+metadata/_tab_index = 2

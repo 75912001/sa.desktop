@@ -1,0 +1,3026 @@
+class_name AssetPanel
+extends Control
+
+signal character_selected
+signal pet_selected(pet_uuid: int)
+signal warehouse_pet_selected(pet_uuid: int)
+signal tab_selected(tab_index: int)
+signal chat_message_send_requested(message: String)
+signal carry_status_selected(pet_uuid: int, carry_status: int)
+signal warehouse_deposit_requested(pet_uuid: int)
+signal warehouse_withdraw_requested(pet_uuid: int)
+signal pet_nick_set_requested(pet_uuid: int, nick: String)
+signal pet_exp_item_selected(pet_uuid: int, item_id: int)
+signal character_exp_item_selected(item_id: int)
+signal pet_loyalty_item_selected(pet_uuid: int, item_id: int)
+signal character_attribute_add_requested(attribute_type: int)
+signal character_attribute_reset_requested(character_attribute: Dictionary, available_point: int)
+signal mail_selected(mail_uuid: int)
+signal mail_read_requested(mail_uuid: int)
+signal mail_delete_requested(mail_uuid: int)
+signal mail_page_changed(page_index: int)
+
+const PetFramePlayerScript := preload("res://scripts/animation/pet.player.gd")
+const CharacterFramePlayerScript := preload("res://scripts/animation/character.player.gd")
+const PetStatusListItemScene := preload("res://scenes/pet.status.list.item.tscn")
+const MailListItemScene := preload("res://scenes/mail.list.item.tscn")
+
+const ASSET_TYPE_CHARACTER := 0
+const ASSET_TYPE_PET := 1
+const CHARACTER_SELECTION_KEY := -1
+const ASSET_PET_TAB_INDEX := 0
+const ASSET_PET_WAREHOUSE_TAB_INDEX := 1
+const ASSET_ITEM_TAB_INDEX := 2
+const ASSET_COMBAT_LOG_TAB_INDEX := 3
+const ASSET_CHAT_TAB_INDEX := 4
+const ASSET_CATALOG_TAB_INDEX := 5
+const ASSET_MAIL_TAB_INDEX := 6
+const WAREHOUSE_LIST_ITEM_HEIGHT := 54.0
+const WAREHOUSE_LIST_ITEM_SEPARATION := 0.0
+const MAIL_LIST_ITEM_HEIGHT := 52.0
+const MAIL_LIST_ITEM_SEPARATION := 4.0
+const DEFAULT_PREDICTION_LEVEL := 140
+const PET_WAREHOUSE_DEPOSIT_MENU_ID := 100
+const PET_NICK_MAX_LENGTH := int(GPB.Constants.Constants_Character_Name_Max_Length)
+const PET_MAX_LOYALTY := 100
+const PET_SKILL_SLOT_COUNT := 7
+const CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID := 9195
+const CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID := 9196
+const CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT := 20
+const CHARACTER_ATTRIBUTE_RESET_MAX_TOTAL_POINT := 1000
+const PREVIEW_BOTTOM_PADDING := 48.0
+const UNAVAILABLE_VALUE_TEXT := "--"
+const EMPTY_CHAT_TEXT := "系统: 可使用下方 GM 命令模板."
+const EMPTY_COMBAT_LOG_TEXT := "暂无战况."
+const GM_COMMAND_TEMPLATES := [
+    "gm item add 3000001 1",
+    "gm pet add 4000277 5",
+    "gm mail add 系统测试|这是一封系统测试邮件",
+]
+const CATALOG_PET_ACTION_LABEL_BY_ENUM := {
+    GPB.PetAction.PetAction_Attack: "攻击",
+    GPB.PetAction.PetAction_Faint: "倒地",
+    GPB.PetAction.PetAction_Hurt: "受伤",
+    GPB.PetAction.PetAction_Defense: "防御",
+    GPB.PetAction.PetAction_Stand: "站立",
+    GPB.PetAction.PetAction_Walk: "行走",
+}
+const ASSET_TAB_FONT_SIZE := 16
+const ASSET_TAB_HORIZONTAL_MARGIN := 6.0
+const ASSET_TAB_VERTICAL_MARGIN := 3.0
+const PAGER_BUTTON_SIZE := Vector2(22.0, 22.0)
+
+const BACKGROUND_COLOR := Color("#282D32")
+const PANEL_COLOR := Color("#343A40")
+const ALTERNATE_PANEL_COLOR := Color("#3D444B")
+const BORDER_COLOR := Color("#666F78")
+const TEXT_COLOR := Color("#F4F1EA")
+const SECONDARY_TEXT_COLOR := Color("#BEC5CB")
+const GOLD_COLOR := Color("#E4A23A")
+const AVAILABLE_POINT_COLOR := Color("#FFFF00")
+const HOVER_COLOR := Color("#4A535C")
+const SELECTED_COLOR := Color("#614424")
+const DISABLED_COLOR := Color("#30353A")
+const DISABLED_TEXT_COLOR := Color("#737B83")
+const ERROR_COLOR := Color("#EF5A5A")
+const HP_COLOR := Color("#36BCE8")
+const EXP_COLOR := Color("#E5A43B")
+const EARTH_COLOR := Color("#63B84A")
+const WATER_COLOR := Color("#36A9E1")
+const FIRE_COLOR := Color("#EF4747")
+const WIND_COLOR := Color("#D7D934")
+
+var _asset_data_by_key: Dictionary = {}
+var _item_by_asset_key: Dictionary = {}
+var _character_record = null
+var _pet_warehouse_record_map: Dictionary = {}
+var _selected_asset_key_by_tab: Dictionary = {
+    ASSET_PET_TAB_INDEX: CHARACTER_SELECTION_KEY,
+    ASSET_PET_WAREHOUSE_TAB_INDEX: 0,
+}
+var _selected_asset_key := 0
+var _current_collection_tab_index := ASSET_PET_TAB_INDEX
+var _ignore_tab_change := false
+var _status_menu_pet_uuid := 0
+var _status_menu: PopupMenu
+var _pet_rename_pet_uuid := 0
+var _pet_rename_dialog: ConfirmationDialog
+var _pet_rename_edit: LineEdit
+var _pet_exp_item_ids: Array[int] = []
+var _pet_exp_item_count_by_id: Dictionary = {}
+var _character_exp_item_ids: Array[int] = []
+var _character_exp_item_count_by_id: Dictionary = {}
+var _exp_item_menu_asset_key := 0
+var _exp_item_menu: PopupMenu
+var _pet_loyalty_item_ids: Array[int] = []
+var _pet_loyalty_item_count_by_id: Dictionary = {}
+var _loyalty_item_menu_pet_uuid := 0
+var _loyalty_item_menu: PopupMenu
+var _skill_description_dialog: AcceptDialog
+var _preview_player: FramePlayer
+var _preview_asset_id := 0
+var _preview_direction := GPB.AssetDirection.AssetDirection_Unknow
+var _chat_message_list: Array[String] = []
+var _combat_log_text := ""
+var _catalog_family_names: Array[String] = []
+var _catalog_pet_ids_by_family: Dictionary = {}
+var _catalog_family_button_by_name: Dictionary = {}
+var _catalog_family_children_by_name: Dictionary = {}
+var _catalog_pet_button_by_id: Dictionary = {}
+var _catalog_expanded_family_names: Dictionary[String, bool] = {}
+var _selected_catalog_pet_id := 0
+var _catalog_preview_player: PetFramePlayer
+# 图鉴预览方向独立于战斗和人·宠详情, 每次选择宠物时恢复为左下方向.
+var _catalog_preview_direction := GPB.AssetDirection.AssetDirection_DownLeft
+var _character_attribute_add_enabled := false
+var _character_attribute_add_pending := false
+var _character_attribute_reset_enabled := false
+var _character_attribute_reset_pending := false
+var _character_attribute_reset_total_point := 0
+var _character_attribute_reset_values := {
+    "vitality": 0,
+    "strength": 0,
+    "toughness": 0,
+    "dexterity": 0,
+}
+var _character_attribute_reset_dialog: ConfirmationDialog
+var _character_attribute_reset_available_point_label: Label
+var _character_attribute_reset_value_label_by_key: Dictionary = {}
+var _character_attribute_reset_combat_value_label_by_key: Dictionary = {}
+var _warehouse_page_index := 0
+var _warehouse_page_size := 1
+var _mailbox_online := false
+var _mailbox_loaded := false
+var _mailbox_loading := false
+var _mailbox_error_message := ""
+var _mail_record_by_uuid: Dictionary = {}
+var _mail_page_index := 0
+var _mail_page_size := 1
+var _selected_mail_uuid := 0
+var _mail_item_by_uuid: Dictionary = {}
+var _mail_delete_dialog: ConfirmationDialog
+var _mail_unread_dot_icon: ImageTexture
+var _page_size_refresh_queued := false
+
+var collection_pager: HBoxContainer
+var collection_page_previous_button: Button
+var collection_page_label: Label
+var collection_page_next_button: Button
+var mail_page: Control
+var mail_list_panel: PanelContainer
+var mail_list: VBoxContainer
+var mail_page_previous_button: Button
+var mail_page_label: Label
+var mail_page_next_button: Button
+var mail_detail_panel: PanelContainer
+var mail_detail_empty: CenterContainer
+var mail_detail_empty_label: Label
+var mail_detail_content: VBoxContainer
+var mail_detail_title: Label
+var mail_detail_create_time: Label
+var mail_detail_expire_time: Label
+var mail_detail_body: RichTextLabel
+var mail_delete_button: Button
+var gm_help_panel: PanelContainer
+var gm_template_edits: Array[LineEdit] = []
+var gm_template_fill_buttons: Array[Button] = []
+
+@onready var asset_tabs: TabContainer = %AssetTabs
+@onready var pet_page: Control = %PetPage
+@onready var pet_warehouse_page: Control = %PetWarehousePage
+@onready var combat_log_panel: PanelContainer = %CombatLogPanel
+@onready var combat_log_text: RichTextLabel = %CombatLogText
+@onready var chat_history_panel: PanelContainer = %ChatHistoryPanel
+@onready var chat_history: RichTextLabel = %ChatHistory
+@onready var chat_input: LineEdit = %ChatInput
+@onready var chat_send_button: Button = %ChatSendButton
+@onready var item_gm_panel: PanelContainer = %ItemGMPanel
+@onready var item_selector: OptionButton = %ItemSelector
+@onready var item_quantity_input: SpinBox = %ItemQuantityInput
+@onready var item_add_button: Button = %ItemAddButton
+@onready var catalog_family_panel: PanelContainer = %CatalogFamilyPanel
+@onready var catalog_family_list: VBoxContainer = %CatalogFamilyList
+@onready var catalog_pets_panel: PanelContainer = %CatalogPetsPanel
+@onready var catalog_detail_empty: CenterContainer = %CatalogDetailEmpty
+@onready var catalog_detail_empty_label: Label = %CatalogDetailEmptyLabel
+@onready var catalog_pet_top_row: HBoxContainer = %CatalogPetTopRow
+@onready var catalog_detail_scroll: ScrollContainer = %CatalogDetailScroll
+@onready var catalog_bestiary_image: TextureRect = %CatalogBestiaryImage
+@onready var catalog_pet_preview_panel: PanelContainer = %CatalogPetPreviewPanel
+@onready var catalog_pet_preview_area: Control = %CatalogPetPreviewArea
+@onready var catalog_pet_preview_identity_panel: PanelContainer = %CatalogPetPreviewIdentityPanel
+@onready var catalog_pet_preview_family_label: Label = %CatalogPetPreviewFamilyLabel
+@onready var catalog_pet_preview_config_name_label: Label = %CatalogPetPreviewConfigNameLabel
+@onready var catalog_pet_name_label: Label = %CatalogPetNameLabel
+@onready var catalog_element_icon_row: ElementIconRow = %CatalogElementIconRow
+@onready var catalog_pet_action_selector: OptionButton = %CatalogPetActionSelector
+@onready var catalog_grade_selector: OptionButton = %CatalogGradeSelector
+@onready var catalog_pet_add_button: Button = %CatalogPetAddButton
+@onready var catalog_panel_reference_panel: PanelContainer = %CatalogPanelReferencePanel
+@onready var catalog_level1_hp_average: Label = %CatalogLevel1HPAverage
+@onready var catalog_level1_attack_average: Label = %CatalogLevel1AttackAverage
+@onready var catalog_level1_defense_average: Label = %CatalogLevel1DefenseAverage
+@onready var catalog_level1_agility_average: Label = %CatalogLevel1AgilityAverage
+@onready var catalog_level140_hp_average: Label = %CatalogLevel140HPAverage
+@onready var catalog_level140_attack_average: Label = %CatalogLevel140AttackAverage
+@onready var catalog_level140_defense_average: Label = %CatalogLevel140DefenseAverage
+@onready var catalog_level140_agility_average: Label = %CatalogLevel140AgilityAverage
+@onready var catalog_growth_rate_label: Label = %CatalogGrowthRateLabel
+@onready var catalog_pet_level1_spawn_label: Label = %CatalogPetLevel1SpawnLabel
+@onready var catalog_pet_skill_label: Label = %CatalogPetSkillLabel
+@onready var content_row: HBoxContainer = %ContentRow
+@onready var left_panel: PanelContainer = %LeftPanel
+@onready var detail_panel: PanelContainer = %DetailPanel
+@onready var preview_panel: PanelContainer = %PreviewPanel
+@onready var pet_list: VBoxContainer = %PetList
+@onready var pet_scroll: ScrollContainer = pet_list.get_parent() as ScrollContainer
+@onready var detail_empty: CenterContainer = %DetailEmpty
+@onready var empty_label: Label = %EmptyLabel
+@onready var detail_content: VBoxContainer = %DetailContent
+@onready var preview_area: Control = %PreviewArea
+@onready var rebirth_badge: Label = %RebirthBadge
+@onready var character_available_point_label: Label = %CharacterAvailablePointLabel
+@onready var character_dp_label: Label = %CharacterDpLabel
+@onready var pet_preview_identity_panel: PanelContainer = %PetPreviewIdentityPanel
+@onready var pet_preview_family_label: Label = %PetPreviewFamilyLabel
+@onready var pet_preview_config_name_label: Label = %PetPreviewConfigNameLabel
+@onready var summary_vbox := %PetNameLabel.get_parent() as VBoxContainer
+@onready var pet_name_label: Label = %PetNameLabel
+@onready var pet_identity_label: Label = %PetIdentityLabel
+@onready var grade_badge: Label = %GradeBadge
+@onready var mini_grid: GridContainer = %MiniGrid
+@onready var combat_power_label: Label = %CombatPowerLabel
+@onready var combat_power_value: Label = %CombatPowerValue
+@onready var loyalty_label: Label = %LoyaltyLabel
+@onready var loyalty_value: Label = %LoyaltyValue
+@onready var loyalty_add_button: Button = %LoyaltyAddButton
+@onready var element_icon_row: ElementIconRow = %ElementIconRow
+@onready var exp_progress: ProgressBar = %ExpProgress
+@onready var exp_value: Label = %ExpValue
+@onready var exp_add_button: Button = %ExpAddButton
+@onready var exp_row: HBoxContainer = %ExpRow
+@onready var skill_area_panel: PanelContainer = %SkillAreaPanel
+@onready var growth_grid: GridContainer = %GrowthGrid
+@onready var growth_matrix_panel: PanelContainer = %GrowthMatrixPanel
+@onready var character_stats_grid: GridContainer = %CharacterStatsGrid
+@onready var character_durability_value: Label = %CharacterDurabilityValue
+@onready var character_attack_value: Label = %CharacterAttackValue
+@onready var character_defense_value: Label = %CharacterDefenseValue
+@onready var character_agility_value: Label = %CharacterAgilityValue
+@onready var character_vitality_value: Label = %CharacterVitalityValue
+@onready var character_strength_value: Label = %CharacterStrengthValue
+@onready var character_toughness_value: Label = %CharacterToughnessValue
+@onready var character_dexterity_value: Label = %CharacterDexterityValue
+@onready var character_charm_value: Label = %CharacterCharmValue
+@onready var character_charm_add_button: Button = %CharacterCharmAddButton
+@onready var character_attribute_reset_button: Button = %CharacterAttributeResetButton
+@onready var character_vitality_add_button: TextureButton = %CharacterVitalityAddButton
+@onready var character_strength_add_button: TextureButton = %CharacterStrengthAddButton
+@onready var character_toughness_add_button: TextureButton = %CharacterToughnessAddButton
+@onready var character_dexterity_add_button: TextureButton = %CharacterDexterityAddButton
+@onready var initial_level_value: Label = %InitialLevelValue
+@onready var initial_durability_value: Label = %InitialDurabilityValue
+@onready var initial_attack_value: Label = %InitialAttackValue
+@onready var initial_defense_value: Label = %InitialDefenseValue
+@onready var initial_agility_value: Label = %InitialAgilityValue
+@onready var current_level_value: Label = %CurrentLevelValue
+@onready var current_durability_value: Label = %CurrentDurabilityValue
+@onready var current_attack_value: Label = %CurrentAttackValue
+@onready var current_defense_value: Label = %CurrentDefenseValue
+@onready var current_agility_value: Label = %CurrentAgilityValue
+@onready var total_growth_value: Label = %TotalGrowthValue
+@onready var durability_growth_value: Label = %DurabilityGrowthValue
+@onready var attack_growth_value: Label = %AttackGrowthValue
+@onready var defense_growth_value: Label = %DefenseGrowthValue
+@onready var agility_growth_value: Label = %AgilityGrowthValue
+@onready var prediction_level_input: SpinBox = %PredictionLevelInput
+@onready var predicted_durability_value: Label = %PredictedDurabilityValue
+@onready var predicted_attack_value: Label = %PredictedAttackValue
+@onready var predicted_defense_value: Label = %PredictedDefenseValue
+@onready var predicted_agility_value: Label = %PredictedAgilityValue
+@onready var skill_list: VBoxContainer = %SkillList
+
+func _ready() -> void:
+    _move_content_to_page(ASSET_PET_TAB_INDEX)
+    _mail_unread_dot_icon = _create_mail_unread_dot_icon()
+    _build_collection_pager()
+    _build_mail_page()
+    _build_gm_help()
+    _configure_tabs()
+    _configure_gm_controls()
+    _configure_catalog_preview_controls()
+    _configure_character_attribute_add_buttons()
+    _build_character_attribute_reset_dialog()
+    _build_catalog_family_list()
+    _apply_theme()
+    _stabilize_detail_layout()
+    _build_status_menu()
+    _build_pet_rename_dialog()
+    _build_exp_item_menu()
+    _build_loyalty_item_menu()
+    _build_skill_description_dialog()
+    _build_mail_delete_dialog()
+    asset_tabs.tab_changed.connect(_on_tab_changed)
+    preview_area.resized.connect(_layout_preview)
+    preview_area.gui_input.connect(_on_preview_area_gui_input)
+    preview_area.resized.connect(_sync_catalog_preview_geometry)
+    catalog_pet_preview_area.resized.connect(_layout_catalog_preview)
+    call_deferred("_sync_catalog_preview_geometry")
+    exp_add_button.pressed.connect(_on_exp_add_button_pressed)
+    character_attribute_reset_button.pressed.connect(_show_character_attribute_reset_dialog)
+    loyalty_add_button.pressed.connect(_on_loyalty_add_button_pressed)
+    chat_send_button.pressed.connect(_submit_chat_message)
+    chat_input.text_submitted.connect(_on_chat_input_text_submitted)
+    chat_input.text_changed.connect(_on_chat_input_text_changed)
+    chat_input.max_length = int(GatewayClient.MAX_GM_COMMAND_TEXT_LENGTH)
+    item_add_button.pressed.connect(_on_item_add_button_pressed)
+    catalog_pet_add_button.pressed.connect(_on_catalog_pet_add_button_pressed)
+    catalog_pet_action_selector.item_selected.connect(_on_catalog_pet_action_selected)
+    catalog_pet_preview_area.gui_input.connect(_on_catalog_pet_preview_area_gui_input)
+    prediction_level_input.set_value_no_signal(float(DEFAULT_PREDICTION_LEVEL))
+    prediction_level_input.value_changed.connect(_on_prediction_level_changed)
+    _on_chat_input_text_changed(chat_input.text)
+    _refresh_chat_history()
+    _refresh_combat_log()
+    _show_empty("请选择角色或宠物.")
+    _queue_page_size_refresh()
+
+func _configure_character_attribute_add_buttons() -> void:
+    var normal_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID)
+    var pressed_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID)
+    assert(normal_texture != null, "角色属性加点按钮普通纹理不存在: sprite=%d" % CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID)
+    assert(pressed_texture != null, "角色属性加点按钮按下纹理不存在: sprite=%d" % CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID)
+    var button_by_attribute_type := {
+        GPB.CharacterAttributeType.CharacterAttributeType_Vitality: character_vitality_add_button,
+        GPB.CharacterAttributeType.CharacterAttributeType_Strength: character_strength_add_button,
+        GPB.CharacterAttributeType.CharacterAttributeType_Toughness: character_toughness_add_button,
+        GPB.CharacterAttributeType.CharacterAttributeType_Dexterity: character_dexterity_add_button,
+    }
+    for attribute_type in button_by_attribute_type:
+        var button := button_by_attribute_type[attribute_type] as TextureButton
+        button.texture_normal = normal_texture
+        button.texture_pressed = pressed_texture
+        button.texture_disabled = normal_texture
+        button.tooltip_text = "增加 1 点属性."
+        button.pressed.connect(_on_character_attribute_add_pressed.bind(int(attribute_type)))
+
+# 角色和宠物详情切换时保留相同的属性区和经验行高度, 避免 VBoxContainer 重新分配预览区域产生跳动.
+func _stabilize_detail_layout() -> void:
+    var stats_minimum_height := maxf(
+        character_stats_grid.get_combined_minimum_size().y,
+        growth_matrix_panel.get_combined_minimum_size().y
+    )
+    character_stats_grid.custom_minimum_size.y = stats_minimum_height
+    growth_matrix_panel.custom_minimum_size.y = stats_minimum_height
+    exp_row.custom_minimum_size.y = exp_row.get_combined_minimum_size().y
+
+func _build_collection_pager() -> void:
+    var left_vbox := pet_scroll.get_parent() as VBoxContainer
+    left_vbox.resized.connect(_queue_page_size_refresh)
+    collection_pager = HBoxContainer.new()
+    collection_pager.name = "CollectionPager"
+    collection_pager.visible = false
+    collection_pager.custom_minimum_size = Vector2(0.0, 28.0)
+    collection_pager.add_theme_constant_override("separation", 4)
+    left_vbox.add_child(collection_pager)
+
+    var left_spacer := Control.new()
+    left_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    collection_pager.add_child(left_spacer)
+    collection_page_previous_button = _new_pager_button("CollectionPagePreviousButton", "<")
+    collection_page_previous_button.pressed.connect(_on_collection_page_previous_pressed)
+    collection_pager.add_child(collection_page_previous_button)
+    collection_page_label = Label.new()
+    collection_page_label.name = "CollectionPageLabel"
+    collection_page_label.custom_minimum_size = Vector2(64.0, 26.0)
+    collection_page_label.text = "0/0"
+    collection_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    collection_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    collection_pager.add_child(collection_page_label)
+    collection_page_next_button = _new_pager_button("CollectionPageNextButton", ">")
+    collection_page_next_button.pressed.connect(_on_collection_page_next_pressed)
+    collection_pager.add_child(collection_page_next_button)
+    var right_spacer := Control.new()
+    right_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    collection_pager.add_child(right_spacer)
+
+func _build_mail_page() -> void:
+    mail_page = Control.new()
+    mail_page.name = "MailPage"
+    asset_tabs.add_child(mail_page)
+
+    var outer_margin := MarginContainer.new()
+    outer_margin.name = "MailMargin"
+    outer_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+        outer_margin.add_theme_constant_override(side, 8)
+    mail_page.add_child(outer_margin)
+
+    var row := HBoxContainer.new()
+    row.name = "MailRow"
+    row.add_theme_constant_override("separation", 7)
+    outer_margin.add_child(row)
+
+    mail_list_panel = PanelContainer.new()
+    mail_list_panel.name = "MailListPanel"
+    mail_list_panel.custom_minimum_size = Vector2(188.0, 0.0)
+    row.add_child(mail_list_panel)
+    var list_margin := MarginContainer.new()
+    list_margin.name = "MailListMargin"
+    list_margin.add_theme_constant_override("margin_left", 6)
+    list_margin.add_theme_constant_override("margin_top", 7)
+    list_margin.add_theme_constant_override("margin_right", 6)
+    list_margin.add_theme_constant_override("margin_bottom", 7)
+    mail_list_panel.add_child(list_margin)
+    var list_vbox := VBoxContainer.new()
+    list_vbox.name = "MailListVBox"
+    list_vbox.add_theme_constant_override("separation", 6)
+    list_vbox.resized.connect(_queue_page_size_refresh)
+    list_margin.add_child(list_vbox)
+    mail_list = VBoxContainer.new()
+    mail_list.name = "MailList"
+    mail_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    mail_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    mail_list.add_theme_constant_override("separation", 4)
+    list_vbox.add_child(mail_list)
+    var mail_pager := HBoxContainer.new()
+    mail_pager.name = "MailPager"
+    mail_pager.custom_minimum_size = Vector2(0.0, 28.0)
+    mail_pager.add_theme_constant_override("separation", 4)
+    list_vbox.add_child(mail_pager)
+    var mail_left_spacer := Control.new()
+    mail_left_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    mail_pager.add_child(mail_left_spacer)
+    mail_page_previous_button = _new_pager_button("MailPagePreviousButton", "<")
+    mail_page_previous_button.pressed.connect(_on_mail_page_previous_pressed)
+    mail_pager.add_child(mail_page_previous_button)
+    mail_page_label = Label.new()
+    mail_page_label.name = "MailPageLabel"
+    mail_page_label.custom_minimum_size = Vector2(64.0, 26.0)
+    mail_page_label.text = "0/0"
+    mail_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mail_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    mail_pager.add_child(mail_page_label)
+    mail_page_next_button = _new_pager_button("MailPageNextButton", ">")
+    mail_page_next_button.pressed.connect(_on_mail_page_next_pressed)
+    mail_pager.add_child(mail_page_next_button)
+    var mail_right_spacer := Control.new()
+    mail_right_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    mail_pager.add_child(mail_right_spacer)
+
+    mail_detail_panel = PanelContainer.new()
+    mail_detail_panel.name = "MailDetailPanel"
+    mail_detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(mail_detail_panel)
+    var detail_margin := MarginContainer.new()
+    detail_margin.name = "MailDetailMargin"
+    detail_margin.add_theme_constant_override("margin_left", 10)
+    detail_margin.add_theme_constant_override("margin_top", 9)
+    detail_margin.add_theme_constant_override("margin_right", 10)
+    detail_margin.add_theme_constant_override("margin_bottom", 9)
+    mail_detail_panel.add_child(detail_margin)
+    var detail_stack := Control.new()
+    detail_stack.name = "MailDetailStack"
+    detail_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    detail_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    detail_margin.add_child(detail_stack)
+    mail_detail_empty = CenterContainer.new()
+    mail_detail_empty.name = "MailDetailEmpty"
+    mail_detail_empty.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    detail_stack.add_child(mail_detail_empty)
+    mail_detail_empty_label = Label.new()
+    mail_detail_empty_label.name = "MailDetailEmptyLabel"
+    mail_detail_empty_label.text = "请选择邮件."
+    mail_detail_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mail_detail_empty.add_child(mail_detail_empty_label)
+    mail_detail_content = VBoxContainer.new()
+    mail_detail_content.name = "MailDetailContent"
+    mail_detail_content.visible = false
+    mail_detail_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    mail_detail_content.add_theme_constant_override("separation", 6)
+    detail_stack.add_child(mail_detail_content)
+    mail_detail_title = Label.new()
+    mail_detail_title.name = "MailDetailTitle"
+    mail_detail_title.add_theme_font_size_override("font_size", 16)
+    mail_detail_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    mail_detail_content.add_child(mail_detail_title)
+    mail_detail_create_time = Label.new()
+    mail_detail_create_time.name = "MailDetailCreateTime"
+    mail_detail_create_time.add_theme_font_size_override("font_size", 12)
+    mail_detail_content.add_child(mail_detail_create_time)
+    mail_detail_expire_time = Label.new()
+    mail_detail_expire_time.name = "MailDetailExpireTime"
+    mail_detail_expire_time.add_theme_font_size_override("font_size", 12)
+    mail_detail_content.add_child(mail_detail_expire_time)
+    mail_detail_content.add_child(HSeparator.new())
+    mail_detail_body = RichTextLabel.new()
+    mail_detail_body.name = "MailDetailBody"
+    mail_detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    mail_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    mail_detail_body.add_theme_font_size_override("normal_font_size", 14)
+    mail_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    mail_detail_body.selection_enabled = true
+    mail_detail_body.context_menu_enabled = true
+    mail_detail_content.add_child(mail_detail_body)
+    var delete_row := HBoxContainer.new()
+    delete_row.name = "MailDeleteRow"
+    mail_detail_content.add_child(delete_row)
+    var delete_spacer := Control.new()
+    delete_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    delete_row.add_child(delete_spacer)
+    mail_delete_button = Button.new()
+    mail_delete_button.name = "MailDeleteButton"
+    mail_delete_button.custom_minimum_size = Vector2(72.0, 30.0)
+    mail_delete_button.text = "删除"
+    mail_delete_button.pressed.connect(_on_mail_delete_pressed)
+    delete_row.add_child(mail_delete_button)
+
+func _build_gm_help() -> void:
+    var chat_vbox := chat_history_panel.get_parent() as VBoxContainer
+    gm_help_panel = PanelContainer.new()
+    gm_help_panel.name = "GMHelpPanel"
+    chat_vbox.add_child(gm_help_panel)
+    chat_vbox.move_child(gm_help_panel, chat_input.get_parent().get_index())
+    var help_margin := MarginContainer.new()
+    help_margin.add_theme_constant_override("margin_left", 8)
+    help_margin.add_theme_constant_override("margin_top", 6)
+    help_margin.add_theme_constant_override("margin_right", 8)
+    help_margin.add_theme_constant_override("margin_bottom", 6)
+    gm_help_panel.add_child(help_margin)
+    var help_vbox := VBoxContainer.new()
+    help_vbox.add_theme_constant_override("separation", 4)
+    help_margin.add_child(help_vbox)
+    for command_text in GM_COMMAND_TEMPLATES:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 6)
+        help_vbox.add_child(row)
+        var command_edit := LineEdit.new()
+        command_edit.custom_minimum_size = Vector2(0.0, 26.0)
+        command_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        command_edit.editable = false
+        command_edit.text = command_text
+        command_edit.context_menu_enabled = true
+        row.add_child(command_edit)
+        gm_template_edits.append(command_edit)
+        var fill_button := Button.new()
+        fill_button.custom_minimum_size = Vector2(52.0, 26.0)
+        fill_button.text = "填入"
+        fill_button.pressed.connect(_fill_gm_command.bind(command_text))
+        row.add_child(fill_button)
+        gm_template_fill_buttons.append(fill_button)
+    chat_input.placeholder_text = "输入 GM 命令"
+
+func _new_pager_button(node_name: String, label_text: String) -> Button:
+    var button := Button.new()
+    button.name = node_name
+    button.custom_minimum_size = PAGER_BUTTON_SIZE
+    button.focus_mode = Control.FOCUS_NONE
+    button.text = label_text
+    return button
+
+func _queue_page_size_refresh() -> void:
+    if _page_size_refresh_queued:
+        return
+    _page_size_refresh_queued = true
+    call_deferred("_refresh_page_sizes")
+
+func _refresh_page_sizes() -> void:
+    _page_size_refresh_queued = false
+    var warehouse_page_size := _calculate_warehouse_page_size()
+    var mail_page_size := _calculate_mail_page_size()
+    var warehouse_page_size_changed := warehouse_page_size != _warehouse_page_size
+    var mail_page_size_changed := mail_page_size != _mail_page_size
+    _warehouse_page_size = warehouse_page_size
+    _mail_page_size = mail_page_size
+    if warehouse_page_size_changed and _current_collection_tab_index == ASSET_PET_WAREHOUSE_TAB_INDEX:
+        _show_current_collection()
+    if mail_page_size_changed and asset_tabs.current_tab == ASSET_MAIL_TAB_INDEX:
+        _refresh_mailbox()
+
+func _calculate_warehouse_page_size() -> int:
+    return _calculate_list_page_size(
+        pet_scroll.get_parent() as VBoxContainer,
+        collection_pager,
+        WAREHOUSE_LIST_ITEM_HEIGHT,
+        WAREHOUSE_LIST_ITEM_SEPARATION
+    )
+
+func _calculate_mail_page_size() -> int:
+    return _calculate_list_page_size(
+        mail_list.get_parent() as VBoxContainer,
+        mail_page_label.get_parent() as HBoxContainer,
+        MAIL_LIST_ITEM_HEIGHT,
+        MAIL_LIST_ITEM_SEPARATION
+    )
+
+func _calculate_list_page_size(
+    list_vbox: VBoxContainer,
+    pager: HBoxContainer,
+    item_height: float,
+    item_separation: float
+) -> int:
+    if list_vbox == null or pager == null or item_height <= 0.0 or item_separation < 0.0:
+        return 1
+    var pager_height := maxf(pager.size.y, pager.get_combined_minimum_size().y)
+    var list_height := list_vbox.size.y - pager_height - float(list_vbox.get_theme_constant("separation"))
+    return maxi(1, floori((maxf(0.0, list_height) + item_separation) / (item_height + item_separation)))
+
+# TabContainer 管理七个真实页面. 人·宠与宠·仓复用详情区, 道具页提供GM增加道具入口, 战况显示角色权威战斗日志, 聊天使用独立输入区, 图鉴按宠物系别展示配置中的全部宠物, 邮箱显示当前在线角色的系统邮件.
+func _configure_tabs() -> void:
+    asset_tabs.set_tab_title(ASSET_PET_TAB_INDEX, "人·宠")
+    asset_tabs.set_tab_title(ASSET_PET_WAREHOUSE_TAB_INDEX, "宠·仓")
+    asset_tabs.set_tab_title(ASSET_ITEM_TAB_INDEX, "道具")
+    asset_tabs.set_tab_title(ASSET_COMBAT_LOG_TAB_INDEX, "战况")
+    asset_tabs.set_tab_title(ASSET_CHAT_TAB_INDEX, "聊天")
+    asset_tabs.set_tab_title(ASSET_CATALOG_TAB_INDEX, "图鉴")
+    asset_tabs.set_tab_title(ASSET_MAIL_TAB_INDEX, "邮箱")
+    asset_tabs.set_tab_disabled(ASSET_PET_WAREHOUSE_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_PET_WAREHOUSE_TAB_INDEX, "显示账号宠物仓库.")
+    asset_tabs.set_tab_disabled(ASSET_ITEM_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_ITEM_TAB_INDEX, "选择道具和数量后通过GM命令增加道具.")
+    asset_tabs.set_tab_disabled(ASSET_COMBAT_LOG_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_COMBAT_LOG_TAB_INDEX, "显示当前角色最近一场服务端权威战斗日志.")
+    asset_tabs.set_tab_disabled(ASSET_CHAT_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_CHAT_TAB_INDEX, "显示当前角色的聊天和 GM 命令消息.")
+    asset_tabs.set_tab_disabled(ASSET_CATALOG_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_CATALOG_TAB_INDEX, "按系别浏览宠物图鉴.")
+    asset_tabs.set_tab_disabled(ASSET_MAIL_TAB_INDEX, true)
+    asset_tabs.set_tab_tooltip(ASSET_MAIL_TAB_INDEX, "角色上线后可查看邮箱.")
+    asset_tabs.current_tab = ASSET_PET_TAB_INDEX
+
+func _configure_gm_controls() -> void:
+    catalog_grade_selector.clear()
+    for grade in range(int(GPB.PetGrade.PetGrade_Common), int(GPB.PetGrade.PetGrade_Max)):
+        catalog_grade_selector.add_item(_grade_label(grade).trim_prefix("品阶·"), grade)
+    catalog_grade_selector.select(0)
+    catalog_pet_add_button.disabled = true
+
+    item_selector.clear()
+    var item_ids := GCfgMgr.item_config.get_ids()
+    item_ids.sort()
+    for item_id in item_ids:
+        if not Share.is_item_id(item_id):
+            continue
+        var item_entry := GCfgMgr.item_config.get_by_id(item_id)
+        assert(item_entry != null, "道具GM列表引用了不存在的配置: item:%d" % item_id)
+        item_selector.add_item("%s (%d)" % [item_entry.name, item_id], item_id)
+    item_add_button.disabled = item_selector.item_count == 0
+    item_quantity_input.set_value_no_signal(1.0)
+
+# 动作项直接复用公共宠物动作顺序和运行期枚举 ID, 下拉框无需维护另一套索引映射.
+func _configure_catalog_preview_controls() -> void:
+    catalog_pet_action_selector.clear()
+    for action in Constants.PET_ACTION_VALUES:
+        assert(CATALOG_PET_ACTION_LABEL_BY_ENUM.has(action), "图鉴宠物动作缺少显示名称: action:%d" % action)
+        catalog_pet_action_selector.add_item(str(CATALOG_PET_ACTION_LABEL_BY_ENUM[action]), action)
+    var stand_index := catalog_pet_action_selector.get_item_index(GPB.PetAction.PetAction_Stand)
+    assert(stand_index >= 0, "图鉴宠物动作列表缺少站立动作.")
+    catalog_pet_action_selector.select(stand_index)
+    catalog_pet_action_selector.disabled = true
+
+func _move_content_to_page(tab_index: int) -> void:
+    if tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX]:
+        return
+    var target_page := pet_page if tab_index == ASSET_PET_TAB_INDEX else pet_warehouse_page
+    if content_row.get_parent() != target_page:
+        content_row.reparent(target_page, false)
+    content_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _on_tab_changed(tab_index: int) -> void:
+    if _ignore_tab_change or tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
+        return
+    if tab_index in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX]:
+        _current_collection_tab_index = tab_index
+        _move_content_to_page(tab_index)
+        _show_current_collection()
+    elif tab_index == ASSET_COMBAT_LOG_TAB_INDEX:
+        call_deferred("_scroll_combat_log_to_bottom")
+    elif tab_index == ASSET_CHAT_TAB_INDEX:
+        call_deferred("_focus_chat_input")
+    elif tab_index == ASSET_CATALOG_TAB_INDEX:
+        _sync_catalog_preview_geometry()
+        call_deferred("_layout_catalog_preview")
+    tab_selected.emit(tab_index)
+
+# 图鉴树只读取 ConfigPet 的轻量元数据, 初始化时不会提前加载宠物动画 PNG 或共享图鉴 PNG.
+# 系别节点初始全部收起, 每个系别独立保存展开状态; 宠物子节点只显示配置名称.
+func _build_catalog_family_list() -> void:
+    for child in catalog_family_list.get_children():
+        catalog_family_list.remove_child(child)
+        child.queue_free()
+    _catalog_family_names.clear()
+    _catalog_pet_ids_by_family.clear()
+    _catalog_family_button_by_name.clear()
+    _catalog_family_children_by_name.clear()
+    _catalog_pet_button_by_id.clear()
+    _catalog_expanded_family_names.clear()
+    _selected_catalog_pet_id = 0
+    catalog_pet_add_button.disabled = true
+    catalog_pet_action_selector.disabled = true
+
+    # ConfigPet 已按声明顺序排除测试宠物, 并为重复 bestiary frame 保留首个宠物.
+    for pet_id in GCfgMgr.pet_config.get_bestiary_ids():
+        var family_name := GCfgMgr.pet_config.get_family_name(pet_id)
+        if not _catalog_pet_ids_by_family.has(family_name):
+            _catalog_family_names.append(family_name)
+            _catalog_pet_ids_by_family[family_name] = []
+        (_catalog_pet_ids_by_family[family_name] as Array).append(pet_id)
+
+    for family_index in range(_catalog_family_names.size()):
+        var family_name := _catalog_family_names[family_index]
+        var pet_ids := _catalog_pet_ids_by_family[family_name] as Array
+        var button := Button.new()
+        button.name = "CatalogFamilyButton%d" % family_index
+        button.text = _catalog_family_button_text(family_name, false)
+        button.custom_minimum_size = Vector2(0.0, 32.0)
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.toggle_mode = true
+        button.focus_mode = Control.FOCUS_ALL
+        button.tooltip_text = "%s · %d只" % [family_name, pet_ids.size()]
+        _apply_catalog_family_button_theme(button)
+        button.pressed.connect(_toggle_catalog_family.bind(family_name))
+        catalog_family_list.add_child(button)
+        _catalog_family_button_by_name[family_name] = button
+
+        var child_margin := MarginContainer.new()
+        child_margin.name = "CatalogFamilyChildren%d" % family_index
+        child_margin.visible = false
+        child_margin.add_theme_constant_override("margin_left", 14)
+        catalog_family_list.add_child(child_margin)
+        _catalog_family_children_by_name[family_name] = child_margin
+
+        var child_list := VBoxContainer.new()
+        child_list.add_theme_constant_override("separation", 4)
+        child_margin.add_child(child_list)
+        for pet_id in pet_ids:
+            var pet_entry := GCfgMgr.pet_config.get_metadata_by_id(int(pet_id))
+            assert(pet_entry != null, "图鉴树引用了不存在的宠物配置: pet:%d" % int(pet_id))
+            var pet_button := _create_catalog_pet_button(int(pet_id), pet_entry, family_name)
+            child_list.add_child(pet_button)
+            _catalog_pet_button_by_id[int(pet_id)] = pet_button
+
+    if _catalog_family_names.is_empty():
+        catalog_detail_empty_label.text = "暂无宠物配置."
+
+func _create_catalog_pet_button(pet_id: int, pet_entry, family_name: String) -> Button:
+    var pet_button := Button.new()
+    pet_button.name = "CatalogPetButton%d" % pet_id
+    pet_button.text = pet_entry.name
+    pet_button.custom_minimum_size = Vector2(0.0, 28.0)
+    pet_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    pet_button.toggle_mode = true
+    pet_button.tooltip_text = "%s · %s" % [pet_entry.name, family_name]
+    _apply_catalog_pet_button_theme(pet_button, _rarity_color(pet_entry.rarity))
+    pet_button.pressed.connect(_select_catalog_pet.bind(pet_id))
+
+    var element_icon_row := ElementIconRow.new()
+    element_icon_row.name = "CatalogPetElementIconRow%d" % pet_id
+    element_icon_row.show_values = false
+    element_icon_row.custom_minimum_size = ElementIconRow.ICON_SLOT_SIZE * Vector2(2.0, 1.0) + Vector2(ElementIconRow.ICON_GAP, 0.0)
+    element_icon_row.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+    element_icon_row.offset_left = -42.0
+    element_icon_row.offset_top = -8.0
+    element_icon_row.offset_right = -8.0
+    element_icon_row.offset_bottom = 8.0
+    pet_button.add_child(element_icon_row)
+    element_icon_row.set_elemental(
+        int(pet_entry.elemental[0]),
+        int(pet_entry.elemental[1]),
+        int(pet_entry.elemental[2]),
+        int(pet_entry.elemental[3])
+    )
+    return pet_button
+
+func _catalog_family_button_text(family_name: String, expanded: bool) -> String:
+    var marker := "▼" if expanded else "▶"
+    return "%s %s (%d)" % [marker, family_name, (_catalog_pet_ids_by_family[family_name] as Array).size()]
+
+func _toggle_catalog_family(family_name: String) -> void:
+    if not _catalog_family_children_by_name.has(family_name):
+        return
+    var expanded := not bool(_catalog_expanded_family_names.get(family_name, false))
+    _catalog_expanded_family_names[family_name] = expanded
+    (_catalog_family_children_by_name[family_name] as MarginContainer).visible = expanded
+    var button := _catalog_family_button_by_name[family_name] as Button
+    button.set_pressed_no_signal(expanded)
+    button.text = _catalog_family_button_text(family_name, expanded)
+
+# 点击宠物名称后才加载一张共享图鉴和当前宠物动画图集, 并刷新右侧单宠资料.
+func _select_catalog_pet(pet_id: int) -> void:
+    var entry := GCfgMgr.pet_config.get_metadata_by_id(pet_id)
+    if entry == null:
+        return
+    _selected_catalog_pet_id = pet_id
+    catalog_pet_add_button.disabled = false
+    catalog_pet_action_selector.disabled = false
+    for current_pet_id in _catalog_pet_button_by_id.keys():
+        (_catalog_pet_button_by_id[current_pet_id] as Button).set_pressed_no_signal(int(current_pet_id) == pet_id)
+
+    catalog_detail_empty.visible = false
+    catalog_pet_top_row.visible = true
+    catalog_detail_scroll.visible = true
+    catalog_bestiary_image.texture = GCfgMgr.pet_config.get_bestiary_texture(pet_id)
+    catalog_bestiary_image.scale = Vector2.ONE
+    catalog_pet_preview_family_label.text = "%s·" % entry.family_name
+    catalog_pet_preview_config_name_label.text = entry.name
+    catalog_pet_preview_config_name_label.add_theme_color_override("font_color", _rarity_color(entry.rarity))
+    catalog_pet_name_label.text = entry.name
+    catalog_pet_name_label.add_theme_color_override("font_color", _rarity_color(entry.rarity))
+    catalog_element_icon_row.set_elemental(
+        int(entry.elemental[0]),
+        int(entry.elemental[1]),
+        int(entry.elemental[2]),
+        int(entry.elemental[3])
+    )
+    _show_catalog_panel_reference(entry.panel_reference)
+    catalog_pet_level1_spawn_label.text = entry.level1_spawn
+    catalog_pet_skill_label.text = _catalog_skill_names(entry.skill_slots)
+    _show_catalog_pet_preview(pet_id)
+
+func _show_catalog_panel_reference(reference: ConfigPet.PanelReferenceEntry) -> void:
+    assert(reference != null, "图鉴宠物缺少 panelReference.")
+    catalog_level1_hp_average.text = _format_panel_average(reference.level1_common_average.hp, reference.level1_mythic_average.hp)
+    catalog_level1_attack_average.text = _format_panel_average(reference.level1_common_average.attack, reference.level1_mythic_average.attack)
+    catalog_level1_defense_average.text = _format_panel_average(reference.level1_common_average.defense, reference.level1_mythic_average.defense)
+    catalog_level1_agility_average.text = _format_panel_average(reference.level1_common_average.agility, reference.level1_mythic_average.agility)
+    catalog_level140_hp_average.text = _format_panel_average(reference.level140_common_average.hp, reference.level140_mythic_average.hp)
+    catalog_level140_attack_average.text = _format_panel_average(reference.level140_common_average.attack, reference.level140_mythic_average.attack)
+    catalog_level140_defense_average.text = _format_panel_average(reference.level140_common_average.defense, reference.level140_mythic_average.defense)
+    catalog_level140_agility_average.text = _format_panel_average(reference.level140_common_average.agility, reference.level140_mythic_average.agility)
+    catalog_growth_rate_label.text = "成长率: %.3f-%.3f" % [reference.growth_rate_min, reference.growth_rate_max]
+
+func _format_panel_average(common_average: int, mythic_average: int) -> String:
+    return "%d-%d" % [common_average, mythic_average]
+
+func _catalog_skill_names(skill_slots: Array[int]) -> String:
+    var skill_names: Array[String] = []
+    for skill_id in skill_slots:
+        if skill_id == 0:
+            continue
+        var skill_entry = GCfgMgr.skill.get_by_id(skill_id)
+        assert(skill_entry != null, "图鉴宠物引用了不存在的技能: skill:%d" % skill_id)
+        skill_names.append(skill_entry.name)
+    return " / ".join(skill_names) if not skill_names.is_empty() else "无"
+
+func _show_catalog_pet_preview(pet_id: int) -> void:
+    _clear_catalog_pet_preview()
+    _catalog_preview_direction = GPB.AssetDirection.AssetDirection_DownLeft
+    _catalog_preview_player = PetFramePlayerScript.new() as PetFramePlayer
+    _catalog_preview_player.name = "CatalogPetPlayer"
+    catalog_pet_preview_area.add_child(_catalog_preview_player)
+    _play_selected_catalog_pet_action()
+    call_deferred("_layout_catalog_preview")
+
+# 动作选择和旋转交互共用此入口. play_pet 会从第一帧开始播放当前动作和方向.
+func _play_selected_catalog_pet_action() -> void:
+    if _selected_catalog_pet_id <= 0 or _catalog_preview_player == null or not is_instance_valid(_catalog_preview_player):
+        return
+    var action := catalog_pet_action_selector.get_selected_id()
+    if action not in Constants.PET_ACTION_VALUES:
+        return
+    _catalog_preview_player.play_pet(_selected_catalog_pet_id, _catalog_preview_direction, action, Vector2.ZERO)
+    _layout_catalog_preview()
+
+func _on_catalog_pet_action_selected(_index: int) -> void:
+    _play_selected_catalog_pet_action()
+
+# 只接受落在当前绘制帧矩形内的左键按下事件, 点击展示框空白处不会改变宠物朝向.
+func _on_catalog_pet_preview_area_gui_input(event: InputEvent) -> void:
+    var mouse_button := event as InputEventMouseButton
+    if mouse_button == null or mouse_button.button_index != MOUSE_BUTTON_LEFT or not mouse_button.pressed:
+        return
+    if _catalog_preview_player == null or not is_instance_valid(_catalog_preview_player):
+        return
+    var frame_rect := _catalog_preview_player.get_current_frame_rect()
+    frame_rect.position += _catalog_preview_player.position
+    if not frame_rect.has_point(mouse_button.position):
+        return
+    _catalog_preview_direction = _next_clockwise_direction(_catalog_preview_direction)
+    _play_selected_catalog_pet_action()
+    catalog_pet_preview_area.accept_event()
+
+# 普通详情和图鉴使用同一份八方向顺序, 保证两处点击立绘后的旋转方向完全一致.
+func _next_clockwise_direction(direction: int) -> int:
+    var direction_index := Constants.DIRECTION_VALUES.find(direction)
+    assert(direction_index >= 0, "预览方向不在公共方向顺序中: direction:%d" % direction)
+    return int(Constants.DIRECTION_VALUES[(direction_index + 1) % Constants.DIRECTION_VALUES.size()])
+
+func _layout_catalog_preview() -> void:
+    _layout_preview_identity_panel(catalog_pet_preview_identity_panel, catalog_pet_preview_area)
+    if _catalog_preview_player == null or not is_instance_valid(_catalog_preview_player):
+        return
+    _catalog_preview_player.scale = Vector2.ONE
+    _catalog_preview_player.position = _preview_anchor(catalog_pet_preview_area.size)
+
+func _sync_catalog_preview_geometry() -> void:
+    if preview_panel.size.x <= 0.0 or preview_panel.size.y <= 0.0:
+        return
+    catalog_pet_preview_panel.custom_minimum_size = preview_panel.size
+
+func _preview_anchor(preview_size: Vector2) -> Vector2:
+    return Vector2(preview_size.x * 0.5, preview_size.y - PREVIEW_BOTTOM_PADDING)
+
+func _clear_catalog_pet_preview() -> void:
+    if _catalog_preview_player != null and is_instance_valid(_catalog_preview_player):
+        if _catalog_preview_player.get_parent() != null:
+            _catalog_preview_player.get_parent().remove_child(_catalog_preview_player)
+        _catalog_preview_player.queue_free()
+    _catalog_preview_player = null
+
+func show_character(
+    character_record,
+    preferred_carried_asset_key: int = CHARACTER_SELECTION_KEY,
+    pet_warehouse_record_map: Dictionary = {},
+    preferred_warehouse_pet_uuid: int = 0,
+    preferred_tab_index: int = ASSET_PET_TAB_INDEX,
+    character_attribute_add_enabled: bool = false,
+    character_attribute_add_pending: bool = false,
+    character_attribute_reset_enabled: bool = false,
+    character_attribute_reset_pending: bool = false,
+) -> int:
+    _reset_panel_data()
+    _character_attribute_add_enabled = character_attribute_add_enabled
+    _character_attribute_add_pending = character_attribute_add_pending
+    _character_attribute_reset_enabled = character_attribute_reset_enabled
+    _character_attribute_reset_pending = character_attribute_reset_pending
+    _character_record = character_record
+    _pet_warehouse_record_map = pet_warehouse_record_map.duplicate()
+    _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = (
+        CHARACTER_SELECTION_KEY if preferred_carried_asset_key == 0 else preferred_carried_asset_key
+    )
+    _selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX] = preferred_warehouse_pet_uuid
+    if character_record != null:
+        var item_count_map: Dictionary = {} if character_record.get_item_bag() == null else character_record.get_item_bag().get_item_count_map()
+        _load_pet_exp_items(item_count_map)
+        _load_character_exp_items(item_count_map)
+        _load_pet_loyalty_items(item_count_map)
+
+    var target_tab_index := preferred_tab_index
+    if target_tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
+        target_tab_index = ASSET_PET_TAB_INDEX
+    if target_tab_index == ASSET_MAIL_TAB_INDEX and asset_tabs.is_tab_disabled(ASSET_MAIL_TAB_INDEX):
+        target_tab_index = ASSET_PET_TAB_INDEX
+    _ignore_tab_change = true
+    asset_tabs.current_tab = target_tab_index
+    _ignore_tab_change = false
+    if target_tab_index in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX]:
+        _current_collection_tab_index = target_tab_index
+        _move_content_to_page(target_tab_index)
+        return _show_current_collection()
+    return 0
+
+func _show_current_collection() -> int:
+    _clear_visible_pet_list()
+    if _current_collection_tab_index == ASSET_PET_WAREHOUSE_TAB_INDEX:
+        collection_pager.visible = true
+        pet_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+        pet_list.add_theme_constant_override("separation", 0)
+        return _show_warehouse_pet_list()
+    collection_pager.visible = false
+    pet_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    pet_list.add_theme_constant_override("separation", 5)
+    return _show_carried_asset_list()
+
+func _show_carried_asset_list() -> int:
+    if _character_record == null:
+        _show_empty("角色档案为空, 无法读取人·宠信息.")
+        push_error("资产面板收到空角色档案.")
+        return 0
+
+    var pet_records: Array = _character_record.get_pet_record_list()
+    var max_carry_count := int(GPB.PetRecordLimit.PetRecordLimit_MaxCarryCount)
+    if pet_records.size() > max_carry_count:
+        var message := "随身宠物数量超出协议上限: actual:%d max:%d" % [pet_records.size(), max_carry_count]
+        push_error(message)
+        _show_empty("宠物档案数量异常, 请检查错误日志.")
+        return 0
+
+    # 角色使用负数选择键, 与协议中始终为正数的宠物 UUID 分离, 不会污染宠物请求参数.
+    var character_selection_key := _append_asset_list_item(_build_character_data(_character_record))
+    var first_valid_pet_uuid := 0
+    var battle_pet_uuid := 0
+    for pet_record in pet_records:
+        var data := _build_pet_data(pet_record, "角色携带宠物")
+        data["rename_visible"] = true
+        var pet_uuid := _append_asset_list_item(data)
+        if pet_uuid == 0:
+            continue
+        if first_valid_pet_uuid == 0:
+            first_valid_pet_uuid = pet_uuid
+        if battle_pet_uuid == 0 and int(data["carry_status"]) == GPB.PetCarryStatus.PetCarryStatus_Battle:
+            battle_pet_uuid = pet_uuid
+
+    if character_selection_key == 0 and first_valid_pet_uuid == 0:
+        _show_empty("角色和宠物档案均无效, 请检查错误日志.")
+        return 0
+
+    var target_asset_key := int(_selected_asset_key_by_tab[ASSET_PET_TAB_INDEX])
+    if not _asset_data_by_key.has(target_asset_key):
+        if character_selection_key != 0:
+            target_asset_key = character_selection_key
+        else:
+            target_asset_key = battle_pet_uuid if battle_pet_uuid != 0 else first_valid_pet_uuid
+    _select_asset(target_asset_key, false)
+    return target_asset_key
+
+func _build_character_data(character_record) -> Dictionary:
+    var base_record = character_record.get_base()
+    if base_record == null:
+        return _invalid_character_data("基础档案缺失")
+    var character_uuid := int(base_record.get_uuid())
+    if character_uuid <= 0:
+        push_error("角色档案 UUID 非法: %d" % character_uuid)
+        return _invalid_character_data("UUID 非法")
+
+    var character_id := int(base_record.get_asset_id())
+    if not Share.is_character_id(character_id) or not GCfgMgr.character_config.get_ids().has(character_id):
+        push_error("角色档案引用不存在的配置: uuid:%d character:%d" % [character_uuid, character_id])
+        return _invalid_character_data("配置不存在")
+
+    var entry: ConfigCharacter.Entry = GCfgMgr.character_config.get_by_id(character_id)
+    var vitality := int(base_record.get_vitality())
+    var strength := int(base_record.get_strength())
+    var toughness := int(base_record.get_toughness())
+    var dexterity := int(base_record.get_dexterity())
+    var exp := int(base_record.get_exp())
+    var level := GCfgMgr.experience.get_level(exp)
+    var level_min_exp := GCfgMgr.experience.get_level_min_exp(level)
+    var next_level_exp := GCfgMgr.experience.get_next_level_total_exp(exp)
+    var exp_current := 0
+    var exp_required := 1
+    var exp_text := "MAX"
+    if next_level_exp >= 0:
+        exp_current = exp - level_min_exp
+        exp_required = next_level_exp - level_min_exp
+        exp_text = "%d / %d" % [exp_current, exp_required]
+
+    var display_name := str(base_record.get_nick()).strip_edges()
+    if display_name.is_empty():
+        display_name = entry.name
+    var rebirth_count := int(base_record.get_rebirth_count())
+
+    # 角色面板属性必须与战斗开场快照使用同一套公式, 这里只做只读派生, 不写回角色档案.
+    var durability := vitality * 4 + strength + toughness + dexterity
+    var attack := maxi(1, int(float(strength) + float(toughness) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05))
+    var defense := maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05))
+    var agility := maxi(1, dexterity)
+
+    return {
+        "valid": true,
+        "asset_type": ASSET_TYPE_CHARACTER,
+        "selection_key": CHARACTER_SELECTION_KEY,
+        "uuid": character_uuid,
+        "character_id": character_id,
+        "entry": entry,
+        "display_name": display_name,
+        "config_name": entry.name,
+        "family_name": entry.color,
+        "carry_status_visible": false,
+        "status_label": "",
+        "name_color": _character_rebirth_name_color(rebirth_count),
+        "level": level,
+        "exp_current": exp_current,
+        "exp_required": exp_required,
+        "exp_text": exp_text,
+        "is_max_level": next_level_exp < 0,
+        "rebirth_count": rebirth_count,
+        "vitality": vitality,
+        "strength": strength,
+        "toughness": toughness,
+        "dexterity": dexterity,
+        "max_hp": durability,
+        "attack": attack,
+        "defense": defense,
+        "agility": agility,
+        "charm": int(base_record.get_charm()),
+        "duel_point": int(base_record.get_duel_point()),
+        "available_point": int(base_record.get_available_point()),
+        "earth": int(base_record.get_earth()),
+        "water": int(base_record.get_water()),
+        "fire": int(base_record.get_fire()),
+        "wind": int(base_record.get_wind()),
+        "tooltip": "%s · %s" % [entry.name, entry.color],
+    }
+
+func _invalid_character_data(reason: String) -> Dictionary:
+    return {
+        "valid": false,
+        "asset_type": ASSET_TYPE_CHARACTER,
+        "selection_key": CHARACTER_SELECTION_KEY,
+        "uuid": 0,
+        "display_name": "无效角色档案",
+        "carry_status_visible": false,
+        "status_label": "",
+        "error": reason,
+        "tooltip": reason,
+    }
+
+func _show_warehouse_pet_list() -> int:
+    var max_warehouse_count := int(GPB.AccountRecordLimit.AccountRecordLimit_MaxPetWarehouseCount)
+    if _pet_warehouse_record_map.size() > max_warehouse_count:
+        push_error(
+            "宠物仓库数量超出协议上限: actual:%d max:%d"
+            % [_pet_warehouse_record_map.size(), max_warehouse_count]
+        )
+        _show_empty("宠物仓库数量异常, 请检查错误日志.")
+        return 0
+
+    var warehouse_pet_uuids: Array[int] = []
+    for raw_pet_uuid in _pet_warehouse_record_map.keys():
+        var pet_uuid := int(raw_pet_uuid)
+        if pet_uuid <= 0 or warehouse_pet_uuids.has(pet_uuid):
+            push_error("宠物仓库包含非法或重复映射键: %s" % str(raw_pet_uuid))
+            continue
+        warehouse_pet_uuids.append(pet_uuid)
+    warehouse_pet_uuids.sort()
+
+    var warehouse_pet_data_list: Array[Dictionary] = []
+    for pet_uuid in warehouse_pet_uuids:
+        var pet_record = _pet_warehouse_record_map.get(pet_uuid)
+        var data := _build_warehouse_pet_data(pet_uuid, pet_record)
+        warehouse_pet_data_list.append(data)
+
+    if _pet_warehouse_record_map.is_empty():
+        _update_collection_pager(0)
+        _show_empty("宠物仓库为空.")
+        return 0
+
+    _warehouse_page_size = _calculate_warehouse_page_size()
+    var target_uuid := int(_selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX])
+    var target_index := -1
+    if target_uuid > 0:
+        for index in range(warehouse_pet_data_list.size()):
+            if int(warehouse_pet_data_list[index].get("uuid", 0)) == target_uuid and bool(warehouse_pet_data_list[index].get("valid", false)):
+                target_index = index
+                break
+        if target_index >= 0:
+            _warehouse_page_index = floori(float(target_index) / float(_warehouse_page_size))
+        else:
+            target_uuid = -1
+
+    var page_count := ceili(float(warehouse_pet_data_list.size()) / float(_warehouse_page_size))
+    _warehouse_page_index = clampi(_warehouse_page_index, 0, maxi(0, page_count - 1))
+    var page_start := _warehouse_page_index * _warehouse_page_size
+    var page_end := mini(page_start + _warehouse_page_size, warehouse_pet_data_list.size())
+    var first_valid_uuid := 0
+    for index in range(page_start, page_end):
+        var data := warehouse_pet_data_list[index]
+        var valid_uuid := _append_asset_list_item(data)
+        var item := pet_list.get_child(pet_list.get_child_count() - 1) as Button
+        item.custom_minimum_size.y = WAREHOUSE_LIST_ITEM_HEIGHT
+        if first_valid_uuid == 0 and valid_uuid != 0:
+            first_valid_uuid = valid_uuid
+    _update_collection_pager(warehouse_pet_data_list.size())
+
+    if first_valid_uuid == 0:
+        _show_empty("宠物仓库档案或配置无效, 请检查错误日志.")
+        return 0
+
+    if target_uuid == 0:
+        target_uuid = first_valid_uuid
+    elif target_uuid < 0 or not _asset_data_by_key.has(target_uuid):
+        _show_empty("请选择宠物.")
+        return 0
+    _select_asset(target_uuid, false)
+    return target_uuid
+
+func _build_warehouse_pet_data(map_pet_uuid: int, pet_record) -> Dictionary:
+    if pet_record == null:
+        push_error("宠物仓库映射包含空档案: key:%d" % map_pet_uuid)
+        return _invalid_pet_data("空宠物档案")
+    if int(pet_record.get_uuid()) != map_pet_uuid:
+        push_error(
+            "宠物仓库映射键与档案 UUID 不一致: key:%d record:%d"
+            % [map_pet_uuid, int(pet_record.get_uuid())]
+        )
+        return _invalid_pet_data("仓库映射键不一致", map_pet_uuid)
+    if int(pet_record.get_carry_status()) != GPB.PetCarryStatus.PetCarryStatus_Rest:
+        push_error(
+            "宠物仓库档案携带状态不是休息: uuid:%d status:%d"
+            % [map_pet_uuid, int(pet_record.get_carry_status())]
+        )
+        return _invalid_pet_data("仓库宠物状态异常", map_pet_uuid)
+
+    var data := _build_pet_data(pet_record, "宠物仓库")
+    data["rename_visible"] = false
+    data["carry_status_visible"] = true
+    data["status_label"] = "取出"
+    return data
+
+func _append_asset_list_item(data: Dictionary) -> int:
+    var item := PetStatusListItemScene.instantiate() as PetStatusListItem
+    pet_list.add_child(item)
+    item.setup(data, false, _current_collection_tab_index != ASSET_PET_TAB_INDEX)
+    if not bool(data.get("valid", false)):
+        return 0
+
+    var selection_key := int(data.get("selection_key", data.get("uuid", 0)))
+    if selection_key == 0 or _asset_data_by_key.has(selection_key):
+        push_error("资产列表选择键非法或重复: %d" % selection_key)
+        item.disabled = true
+        return 0
+    _asset_data_by_key[selection_key] = data
+    _item_by_asset_key[selection_key] = item
+    item.pressed.connect(_select_asset.bind(selection_key, true))
+    if bool(data.get("rename_visible", false)):
+        item.rename_pressed.connect(_show_pet_rename_dialog)
+    if int(data.get("asset_type", ASSET_TYPE_PET)) == ASSET_TYPE_PET and bool(data.get("carry_status_visible", true)):
+        if _current_collection_tab_index == ASSET_PET_WAREHOUSE_TAB_INDEX:
+            item.carry_status_pressed.connect(_request_warehouse_withdraw)
+        else:
+            item.carry_status_pressed.connect(_show_status_menu)
+    return selection_key
+
+func select_pet(pet_uuid: int) -> bool:
+    if not _asset_data_by_key.has(pet_uuid):
+        return false
+    var data := _asset_data_by_key[pet_uuid] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return false
+    _select_asset(pet_uuid, true)
+    return true
+
+func select_character() -> bool:
+    if not _asset_data_by_key.has(CHARACTER_SELECTION_KEY):
+        return false
+    _select_asset(CHARACTER_SELECTION_KEY, true)
+    return true
+
+func get_selected_pet_uuid() -> int:
+    var data := _asset_data_by_key.get(_selected_asset_key, {}) as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return 0
+    return int(data.get("uuid", 0))
+
+func get_selected_pet_uuid_for_tab(tab_index: int) -> int:
+    var selection_key := int(_selected_asset_key_by_tab.get(tab_index, 0))
+    return selection_key if selection_key > 0 else 0
+
+func get_selected_asset_key() -> int:
+    return _selected_asset_key
+
+func get_selected_asset_key_for_tab(tab_index: int) -> int:
+    return int(_selected_asset_key_by_tab.get(tab_index, 0))
+
+func get_current_tab_index() -> int:
+    return asset_tabs.current_tab
+
+func set_mailbox_state(online: bool, state: Dictionary) -> void:
+    _mailbox_online = online
+    asset_tabs.set_tab_disabled(ASSET_MAIL_TAB_INDEX, not online)
+    asset_tabs.set_tab_tooltip(ASSET_MAIL_TAB_INDEX, "显示当前角色的系统邮件." if online else "角色上线后可查看邮箱.")
+    if not online:
+        _mailbox_loaded = false
+        _mailbox_loading = false
+        _mailbox_error_message = ""
+        _mail_record_by_uuid.clear()
+        _mail_page_index = 0
+        _selected_mail_uuid = 0
+        asset_tabs.set_tab_icon(ASSET_MAIL_TAB_INDEX, null)
+        _refresh_mailbox()
+        if asset_tabs.current_tab == ASSET_MAIL_TAB_INDEX:
+            asset_tabs.current_tab = ASSET_PET_TAB_INDEX
+        return
+
+    _mailbox_loaded = bool(state.get("loaded", false))
+    _mailbox_loading = bool(state.get("loading", false))
+    _mailbox_error_message = str(state.get("error_message", ""))
+    _mail_record_by_uuid = (state.get("mail_record_by_uuid", {}) as Dictionary).duplicate()
+    _mail_page_index = maxi(0, int(state.get("current_page", 0)))
+    _selected_mail_uuid = int(state.get("selected_mail_uuid", 0))
+    _refresh_mailbox()
+
+func get_mail_page_index() -> int:
+    return _mail_page_index
+
+func get_selected_mail_uuid() -> int:
+    return _selected_mail_uuid
+
+func _refresh_mailbox() -> void:
+    if mail_list == null:
+        return
+    _mail_item_by_uuid.clear()
+    for child in mail_list.get_children():
+        mail_list.remove_child(child)
+        child.queue_free()
+
+    var mail_uuid_list: Array[int] = []
+    for raw_mail_uuid in _mail_record_by_uuid.keys():
+        var mail_uuid := int(raw_mail_uuid)
+        if mail_uuid > 0:
+            mail_uuid_list.append(mail_uuid)
+    mail_uuid_list.sort_custom(func(left: int, right: int) -> bool: return left > right)
+    _mail_page_size = _calculate_mail_page_size()
+    var requested_page_index := _mail_page_index
+    var page_count := ceili(float(mail_uuid_list.size()) / float(_mail_page_size))
+    _mail_page_index = 0 if page_count == 0 else clampi(_mail_page_index, 0, page_count - 1)
+    mail_page_label.text = "0/0" if page_count == 0 else "%d/%d" % [_mail_page_index + 1, page_count]
+    mail_page_previous_button.disabled = page_count == 0 or _mail_page_index <= 0
+    mail_page_next_button.disabled = page_count == 0 or _mail_page_index >= page_count - 1
+
+    if page_count > 0:
+        var page_start := _mail_page_index * _mail_page_size
+        var page_end := mini(page_start + _mail_page_size, mail_uuid_list.size())
+        for index in range(page_start, page_end):
+            var mail_uuid := mail_uuid_list[index]
+            var mail_record = _mail_record_by_uuid.get(mail_uuid)
+            if mail_record == null:
+                continue
+            var item := MailListItemScene.instantiate() as MailListItem
+            mail_list.add_child(item)
+            item.setup(mail_record, _format_mail_timestamp(int(mail_record.get_create_timestamp_ms())), mail_uuid == _selected_mail_uuid)
+            item.pressed.connect(_on_mail_item_pressed.bind(mail_uuid))
+            _mail_item_by_uuid[mail_uuid] = item
+
+    var has_unread := false
+    for mail_record in _mail_record_by_uuid.values():
+        if mail_record != null and not bool(mail_record.get_is_read()):
+            has_unread = true
+            break
+    asset_tabs.set_tab_icon(ASSET_MAIL_TAB_INDEX, _mail_unread_dot_icon if _mailbox_online and has_unread else null)
+
+    if _selected_mail_uuid > 0 and _mail_record_by_uuid.has(_selected_mail_uuid):
+        _show_mail_detail(_mail_record_by_uuid[_selected_mail_uuid])
+    elif _mailbox_loading and _mail_record_by_uuid.is_empty():
+        _show_mail_detail_empty("邮件加载中...")
+    elif not _mailbox_error_message.is_empty() and _mail_record_by_uuid.is_empty():
+        _show_mail_detail_empty("邮箱加载失败, 再次打开邮箱可重试.")
+    elif _mailbox_loaded and _mail_record_by_uuid.is_empty():
+        _show_mail_detail_empty("暂无邮件.")
+    else:
+        _show_mail_detail_empty("请选择邮件.")
+    if requested_page_index != _mail_page_index:
+        mail_page_changed.emit(_mail_page_index)
+
+func _show_mail_detail(mail_record) -> void:
+    mail_detail_empty.visible = false
+    mail_detail_content.visible = true
+    mail_detail_title.text = str(mail_record.get_title())
+    mail_detail_create_time.text = "发送时间: %s" % _format_mail_timestamp(int(mail_record.get_create_timestamp_ms()))
+    mail_detail_expire_time.text = "过期时间: %s" % _format_mail_timestamp(int(mail_record.get_expire_timestamp_ms()))
+    mail_detail_body.text = str(mail_record.get_content())
+    mail_delete_button.disabled = not _mailbox_online
+
+func _show_mail_detail_empty(message: String) -> void:
+    mail_detail_empty.visible = true
+    mail_detail_content.visible = false
+    mail_detail_empty_label.text = message
+
+func _on_mail_item_pressed(mail_uuid: int) -> void:
+    var mail_record = _mail_record_by_uuid.get(mail_uuid)
+    if not _mailbox_online or mail_record == null:
+        return
+    _selected_mail_uuid = mail_uuid
+    for raw_item_uuid in _mail_item_by_uuid.keys():
+        (_mail_item_by_uuid[raw_item_uuid] as MailListItem).set_selected(int(raw_item_uuid) == mail_uuid)
+    _show_mail_detail(mail_record)
+    mail_selected.emit(mail_uuid)
+    if not bool(mail_record.get_is_read()):
+        mail_read_requested.emit(mail_uuid)
+
+func _on_mail_page_previous_pressed() -> void:
+    if mail_page_previous_button.disabled:
+        return
+    _mail_page_index -= 1
+    _selected_mail_uuid = 0
+    _refresh_mailbox()
+    mail_page_changed.emit(_mail_page_index)
+    mail_selected.emit(0)
+
+func _on_mail_page_next_pressed() -> void:
+    if mail_page_next_button.disabled:
+        return
+    _mail_page_index += 1
+    _selected_mail_uuid = 0
+    _refresh_mailbox()
+    mail_page_changed.emit(_mail_page_index)
+    mail_selected.emit(0)
+
+func _on_mail_delete_pressed() -> void:
+    if not _mailbox_online or _selected_mail_uuid <= 0 or not _mail_record_by_uuid.has(_selected_mail_uuid):
+        return
+    _mail_delete_dialog.dialog_text = "确定删除这封邮件吗?"
+    _mail_delete_dialog.popup_centered()
+
+func _on_mail_delete_confirmed() -> void:
+    if _mailbox_online and _selected_mail_uuid > 0 and _mail_record_by_uuid.has(_selected_mail_uuid):
+        mail_delete_requested.emit(_selected_mail_uuid)
+
+func _format_mail_timestamp(timestamp_ms: int) -> String:
+    if timestamp_ms <= 0:
+        return "--"
+    var timezone := Time.get_time_zone_from_system()
+    var local_unix_time := floori(float(timestamp_ms) / 1000.0) + int(timezone.get("bias", 0)) * 60
+    var datetime := Time.get_datetime_dict_from_unix_time(local_unix_time)
+    return "%04d-%02d-%02d %02d:%02d" % [
+        int(datetime.get("year", 0)),
+        int(datetime.get("month", 0)),
+        int(datetime.get("day", 0)),
+        int(datetime.get("hour", 0)),
+        int(datetime.get("minute", 0)),
+    ]
+
+func _create_mail_unread_dot_icon() -> ImageTexture:
+    var dot_image := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+    dot_image.fill(Color.TRANSPARENT)
+    for y in range(10):
+        for x in range(10):
+            if Vector2(float(x) - 4.5, float(y) - 4.5).length_squared() <= 16.0:
+                dot_image.set_pixel(x, y, ERROR_COLOR)
+    return ImageTexture.create_from_image(dot_image)
+
+func _update_collection_pager(total_count: int) -> void:
+    _warehouse_page_size = _calculate_warehouse_page_size()
+    var page_count := ceili(float(total_count) / float(_warehouse_page_size))
+    _warehouse_page_index = 0 if page_count == 0 else clampi(_warehouse_page_index, 0, page_count - 1)
+    collection_page_label.text = "0/0" if page_count == 0 else "%d/%d" % [_warehouse_page_index + 1, page_count]
+    collection_page_previous_button.disabled = page_count == 0 or _warehouse_page_index <= 0
+    collection_page_next_button.disabled = page_count == 0 or _warehouse_page_index >= page_count - 1
+
+func _on_collection_page_previous_pressed() -> void:
+    if collection_page_previous_button.disabled:
+        return
+    _warehouse_page_index -= 1
+    _selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX] = -1
+    warehouse_pet_selected.emit(-1)
+    _show_current_collection()
+
+func _on_collection_page_next_pressed() -> void:
+    if collection_page_next_button.disabled:
+        return
+    _warehouse_page_index += 1
+    _selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX] = -1
+    warehouse_pet_selected.emit(-1)
+    _show_current_collection()
+
+func _fill_gm_command(command_text: String) -> void:
+    chat_input.text = command_text
+    chat_input.caret_column = chat_input.text.length()
+    chat_input.grab_focus()
+
+func set_chat_messages(messages: Array) -> void:
+    _chat_message_list.clear()
+    for raw_message in messages:
+        var message := str(raw_message).strip_edges()
+        if not message.is_empty():
+            _chat_message_list.append(message)
+    _refresh_chat_history()
+
+func append_chat_message(raw_message: String) -> void:
+    var message := raw_message.strip_edges()
+    if message.is_empty():
+        return
+    _chat_message_list.append(message)
+    _refresh_chat_history()
+
+func get_chat_messages() -> Array[String]:
+    return _chat_message_list.duplicate()
+
+func set_combat_log(raw_text: String) -> void:
+    _combat_log_text = raw_text
+    _refresh_combat_log()
+
+func _on_chat_input_text_changed(new_text: String) -> void:
+    chat_send_button.disabled = new_text.strip_edges().is_empty()
+
+func _on_chat_input_text_submitted(_submitted_text: String) -> void:
+    _submit_chat_message()
+
+func _submit_chat_message() -> void:
+    var message := chat_input.text.strip_edges()
+    if message.is_empty():
+        return
+    chat_input.clear()
+    chat_message_send_requested.emit(message)
+
+func _on_item_add_button_pressed() -> void:
+    var item_id := item_selector.get_selected_id()
+    var quantity := roundi(item_quantity_input.value)
+    if item_id <= 0 or quantity <= 0:
+        return
+    chat_message_send_requested.emit("gm item add %d %d" % [item_id, quantity])
+
+func _on_catalog_pet_add_button_pressed() -> void:
+    if _selected_catalog_pet_id <= 0:
+        return
+    var grade := catalog_grade_selector.get_selected_id()
+    if grade < int(GPB.PetGrade.PetGrade_Common) or grade >= int(GPB.PetGrade.PetGrade_Max):
+        return
+    chat_message_send_requested.emit("gm pet add %d %d" % [_selected_catalog_pet_id, grade])
+
+func _refresh_chat_history() -> void:
+    if chat_history == null:
+        return
+    chat_history.text = EMPTY_CHAT_TEXT if _chat_message_list.is_empty() else "\n".join(_chat_message_list)
+    call_deferred("_scroll_chat_history_to_bottom")
+
+func _scroll_chat_history_to_bottom() -> void:
+    if chat_history == null or not is_instance_valid(chat_history):
+        return
+    chat_history.scroll_to_line(maxi(0, chat_history.get_line_count() - 1))
+
+func _refresh_combat_log() -> void:
+    if combat_log_text == null:
+        return
+    combat_log_text.text = EMPTY_COMBAT_LOG_TEXT if _combat_log_text.is_empty() else _combat_log_text
+    call_deferred("_scroll_combat_log_to_bottom")
+
+func _scroll_combat_log_to_bottom() -> void:
+    if combat_log_text == null or not is_instance_valid(combat_log_text):
+        return
+    combat_log_text.scroll_to_line(maxi(0, combat_log_text.get_line_count() - 1))
+
+func _focus_chat_input() -> void:
+    if chat_input != null and is_instance_valid(chat_input) and is_visible_in_tree():
+        chat_input.grab_focus()
+
+func get_pet_item_count() -> int:
+    var count := 0
+    for data in _asset_data_by_key.values():
+        if int((data as Dictionary).get("asset_type", -1)) == ASSET_TYPE_PET:
+            count += 1
+    return count
+
+func get_list_item_count() -> int:
+    return pet_list.get_child_count()
+
+func get_displayed_pet_data() -> Dictionary:
+    var data := get_displayed_asset_data()
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return {}
+    return data
+
+func get_displayed_character_data() -> Dictionary:
+    var data := get_displayed_asset_data()
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_CHARACTER:
+        return {}
+    return data
+
+func get_displayed_asset_data() -> Dictionary:
+    return _asset_data_by_key.get(_selected_asset_key, {}) as Dictionary
+
+func are_warehouse_and_catalog_enabled() -> bool:
+    return not asset_tabs.is_tab_disabled(ASSET_PET_WAREHOUSE_TAB_INDEX) and not asset_tabs.is_tab_disabled(ASSET_CATALOG_TAB_INDEX)
+
+func get_catalog_family_names() -> Array[String]:
+    return _catalog_family_names.duplicate()
+
+func is_catalog_family_expanded(family_name: String) -> bool:
+    return bool(_catalog_expanded_family_names.get(family_name, false))
+
+func get_selected_catalog_pet_id() -> int:
+    return _selected_catalog_pet_id
+
+func get_catalog_family_child_count(family_name: String) -> int:
+    if not _catalog_pet_ids_by_family.has(family_name):
+        return 0
+    return (_catalog_pet_ids_by_family[family_name] as Array).size()
+
+func _build_pet_data(pet_record, source_label: String) -> Dictionary:
+    if pet_record == null:
+        push_error("%s列表包含空档案." % source_label)
+        return _invalid_pet_data("空宠物档案")
+
+    var pet_uuid := int(pet_record.get_uuid())
+    if pet_uuid <= 0:
+        push_error("宠物档案 UUID 非法: %d" % pet_uuid)
+        return _invalid_pet_data("UUID 非法")
+    if _asset_data_by_key.has(pet_uuid):
+        push_error("%s UUID 重复: %d" % [source_label, pet_uuid])
+        return _invalid_pet_data("UUID 重复", pet_uuid)
+
+    var pet_id := int(pet_record.get_asset_id())
+    if not Share.is_pet_id(pet_id) or not GCfgMgr.pet_config.has_id(pet_id):
+        push_error("宠物档案引用不存在的配置: uuid:%d pet:%d" % [pet_uuid, pet_id])
+        return _invalid_pet_data("配置不存在", pet_uuid)
+
+    var entry := GCfgMgr.pet_config.get_by_id(pet_id)
+    var exp := int(pet_record.get_exp())
+    var level := GCfgMgr.experience.get_level(exp)
+    var level_min_exp := GCfgMgr.experience.get_level_min_exp(level)
+    var next_level_exp := GCfgMgr.experience.get_next_level_total_exp(exp)
+    var raw_vitality := int(pet_record.get_raw_vitality())
+    var raw_strength := int(pet_record.get_raw_strength())
+    var raw_toughness := int(pet_record.get_raw_toughness())
+    var raw_dexterity := int(pet_record.get_raw_dexterity())
+    var max_hp := GPetCalculator.calculate_pet_hp(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
+    var attack := GPetCalculator.calculate_pet_attack(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
+    var defense := GPetCalculator.calculate_pet_defense(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
+    var agility := GPetCalculator.calculate_pet_agility(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
+    var baseline_level := int(pet_record.get_growth_baseline_level())
+    var baseline_hp := int(pet_record.get_growth_baseline_hp())
+    var baseline_attack := int(pet_record.get_growth_baseline_attack())
+    var baseline_defense := int(pet_record.get_growth_baseline_defense())
+    var baseline_agility := int(pet_record.get_growth_baseline_agility())
+
+    # 字段 21-24 在改名前保存的是真实 1 级快照. 旧档案没有字段 25 时只在展示数据中补成 1 级, 不修改本地协议对象.
+    if baseline_level == 0 and (baseline_hp != 0 or baseline_attack != 0 or baseline_defense != 0 or baseline_agility != 0):
+        baseline_level = int(GPB.LevelRange.LevelRange_Min)
+
+    var has_growth_baseline := baseline_level >= int(GPB.LevelRange.LevelRange_Min) and baseline_level <= level
+    if baseline_level != 0 and not has_growth_baseline:
+        push_error("宠物成长基准等级非法: uuid:%d baseline:%d current:%d" % [pet_uuid, baseline_level, level])
+
+    var has_growth_sample := has_growth_baseline and level > baseline_level
+    if has_growth_sample and (max_hp < baseline_hp or attack < baseline_attack or defense < baseline_defense or agility < baseline_agility):
+        push_error("宠物当前属性低于成长基准: uuid:%d" % pet_uuid)
+        has_growth_sample = false
+
+    var durability_growth := 0.0
+    var attack_growth := 0.0
+    var defense_growth := 0.0
+    var agility_growth := 0.0
+    var total_growth := 0.0
+    if has_growth_sample:
+        durability_growth = GPetCalculator.calculate_pet_observed_growth(baseline_hp, max_hp, baseline_level, level)
+        attack_growth = GPetCalculator.calculate_pet_observed_growth(baseline_attack, attack, baseline_level, level)
+        defense_growth = GPetCalculator.calculate_pet_observed_growth(baseline_defense, defense, baseline_level, level)
+        agility_growth = GPetCalculator.calculate_pet_observed_growth(baseline_agility, agility, baseline_level, level)
+        total_growth = GPetCalculator.calculate_pet_total_growth(attack_growth, defense_growth, agility_growth)
+
+    var custom_nick := str(pet_record.get_nick()).strip_edges()
+    var display_name := custom_nick
+    if display_name.is_empty():
+        display_name = entry.name
+    var rebirth_count := int(pet_record.get_rebirth_count())
+
+    var skills: Array[Dictionary] = []
+    for slot_index in range(PET_SKILL_SLOT_COUNT):
+        var skill_id := int(entry.skill_slots[slot_index]) if slot_index < entry.skill_slots.size() else 0
+        if skill_id == 0:
+            skills.append({"id": 0, "name": "", "description": ""})
+            continue
+        var skill_entry = GCfgMgr.skill.get_by_id(skill_id)
+        if skill_entry == null:
+            skills.append({"id": 0, "name": "", "description": ""})
+            continue
+        skills.append({
+            "id": skill_id,
+            "name": skill_entry.name,
+            "description": skill_entry.description,
+        })
+
+    var exp_current := 0
+    var exp_required := 1
+    var exp_text := "MAX"
+    if next_level_exp >= 0:
+        exp_current = exp - level_min_exp
+        exp_required = next_level_exp - level_min_exp
+        exp_text = "%d / %d" % [exp_current, exp_required]
+
+    return {
+        "valid": true,
+        "asset_type": ASSET_TYPE_PET,
+        "selection_key": pet_uuid,
+        "uuid": pet_uuid,
+        "pet_id": pet_id,
+        "entry": entry,
+        "display_name": display_name,
+        "custom_nick": custom_nick,
+        "config_name": entry.name,
+        "family_name": entry.family_name,
+        "carry_status": int(pet_record.get_carry_status()),
+        "carry_status_visible": true,
+        "status_label": _carry_status_label(int(pet_record.get_carry_status())),
+        "grade": int(pet_record.get_grade()),
+        "grade_label": _grade_label(int(pet_record.get_grade())),
+        "grade_color": _grade_color(int(pet_record.get_grade())),
+        "rarity": int(entry.rarity),
+        "name_color": _rarity_color(int(entry.rarity)),
+        "hp_color": PetStatusListItem.HP_COLOR,
+        "level": level,
+        "exp_current": exp_current,
+        "exp_required": exp_required,
+        "exp_text": exp_text,
+        "is_max_level": next_level_exp < 0,
+        "loyalty": int(pet_record.get_loyalty()),
+        "rebirth_count": rebirth_count,
+        "raw_vitality": raw_vitality,
+        "raw_strength": raw_strength,
+        "raw_toughness": raw_toughness,
+        "raw_dexterity": raw_dexterity,
+        "max_hp": max_hp,
+        "attack": attack,
+        "defense": defense,
+        "agility": agility,
+        "combat_power": int(float(max_hp) / 4.0) + attack + defense + agility,
+        "has_growth_baseline": has_growth_baseline,
+        "has_growth_sample": has_growth_sample,
+        "growth_baseline_level": baseline_level,
+        "growth_baseline_hp": baseline_hp,
+        "growth_baseline_attack": baseline_attack,
+        "growth_baseline_defense": baseline_defense,
+        "growth_baseline_agility": baseline_agility,
+        "durability_growth": durability_growth,
+        "attack_growth": attack_growth,
+        "defense_growth": defense_growth,
+        "agility_growth": agility_growth,
+        "total_growth": total_growth,
+        "earth": int(entry.elemental[0]),
+        "water": int(entry.elemental[1]),
+        "fire": int(entry.elemental[2]),
+        "wind": int(entry.elemental[3]),
+        "skills": skills,
+        "tooltip": "%s · %s" % [entry.name, entry.family_name],
+    }
+
+func _invalid_pet_data(reason: String, pet_uuid: int = 0) -> Dictionary:
+    return {
+        "valid": false,
+        "asset_type": ASSET_TYPE_PET,
+        "selection_key": pet_uuid,
+        "uuid": pet_uuid,
+        "display_name": "无效宠物档案",
+        "status_label": "错误",
+        "error": reason,
+        "tooltip": reason,
+    }
+
+func _select_asset(selection_key: int, should_emit: bool) -> void:
+    if not _asset_data_by_key.has(selection_key):
+        return
+
+    _selected_asset_key = selection_key
+    _selected_asset_key_by_tab[_current_collection_tab_index] = selection_key
+    for item_asset_key in _item_by_asset_key.keys():
+        var item := _item_by_asset_key[item_asset_key] as PetStatusListItem
+        item.set_selected(int(item_asset_key) == selection_key)
+    var data := _asset_data_by_key[selection_key] as Dictionary
+    _show_detail(data)
+    if should_emit:
+        if _current_collection_tab_index == ASSET_PET_WAREHOUSE_TAB_INDEX:
+            warehouse_pet_selected.emit(int(data["uuid"]))
+        elif int(data.get("asset_type", -1)) == ASSET_TYPE_CHARACTER:
+            character_selected.emit()
+        else:
+            pet_selected.emit(int(data["uuid"]))
+
+func _show_detail(data: Dictionary) -> void:
+    detail_empty.visible = false
+    detail_content.visible = true
+    if int(data.get("asset_type", -1)) == ASSET_TYPE_CHARACTER:
+        _show_character_detail(data)
+        return
+    _show_pet_detail(data)
+
+func _show_character_detail(data: Dictionary) -> void:
+    summary_vbox.move_child(pet_identity_label, 0)
+    pet_name_label.text = str(data["display_name"])
+    pet_name_label.add_theme_color_override("font_color", data["name_color"] as Color)
+    pet_identity_label.text = "%s · %s" % [str(data["config_name"]), str(data["family_name"])]
+    pet_identity_label.visible = true
+    pet_preview_identity_panel.visible = false
+    grade_badge.visible = false
+    mini_grid.visible = true
+    combat_power_label.visible = false
+    combat_power_value.visible = false
+    loyalty_label.visible = false
+    loyalty_value.visible = false
+    loyalty_add_button.visible = false
+    _loyalty_item_menu.hide()
+    _loyalty_item_menu_pet_uuid = 0
+    rebirth_badge.text = "%d转" % int(data["rebirth_count"])
+    element_icon_row.set_elemental(
+        int(data["earth"]),
+        int(data["water"]),
+        int(data["fire"]),
+        int(data["wind"])
+    )
+    skill_list.visible = false
+    skill_area_panel.visible = false
+    growth_matrix_panel.visible = false
+    growth_grid.visible = false
+    character_stats_grid.visible = true
+    character_dp_label.visible = true
+    exp_row.visible = true
+    _show_experience(data)
+    _update_exp_add_button(data)
+    character_durability_value.text = str(int(data["max_hp"]))
+    character_attack_value.text = str(int(data["attack"]))
+    character_defense_value.text = str(int(data["defense"]))
+    character_agility_value.text = str(int(data["agility"]))
+    character_vitality_value.text = str(int(data["vitality"]))
+    character_strength_value.text = str(int(data["strength"]))
+    character_toughness_value.text = str(int(data["toughness"]))
+    character_dexterity_value.text = str(int(data["dexterity"]))
+    character_charm_value.text = str(int(data["charm"]))
+    character_dp_label.text = "DP:%d" % int(data["duel_point"])
+    _update_character_attribute_add_buttons(data)
+    _update_character_attribute_reset_button(data)
+    _show_preview(data)
+
+func _show_pet_detail(data: Dictionary) -> void:
+    summary_vbox.move_child(pet_name_label, 0)
+    pet_name_label.text = str(data["display_name"])
+    pet_name_label.add_theme_color_override("font_color", data["name_color"] as Color)
+    var identity_text := "%s·%s" % [str(data["family_name"]), str(data["config_name"])]
+    pet_identity_label.text = identity_text
+    pet_identity_label.visible = false
+    pet_preview_identity_panel.visible = true
+    pet_preview_family_label.text = "%s·" % str(data["family_name"])
+    pet_preview_config_name_label.text = str(data["config_name"])
+    pet_preview_config_name_label.add_theme_color_override("font_color", data["name_color"] as Color)
+    grade_badge.visible = true
+    grade_badge.text = str(data["grade_label"])
+    grade_badge.add_theme_color_override("font_color", data["grade_color"] as Color)
+    mini_grid.visible = true
+    combat_power_label.visible = true
+    combat_power_value.visible = true
+    combat_power_value.text = str(int(data["combat_power"]))
+    loyalty_label.visible = true
+    loyalty_value.visible = true
+    loyalty_value.text = "%d" % int(data["loyalty"])
+    _update_loyalty_add_button(data)
+    rebirth_badge.text = "%d转" % int(data["rebirth_count"])
+    element_icon_row.set_elemental(
+        int(data["earth"]),
+        int(data["water"]),
+        int(data["fire"]),
+        int(data["wind"])
+    )
+    skill_list.visible = true
+    skill_area_panel.visible = true
+    growth_matrix_panel.visible = true
+    growth_grid.visible = true
+    character_stats_grid.visible = false
+    character_available_point_label.visible = false
+    character_dp_label.visible = false
+    exp_row.visible = true
+    _show_experience(data)
+    _update_exp_add_button(data)
+    _show_growth_table(data)
+    _show_skills(data["skills"] as Array[Dictionary])
+    _show_preview(data)
+
+func set_character_attribute_add_state(enabled: bool, pending: bool) -> void:
+    _character_attribute_add_enabled = enabled
+    _character_attribute_add_pending = pending
+    var data = _asset_data_by_key.get(_selected_asset_key)
+    if data is Dictionary and int((data as Dictionary).get("asset_type", -1)) == ASSET_TYPE_CHARACTER:
+        _update_character_attribute_add_buttons(data as Dictionary)
+
+func set_character_attribute_reset_state(enabled: bool, pending: bool) -> void:
+    _character_attribute_reset_enabled = enabled
+    _character_attribute_reset_pending = pending
+    var data = _asset_data_by_key.get(_selected_asset_key)
+    if data is Dictionary and int((data as Dictionary).get("asset_type", -1)) == ASSET_TYPE_CHARACTER:
+        _update_character_attribute_reset_button(data as Dictionary)
+
+func _update_character_attribute_reset_button(data: Dictionary) -> void:
+    var total_point := (
+        int(data.get("vitality", 0))
+        + int(data.get("strength", 0))
+        + int(data.get("toughness", 0))
+        + int(data.get("dexterity", 0))
+        + int(data.get("available_point", 0))
+    )
+    var total_point_valid := total_point >= CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT and total_point <= CHARACTER_ATTRIBUTE_RESET_MAX_TOTAL_POINT
+    character_attribute_reset_button.disabled = not _character_attribute_reset_enabled or _character_attribute_reset_pending or not total_point_valid
+    if _character_attribute_reset_pending:
+        character_attribute_reset_button.tooltip_text = "属性重置请求正在等待服务端响应."
+    elif not _character_attribute_reset_enabled:
+        character_attribute_reset_button.tooltip_text = "角色需在线且不在战斗中才能重置属性."
+    elif not total_point_valid:
+        character_attribute_reset_button.tooltip_text = "当前角色可重置总点数必须在 20 至 1000 之间."
+    else:
+        character_attribute_reset_button.tooltip_text = "重新分配体力、腕力、耐力和速度."
+
+func _update_character_attribute_add_buttons(data: Dictionary) -> void:
+    var available_point := int(data.get("available_point", 0))
+    character_available_point_label.visible = available_point > 0
+    character_available_point_label.text = "可加点 %d" % available_point
+    var button_visible := available_point > 0
+    var button_disabled := not _character_attribute_add_enabled or _character_attribute_add_pending
+    for button in _character_attribute_add_buttons():
+        button.visible = button_visible
+        button.disabled = button_disabled
+        if _character_attribute_add_pending:
+            button.tooltip_text = "属性请求正在等待服务端响应."
+        elif not _character_attribute_add_enabled:
+            button.tooltip_text = "角色需在线且不在战斗中才能加点."
+        else:
+            button.tooltip_text = "增加 1 点属性."
+
+func _character_attribute_add_buttons() -> Array[TextureButton]:
+    return [
+        character_vitality_add_button,
+        character_strength_add_button,
+        character_toughness_add_button,
+        character_dexterity_add_button,
+    ]
+
+func _on_character_attribute_add_pressed(attribute_type: int) -> void:
+    var data = _asset_data_by_key.get(_selected_asset_key)
+    if not (data is Dictionary) or int((data as Dictionary).get("asset_type", -1)) != ASSET_TYPE_CHARACTER:
+        return
+    if int((data as Dictionary).get("available_point", 0)) <= 0 or not _character_attribute_add_enabled or _character_attribute_add_pending:
+        return
+    character_attribute_add_requested.emit(attribute_type)
+
+func _build_character_attribute_reset_dialog() -> void:
+    _character_attribute_reset_dialog = ConfirmationDialog.new()
+    _character_attribute_reset_dialog.name = "CharacterAttributeResetDialog"
+    _character_attribute_reset_dialog.title = "重置角色属性"
+    _character_attribute_reset_dialog.ok_button_text = "确认"
+    _character_attribute_reset_dialog.cancel_button_text = "取消"
+    _character_attribute_reset_dialog.min_size = Vector2i(330, 280)
+    _character_attribute_reset_dialog.get_label().hide()
+
+    var content := VBoxContainer.new()
+    content.name = "CharacterAttributeResetContent"
+    content.add_theme_constant_override("separation", 8)
+    _character_attribute_reset_available_point_label = Label.new()
+    _character_attribute_reset_available_point_label.name = "CharacterAttributeResetAvailablePointLabel"
+    _character_attribute_reset_available_point_label.add_theme_font_size_override("font_size", 14)
+    _character_attribute_reset_available_point_label.add_theme_color_override("font_color", AVAILABLE_POINT_COLOR)
+    content.add_child(_character_attribute_reset_available_point_label)
+
+    var grid := GridContainer.new()
+    grid.name = "CharacterAttributeResetGrid"
+    grid.columns = 5
+    grid.add_theme_constant_override("h_separation", 6)
+    grid.add_theme_constant_override("v_separation", 4)
+    content.add_child(grid)
+    var normal_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID)
+    var pressed_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID)
+    var row_list := [
+        {"key": "vitality", "combat_key": "Durability", "combat_name": "耐久", "base_name": "体力", "color": HP_COLOR},
+        {"key": "strength", "combat_key": "Attack", "combat_name": "攻击", "base_name": "腕力", "color": FIRE_COLOR},
+        {"key": "toughness", "combat_key": "Defense", "combat_name": "防御", "base_name": "耐力", "color": EARTH_COLOR},
+        {"key": "dexterity", "combat_key": "Agility", "combat_name": "敏捷", "base_name": "速度", "color": WIND_COLOR},
+    ]
+    for row_data in row_list:
+        var key := str(row_data["key"])
+        var color := row_data["color"] as Color
+        var combat_name_label := _new_character_attribute_reset_label(str(row_data["combat_name"]), Vector2(28, 0), color)
+        grid.add_child(combat_name_label)
+        var combat_value_label := _new_character_attribute_reset_label("0", Vector2(48, 0), color, HORIZONTAL_ALIGNMENT_RIGHT)
+        combat_value_label.name = "CharacterAttributeReset%sValue" % str(row_data["combat_key"])
+        _character_attribute_reset_combat_value_label_by_key[key] = combat_value_label
+        grid.add_child(combat_value_label)
+        grid.add_child(_new_character_attribute_reset_label(str(row_data["base_name"]), Vector2(28, 0), color))
+        var base_value_label := _new_character_attribute_reset_label("0", Vector2(36, 0), color, HORIZONTAL_ALIGNMENT_RIGHT)
+        base_value_label.name = "CharacterAttributeReset%sValue" % key.capitalize()
+        _character_attribute_reset_value_label_by_key[key] = base_value_label
+        grid.add_child(base_value_label)
+        var button_slot := CenterContainer.new()
+        button_slot.custom_minimum_size = Vector2(26, 22)
+        var add_button := TextureButton.new()
+        add_button.name = "CharacterAttributeReset%sAddButton" % key.capitalize()
+        add_button.custom_minimum_size = Vector2(26, 16)
+        add_button.ignore_texture_size = true
+        add_button.focus_mode = Control.FOCUS_NONE
+        add_button.texture_normal = normal_texture
+        add_button.texture_pressed = pressed_texture
+        add_button.texture_disabled = normal_texture
+        add_button.tooltip_text = "增加 1 点属性."
+        add_button.pressed.connect(_on_character_attribute_reset_add_pressed.bind(key))
+        button_slot.add_child(add_button)
+        grid.add_child(button_slot)
+
+    var hint := Label.new()
+    hint.name = "CharacterAttributeResetHint"
+    hint.text = "提示: 请至少分配 20 点基础属性后再确认."
+    hint.add_theme_font_size_override("font_size", 12)
+    hint.add_theme_color_override("font_color", AVAILABLE_POINT_COLOR)
+    content.add_child(hint)
+    _character_attribute_reset_dialog.add_child(content)
+    _character_attribute_reset_dialog.confirmed.connect(_submit_character_attribute_reset)
+    _character_attribute_reset_dialog.canceled.connect(_reset_character_attribute_reset_dialog)
+    _character_attribute_reset_dialog.close_requested.connect(_reset_character_attribute_reset_dialog)
+    add_child(_character_attribute_reset_dialog)
+
+func _new_character_attribute_reset_label(text_value: String, minimum_size: Vector2, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+    var label := Label.new()
+    label.text = text_value
+    label.custom_minimum_size = minimum_size
+    label.horizontal_alignment = alignment
+    label.add_theme_font_size_override("font_size", 14)
+    label.add_theme_color_override("font_color", color)
+    return label
+
+func _show_character_attribute_reset_dialog() -> void:
+    var data = _asset_data_by_key.get(_selected_asset_key)
+    if not (data is Dictionary) or int((data as Dictionary).get("asset_type", -1)) != ASSET_TYPE_CHARACTER:
+        return
+    if character_attribute_reset_button.disabled:
+        return
+    _character_attribute_reset_total_point = (
+        int(data.get("vitality", 0))
+        + int(data.get("strength", 0))
+        + int(data.get("toughness", 0))
+        + int(data.get("dexterity", 0))
+        + int(data.get("available_point", 0))
+    )
+    for key in _character_attribute_reset_values:
+        _character_attribute_reset_values[key] = 0
+    _refresh_character_attribute_reset_dialog()
+    _character_attribute_reset_dialog.popup_centered()
+
+func _on_character_attribute_reset_add_pressed(attribute_key: String) -> void:
+    var allocated_point := _character_attribute_reset_allocated_point()
+    if not _character_attribute_reset_values.has(attribute_key) or allocated_point >= _character_attribute_reset_total_point:
+        return
+    _character_attribute_reset_values[attribute_key] = int(_character_attribute_reset_values[attribute_key]) + 1
+    _refresh_character_attribute_reset_dialog()
+
+func _refresh_character_attribute_reset_dialog() -> void:
+    var vitality := int(_character_attribute_reset_values["vitality"])
+    var strength := int(_character_attribute_reset_values["strength"])
+    var toughness := int(_character_attribute_reset_values["toughness"])
+    var dexterity := int(_character_attribute_reset_values["dexterity"])
+    for key in _character_attribute_reset_value_label_by_key:
+        (_character_attribute_reset_value_label_by_key[key] as Label).text = str(int(_character_attribute_reset_values[key]))
+    (_character_attribute_reset_combat_value_label_by_key["vitality"] as Label).text = str(vitality * 4 + strength + toughness + dexterity)
+    (_character_attribute_reset_combat_value_label_by_key["strength"] as Label).text = str(maxi(1, int(float(strength) + float(toughness) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
+    (_character_attribute_reset_combat_value_label_by_key["toughness"] as Label).text = str(maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05)))
+    (_character_attribute_reset_combat_value_label_by_key["dexterity"] as Label).text = str(maxi(1, dexterity))
+    var available_point := _character_attribute_reset_total_point - _character_attribute_reset_allocated_point()
+    _character_attribute_reset_available_point_label.text = "可加点 %d" % available_point
+    _character_attribute_reset_dialog.get_ok_button().disabled = _character_attribute_reset_allocated_point() < CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT
+
+func _character_attribute_reset_allocated_point() -> int:
+    return (
+        int(_character_attribute_reset_values["vitality"])
+        + int(_character_attribute_reset_values["strength"])
+        + int(_character_attribute_reset_values["toughness"])
+        + int(_character_attribute_reset_values["dexterity"])
+    )
+
+func _submit_character_attribute_reset() -> void:
+    var allocated_point := _character_attribute_reset_allocated_point()
+    if allocated_point < CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT or allocated_point > _character_attribute_reset_total_point:
+        return
+    character_attribute_reset_requested.emit(
+        _character_attribute_reset_values.duplicate(),
+        _character_attribute_reset_total_point - allocated_point,
+    )
+    _reset_character_attribute_reset_dialog()
+
+func _reset_character_attribute_reset_dialog() -> void:
+    _character_attribute_reset_dialog.hide()
+    _character_attribute_reset_total_point = 0
+    for key in _character_attribute_reset_values:
+        _character_attribute_reset_values[key] = 0
+
+func _show_experience(data: Dictionary) -> void:
+    exp_progress.max_value = float(max(1, int(data["exp_required"])))
+    exp_progress.value = float(int(data["exp_current"]))
+    exp_value.text = str(data["exp_text"])
+
+func _show_growth_table(data: Dictionary) -> void:
+    current_level_value.text = str(int(data["level"]))
+    current_durability_value.text = str(int(data["max_hp"]))
+    current_attack_value.text = str(int(data["attack"]))
+    current_defense_value.text = str(int(data["defense"]))
+    current_agility_value.text = str(int(data["agility"]))
+
+    if bool(data["has_growth_baseline"]):
+        initial_level_value.text = str(int(data["growth_baseline_level"]))
+        initial_durability_value.text = str(int(data["growth_baseline_hp"]))
+        initial_attack_value.text = str(int(data["growth_baseline_attack"]))
+        initial_defense_value.text = str(int(data["growth_baseline_defense"]))
+        initial_agility_value.text = str(int(data["growth_baseline_agility"]))
+    else:
+        initial_level_value.text = UNAVAILABLE_VALUE_TEXT
+        initial_durability_value.text = UNAVAILABLE_VALUE_TEXT
+        initial_attack_value.text = UNAVAILABLE_VALUE_TEXT
+        initial_defense_value.text = UNAVAILABLE_VALUE_TEXT
+        initial_agility_value.text = UNAVAILABLE_VALUE_TEXT
+
+    if bool(data["has_growth_sample"]):
+        total_growth_value.text = _format_growth(float(data["total_growth"]))
+        durability_growth_value.text = _format_growth(float(data["durability_growth"]))
+        attack_growth_value.text = _format_growth(float(data["attack_growth"]))
+        defense_growth_value.text = _format_growth(float(data["defense_growth"]))
+        agility_growth_value.text = _format_growth(float(data["agility_growth"]))
+    else:
+        total_growth_value.text = UNAVAILABLE_VALUE_TEXT
+        durability_growth_value.text = UNAVAILABLE_VALUE_TEXT
+        attack_growth_value.text = UNAVAILABLE_VALUE_TEXT
+        defense_growth_value.text = UNAVAILABLE_VALUE_TEXT
+        agility_growth_value.text = UNAVAILABLE_VALUE_TEXT
+
+    var current_level := int(data["level"])
+    var max_level := int(GPB.LevelRange.LevelRange_Max)
+    prediction_level_input.min_value = float(current_level)
+    prediction_level_input.max_value = float(max_level)
+    prediction_level_input.tooltip_text = "填写预测等级, 范围 %d-%d" % [current_level, max_level]
+    prediction_level_input.set_value_no_signal(float(clampi(roundi(prediction_level_input.value), current_level, max_level)))
+    _update_growth_prediction(data)
+
+func _on_prediction_level_changed(_value: float) -> void:
+    if not _asset_data_by_key.has(_selected_asset_key):
+        return
+    var data := _asset_data_by_key[_selected_asset_key] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return
+    _update_growth_prediction(data)
+
+func _update_growth_prediction(data: Dictionary) -> void:
+    if not bool(data["has_growth_sample"]):
+        predicted_durability_value.text = UNAVAILABLE_VALUE_TEXT
+        predicted_attack_value.text = UNAVAILABLE_VALUE_TEXT
+        predicted_defense_value.text = UNAVAILABLE_VALUE_TEXT
+        predicted_agility_value.text = UNAVAILABLE_VALUE_TEXT
+        return
+
+    var target_level := roundi(prediction_level_input.value)
+    var baseline_level := int(data["growth_baseline_level"])
+    predicted_durability_value.text = str(GPetCalculator.predict_pet_attribute(
+        int(data["growth_baseline_hp"]),
+        float(data["durability_growth"]),
+        baseline_level,
+        target_level
+    ))
+    predicted_attack_value.text = str(GPetCalculator.predict_pet_attribute(
+        int(data["growth_baseline_attack"]),
+        float(data["attack_growth"]),
+        baseline_level,
+        target_level
+    ))
+    predicted_defense_value.text = str(GPetCalculator.predict_pet_attribute(
+        int(data["growth_baseline_defense"]),
+        float(data["defense_growth"]),
+        baseline_level,
+        target_level
+    ))
+    predicted_agility_value.text = str(GPetCalculator.predict_pet_attribute(
+        int(data["growth_baseline_agility"]),
+        float(data["agility_growth"]),
+        baseline_level,
+        target_level
+    ))
+
+func _format_growth(value: float) -> String:
+    return "%.3f" % value
+
+func _show_empty(message: String) -> void:
+    _selected_asset_key = 0
+    _selected_asset_key_by_tab[_current_collection_tab_index] = 0
+    detail_empty.visible = true
+    detail_content.visible = false
+    empty_label.text = message
+    exp_add_button.visible = false
+    exp_add_button.disabled = true
+    exp_add_button.tooltip_text = "没有可选择的宠物."
+    loyalty_add_button.visible = false
+    loyalty_add_button.disabled = true
+    loyalty_add_button.tooltip_text = "没有可选择的宠物."
+    _clear_preview()
+
+func _reset_panel_data() -> void:
+    _clear_visible_pet_list()
+    _character_record = null
+    _pet_warehouse_record_map.clear()
+    _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = CHARACTER_SELECTION_KEY
+    _selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX] = 0
+    _pet_exp_item_ids.clear()
+    _pet_exp_item_count_by_id.clear()
+    _character_exp_item_ids.clear()
+    _character_exp_item_count_by_id.clear()
+    _pet_loyalty_item_ids.clear()
+    _pet_loyalty_item_count_by_id.clear()
+    _character_attribute_add_enabled = false
+    _character_attribute_add_pending = false
+    _character_attribute_reset_enabled = false
+    _character_attribute_reset_pending = false
+    if _character_attribute_reset_dialog != null:
+        _reset_character_attribute_reset_dialog()
+
+func _clear_visible_pet_list() -> void:
+    _pet_rename_dialog.hide()
+    _reset_pet_rename_dialog()
+    _status_menu.hide()
+    _status_menu_pet_uuid = 0
+    _exp_item_menu.hide()
+    _exp_item_menu_asset_key = 0
+    _loyalty_item_menu.hide()
+    _loyalty_item_menu_pet_uuid = 0
+    _asset_data_by_key.clear()
+    _item_by_asset_key.clear()
+    _selected_asset_key = 0
+    for child in pet_list.get_children():
+        pet_list.remove_child(child)
+        child.queue_free()
+    _clear_preview()
+
+func _build_status_menu() -> void:
+    _status_menu = PopupMenu.new()
+    _status_menu.name = "PetCarryStatusMenu"
+    _apply_popup_menu_theme(_status_menu)
+    _status_menu.id_pressed.connect(_on_status_menu_id_pressed)
+    add_child(_status_menu)
+
+func _build_pet_rename_dialog() -> void:
+    _pet_rename_dialog = ConfirmationDialog.new()
+    _pet_rename_dialog.name = "PetRenameDialog"
+    _pet_rename_dialog.title = "修改宠物昵称"
+    _pet_rename_dialog.ok_button_text = "确定"
+    _pet_rename_dialog.cancel_button_text = "取消"
+    _pet_rename_dialog.min_size = Vector2i(320, 150)
+    _pet_rename_dialog.get_label().hide()
+    var rename_content := VBoxContainer.new()
+    rename_content.name = "PetRenameContent"
+    rename_content.add_theme_constant_override("separation", 8)
+    var rename_hint := Label.new()
+    rename_hint.name = "PetRenameHint"
+    rename_hint.text = "昵称为空时恢复配置名称."
+    rename_content.add_child(rename_hint)
+    _pet_rename_edit = LineEdit.new()
+    _pet_rename_edit.name = "PetRenameEdit"
+    _pet_rename_edit.max_length = PET_NICK_MAX_LENGTH
+    _pet_rename_edit.caret_blink = true
+    rename_content.add_child(_pet_rename_edit)
+    _pet_rename_dialog.add_child(rename_content)
+    _pet_rename_dialog.register_text_enter(_pet_rename_edit)
+    _pet_rename_dialog.confirmed.connect(_submit_pet_rename)
+    _pet_rename_dialog.canceled.connect(_reset_pet_rename_dialog)
+    _pet_rename_dialog.close_requested.connect(_reset_pet_rename_dialog)
+    add_child(_pet_rename_dialog)
+
+func _show_pet_rename_dialog(pet_uuid: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_TAB_INDEX or not _asset_data_by_key.has(pet_uuid):
+        return
+    var data := _asset_data_by_key[pet_uuid] as Dictionary
+    if not bool(data.get("valid", false)) or not bool(data.get("rename_visible", false)):
+        return
+    _pet_rename_pet_uuid = pet_uuid
+    _pet_rename_edit.text = str(data.get("custom_nick", ""))
+    _pet_rename_edit.placeholder_text = str(data.get("config_name", ""))
+    _pet_rename_dialog.popup_centered()
+    _pet_rename_edit.call_deferred("grab_focus")
+    _pet_rename_edit.call_deferred("select_all")
+
+func _submit_pet_rename() -> void:
+    var pet_uuid := _pet_rename_pet_uuid
+    var nick := _pet_rename_edit.text.strip_edges()
+    if pet_uuid <= 0 or nick.length() > PET_NICK_MAX_LENGTH:
+        _reset_pet_rename_dialog()
+        return
+    pet_nick_set_requested.emit(pet_uuid, nick)
+    _pet_rename_dialog.hide()
+    _reset_pet_rename_dialog()
+
+func _reset_pet_rename_dialog() -> void:
+    _pet_rename_pet_uuid = 0
+    if _pet_rename_edit != null:
+        _pet_rename_edit.clear()
+
+func _build_exp_item_menu() -> void:
+    _exp_item_menu = PopupMenu.new()
+    _exp_item_menu.name = "ExpItemMenu"
+    _apply_popup_menu_theme(_exp_item_menu)
+    _exp_item_menu.id_pressed.connect(_on_exp_item_menu_id_pressed)
+    add_child(_exp_item_menu)
+
+func _build_loyalty_item_menu() -> void:
+    _loyalty_item_menu = PopupMenu.new()
+    _loyalty_item_menu.name = "PetLoyaltyItemMenu"
+    _apply_popup_menu_theme(_loyalty_item_menu)
+    _loyalty_item_menu.id_pressed.connect(_on_loyalty_item_menu_id_pressed)
+    add_child(_loyalty_item_menu)
+
+func _build_skill_description_dialog() -> void:
+    _skill_description_dialog = AcceptDialog.new()
+    _skill_description_dialog.name = "PetSkillDescriptionDialog"
+    _skill_description_dialog.ok_button_text = "确定"
+    _skill_description_dialog.min_size = Vector2i(300, 130)
+    add_child(_skill_description_dialog)
+
+func _build_mail_delete_dialog() -> void:
+    _mail_delete_dialog = ConfirmationDialog.new()
+    _mail_delete_dialog.name = "MailDeleteDialog"
+    _mail_delete_dialog.title = "删除邮件"
+    _mail_delete_dialog.ok_button_text = "删除"
+    _mail_delete_dialog.cancel_button_text = "取消"
+    _mail_delete_dialog.min_size = Vector2i(300, 130)
+    _mail_delete_dialog.confirmed.connect(_on_mail_delete_confirmed)
+    add_child(_mail_delete_dialog)
+
+func _apply_popup_menu_theme(menu: PopupMenu) -> void:
+    menu.add_theme_font_size_override("font_size", 12)
+    menu.add_theme_color_override("font_color", TEXT_COLOR)
+    menu.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+    menu.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    menu.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 3))
+
+func _show_status_menu(pet_uuid: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_TAB_INDEX or not _asset_data_by_key.has(pet_uuid):
+        return
+
+    var data := _asset_data_by_key[pet_uuid] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return
+    _status_menu_pet_uuid = pet_uuid
+    _status_menu.clear()
+    var current_status := int(data["carry_status"])
+    for carry_status in [
+        GPB.PetCarryStatus.PetCarryStatus_Battle,
+        GPB.PetCarryStatus.PetCarryStatus_Mount,
+        GPB.PetCarryStatus.PetCarryStatus_Wait,
+        GPB.PetCarryStatus.PetCarryStatus_Rest,
+    ]:
+        _status_menu.add_item(_carry_status_label(carry_status), carry_status)
+        var item_index := _status_menu.get_item_count() - 1
+        _status_menu.set_item_checked(item_index, carry_status == current_status)
+        _status_menu.set_item_disabled(
+            item_index,
+            carry_status == current_status or carry_status == GPB.PetCarryStatus.PetCarryStatus_Mount
+        )
+        if carry_status == GPB.PetCarryStatus.PetCarryStatus_Mount:
+            _status_menu.set_item_tooltip(item_index, "骑乘权限和运行态暂未接入.")
+    _status_menu.add_item("入库", PET_WAREHOUSE_DEPOSIT_MENU_ID)
+
+    var item := _item_by_asset_key[pet_uuid] as PetStatusListItem
+    var anchor_rect := item.get_status_button_rect()
+    var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
+    _status_menu.popup(Rect2i(popup_position, Vector2i(92, 0)))
+
+func _on_status_menu_id_pressed(carry_status: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_TAB_INDEX or not _asset_data_by_key.has(_status_menu_pet_uuid):
+        return
+    if carry_status == PET_WAREHOUSE_DEPOSIT_MENU_ID:
+        warehouse_deposit_requested.emit(_status_menu_pet_uuid)
+        return
+    if carry_status not in [
+        GPB.PetCarryStatus.PetCarryStatus_Rest,
+        GPB.PetCarryStatus.PetCarryStatus_Battle,
+        GPB.PetCarryStatus.PetCarryStatus_Wait,
+    ]:
+        return
+
+    var data := _asset_data_by_key[_status_menu_pet_uuid] as Dictionary
+    if int(data["carry_status"]) == carry_status:
+        return
+    var pet_uuid := _status_menu_pet_uuid
+    carry_status_selected.emit(pet_uuid, carry_status)
+
+func _request_warehouse_withdraw(pet_uuid: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_WAREHOUSE_TAB_INDEX or not _asset_data_by_key.has(pet_uuid):
+        return
+    warehouse_withdraw_requested.emit(pet_uuid)
+
+func _load_pet_exp_items(item_count_map: Dictionary) -> void:
+    for raw_item_id in item_count_map.keys():
+        var item_id := int(raw_item_id)
+        var item_count := int(item_count_map[raw_item_id])
+        if item_count <= 0:
+            continue
+        var entry = GCfgMgr.item_config.get_by_id(item_id)
+        if entry == null:
+            push_error("角色档案引用不存在的道具配置: item:%d" % item_id)
+            continue
+        if not entry.is_pet_exp_item():
+            continue
+        _pet_exp_item_ids.append(item_id)
+        _pet_exp_item_count_by_id[item_id] = item_count
+    _pet_exp_item_ids.sort_custom(_is_exp_item_before)
+
+func _is_exp_item_before(left_item_id: int, right_item_id: int) -> bool:
+    var left_entry = GCfgMgr.item_config.get_by_id(left_item_id)
+    var right_entry = GCfgMgr.item_config.get_by_id(right_item_id)
+    if int(left_entry.use_exp) == int(right_entry.use_exp):
+        return left_item_id < right_item_id
+    return int(left_entry.use_exp) < int(right_entry.use_exp)
+
+func _load_character_exp_items(item_count_map: Dictionary) -> void:
+    for raw_item_id in item_count_map.keys():
+        var item_id := int(raw_item_id)
+        var item_count := int(item_count_map[raw_item_id])
+        if item_count <= 0:
+            continue
+        var entry = GCfgMgr.item_config.get_by_id(item_id)
+        if entry != null and entry.is_character_exp_item():
+            _character_exp_item_ids.append(item_id)
+            _character_exp_item_count_by_id[item_id] = item_count
+    _character_exp_item_ids.sort_custom(_is_exp_item_before)
+
+func _load_pet_loyalty_items(item_count_map: Dictionary) -> void:
+    for raw_item_id in item_count_map.keys():
+        var item_id := int(raw_item_id)
+        var item_count := int(item_count_map[raw_item_id])
+        if item_count <= 0:
+            continue
+        var entry = GCfgMgr.item_config.get_by_id(item_id)
+        if entry != null and entry.is_pet_loyalty_item():
+            _pet_loyalty_item_ids.append(item_id)
+            _pet_loyalty_item_count_by_id[item_id] = item_count
+    _pet_loyalty_item_ids.sort_custom(_is_pet_loyalty_item_before)
+
+func _is_pet_loyalty_item_before(left_item_id: int, right_item_id: int) -> bool:
+    var left_entry = GCfgMgr.item_config.get_by_id(left_item_id)
+    var right_entry = GCfgMgr.item_config.get_by_id(right_item_id)
+    if int(left_entry.use_loyalty) == int(right_entry.use_loyalty):
+        return left_item_id < right_item_id
+    return int(left_entry.use_loyalty) < int(right_entry.use_loyalty)
+
+func _update_loyalty_add_button(data: Dictionary) -> void:
+    loyalty_add_button.visible = (
+        _current_collection_tab_index == ASSET_PET_TAB_INDEX
+        and int(data.get("asset_type", -1)) == ASSET_TYPE_PET
+    )
+    if not loyalty_add_button.visible:
+        _loyalty_item_menu.hide()
+        _loyalty_item_menu_pet_uuid = 0
+        return
+    if int(data["loyalty"]) >= PET_MAX_LOYALTY:
+        loyalty_add_button.disabled = true
+        loyalty_add_button.tooltip_text = "宠物忠诚度已满, 不能使用宠物罐头."
+        return
+    if _pet_loyalty_item_ids.is_empty():
+        loyalty_add_button.disabled = true
+        loyalty_add_button.tooltip_text = "没有可用的宠物罐头."
+        return
+    loyalty_add_button.disabled = false
+    loyalty_add_button.tooltip_text = "选择一个宠物罐头增加当前宠物忠诚度."
+
+func _on_loyalty_add_button_pressed() -> void:
+    if (
+        _current_collection_tab_index != ASSET_PET_TAB_INDEX
+        or loyalty_add_button.disabled
+        or not _asset_data_by_key.has(_selected_asset_key)
+    ):
+        return
+    var data := _asset_data_by_key[_selected_asset_key] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET or int(data["loyalty"]) >= PET_MAX_LOYALTY:
+        return
+
+    _loyalty_item_menu_pet_uuid = int(data["uuid"])
+    _loyalty_item_menu.clear()
+    for item_id in _pet_loyalty_item_ids:
+        var entry = GCfgMgr.item_config.get_by_id(item_id)
+        var item_count := int(_pet_loyalty_item_count_by_id.get(item_id, 0))
+        if entry == null or item_count <= 0:
+            continue
+        _loyalty_item_menu.add_item(
+            "%s x%d (+%d 忠诚)" % [entry.name, item_count, int(entry.use_loyalty)],
+            item_id
+        )
+
+    if _loyalty_item_menu.get_item_count() == 0:
+        loyalty_add_button.disabled = true
+        loyalty_add_button.tooltip_text = "没有可用的宠物罐头."
+        return
+    var anchor_rect := loyalty_add_button.get_global_rect()
+    var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
+    _loyalty_item_menu.popup(Rect2i(popup_position, Vector2i(260, 0)))
+
+func _on_loyalty_item_menu_id_pressed(item_id: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_TAB_INDEX or not _asset_data_by_key.has(_loyalty_item_menu_pet_uuid):
+        return
+    var data := _asset_data_by_key[_loyalty_item_menu_pet_uuid] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET or int(data["loyalty"]) >= PET_MAX_LOYALTY:
+        return
+    if int(_pet_loyalty_item_count_by_id.get(item_id, 0)) <= 0:
+        return
+    var entry = GCfgMgr.item_config.get_by_id(item_id)
+    if entry == null or not entry.is_pet_loyalty_item():
+        return
+    pet_loyalty_item_selected.emit(_loyalty_item_menu_pet_uuid, item_id)
+
+func _update_exp_add_button(data: Dictionary) -> void:
+    var asset_type := int(data.get("asset_type", -1))
+    exp_add_button.visible = _current_collection_tab_index == ASSET_PET_TAB_INDEX and asset_type in [ASSET_TYPE_CHARACTER, ASSET_TYPE_PET]
+    if not exp_add_button.visible:
+        _exp_item_menu.hide()
+        _exp_item_menu_asset_key = 0
+        return
+    if bool(data["is_max_level"]):
+        exp_add_button.disabled = true
+        exp_add_button.tooltip_text = "角色已满级, 不能使用经验道具." if asset_type == ASSET_TYPE_CHARACTER else "宠物已满级, 不能使用经验道具."
+        return
+    var has_exp_item := not _character_exp_item_ids.is_empty() if asset_type == ASSET_TYPE_CHARACTER else not _pet_exp_item_ids.is_empty()
+    if not has_exp_item:
+        exp_add_button.disabled = true
+        exp_add_button.tooltip_text = "没有可用的角色经验道具." if asset_type == ASSET_TYPE_CHARACTER else "没有可用的宠物经验道具."
+        return
+    exp_add_button.disabled = false
+    exp_add_button.tooltip_text = "选择一个道具为当前角色增加 EXP." if asset_type == ASSET_TYPE_CHARACTER else "选择一个道具为当前宠物增加 EXP."
+
+func _on_exp_add_button_pressed() -> void:
+    if (
+        _current_collection_tab_index != ASSET_PET_TAB_INDEX
+        or exp_add_button.disabled
+        or not _asset_data_by_key.has(_selected_asset_key)
+    ):
+        return
+    var data := _asset_data_by_key[_selected_asset_key] as Dictionary
+    var asset_type := int(data.get("asset_type", -1))
+    if asset_type not in [ASSET_TYPE_CHARACTER, ASSET_TYPE_PET] or bool(data["is_max_level"]):
+        return
+
+    _exp_item_menu_asset_key = _selected_asset_key
+    _exp_item_menu.clear()
+    var item_ids: Array[int] = _character_exp_item_ids if asset_type == ASSET_TYPE_CHARACTER else _pet_exp_item_ids
+    var item_count_by_id := _character_exp_item_count_by_id if asset_type == ASSET_TYPE_CHARACTER else _pet_exp_item_count_by_id
+    for item_id in item_ids:
+        var entry = GCfgMgr.item_config.get_by_id(item_id)
+        var item_count := int(item_count_by_id.get(item_id, 0))
+        if entry == null or item_count <= 0:
+            continue
+        _exp_item_menu.add_item(
+            "%s x%d (+%d EXP)" % [entry.name, item_count, int(entry.use_exp)],
+            item_id
+        )
+
+    if _exp_item_menu.get_item_count() == 0:
+        exp_add_button.disabled = true
+        exp_add_button.tooltip_text = "没有可用的角色经验道具." if asset_type == ASSET_TYPE_CHARACTER else "没有可用的宠物经验道具."
+        return
+    var anchor_rect := exp_add_button.get_global_rect()
+    var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
+    _exp_item_menu.popup(Rect2i(popup_position, Vector2i(280, 0)))
+
+func _on_exp_item_menu_id_pressed(item_id: int) -> void:
+    if _current_collection_tab_index != ASSET_PET_TAB_INDEX or not _asset_data_by_key.has(_exp_item_menu_asset_key):
+        return
+    var data := _asset_data_by_key[_exp_item_menu_asset_key] as Dictionary
+    var asset_type := int(data.get("asset_type", -1))
+    var entry = GCfgMgr.item_config.get_by_id(item_id)
+    if asset_type == ASSET_TYPE_CHARACTER:
+        if int(_character_exp_item_count_by_id.get(item_id, 0)) <= 0 or entry == null or not entry.is_character_exp_item():
+            return
+        character_exp_item_selected.emit(item_id)
+        return
+    if asset_type == ASSET_TYPE_PET:
+        if int(_pet_exp_item_count_by_id.get(item_id, 0)) <= 0 or entry == null or not entry.is_pet_exp_item():
+            return
+        pet_exp_item_selected.emit(int(data["uuid"]), item_id)
+
+func _show_skills(skills: Array[Dictionary]) -> void:
+    for child in skill_list.get_children():
+        skill_list.remove_child(child)
+        child.queue_free()
+
+    for slot_index in range(PET_SKILL_SLOT_COUNT):
+        var skill_data: Dictionary = skills[slot_index] if slot_index < skills.size() else {}
+        var skill_id := int(skill_data.get("id", 0))
+        var button := Button.new()
+        button.name = "PetSkillSlot%dButton" % (slot_index + 1)
+        button.custom_minimum_size = Vector2(0.0, 22.0)
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.focus_mode = Control.FOCUS_NONE
+        button.add_theme_font_size_override("font_size", 11)
+        button.add_theme_color_override("font_color", TEXT_COLOR)
+        button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+        button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+        button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 2, 3.0))
+        button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 2, 3.0))
+        button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 1, 2, 3.0))
+        button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 2, 3.0))
+        if skill_id == 0:
+            button.text = "✚"
+            button.tooltip_text = "空技能位."
+        else:
+            var skill_name := str(skill_data.get("name", ""))
+            var skill_description := str(skill_data.get("description", ""))
+            button.text = skill_name
+            button.tooltip_text = skill_description
+            button.pressed.connect(_show_skill_description.bind(skill_name, skill_description))
+        skill_list.add_child(button)
+
+func _show_skill_description(skill_name: String, skill_description: String) -> void:
+    if skill_name.is_empty() or skill_description.is_empty():
+        return
+    _skill_description_dialog.title = skill_name
+    _skill_description_dialog.dialog_text = skill_description
+    _skill_description_dialog.popup_centered()
+
+func _show_preview(data: Dictionary) -> void:
+    if int(data.get("asset_type", -1)) == ASSET_TYPE_CHARACTER:
+        _show_character_preview(data)
+        return
+    _show_pet_preview(data)
+
+func _show_pet_preview(data: Dictionary) -> void:
+    _clear_preview()
+    var entry = data["entry"]
+    _preview_asset_id = int(data["pet_id"])
+    _preview_direction = GPB.AssetDirection.AssetDirection_DownLeft
+    var play_info = entry.get_play_info(_preview_direction, GPB.PetAction.PetAction_Stand)
+    var preview_bounds := _calculate_preview_bounds(entry, play_info.ids)
+    if preview_bounds.size.x <= 0.0 or preview_bounds.size.y <= 0.0:
+        push_error("宠物站立动画没有可用显示范围: pet:%d" % _preview_asset_id)
+        return
+
+    var pet_player := PetFramePlayerScript.new() as PetFramePlayer
+    _preview_player = pet_player
+    preview_area.add_child(pet_player)
+    pet_player.play_pet(
+        _preview_asset_id,
+        _preview_direction,
+        GPB.PetAction.PetAction_Stand,
+        Vector2.ZERO
+    )
+    call_deferred("_layout_preview")
+
+func _show_character_preview(data: Dictionary) -> void:
+    _clear_preview()
+    var entry: ConfigCharacter.Entry = data["entry"] as ConfigCharacter.Entry
+    _preview_asset_id = int(data["character_id"])
+    _preview_direction = GPB.AssetDirection.AssetDirection_Down
+    var preview_weapon := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var play_info := entry.get_play_info(_preview_direction, preview_weapon, GPB.CharacterAction.CharacterAction_Stand)
+    var preview_bounds := _calculate_preview_bounds(entry, play_info.ids)
+    if preview_bounds.size.x <= 0.0 or preview_bounds.size.y <= 0.0:
+        push_error("角色站立动画没有可用显示范围: character:%d" % _preview_asset_id)
+        return
+
+    var character_player := CharacterFramePlayerScript.new() as CharacterFramePlayer
+    _preview_player = character_player
+    preview_area.add_child(character_player)
+    character_player.play_character(
+        _preview_asset_id,
+        preview_weapon,
+        _preview_direction,
+        GPB.CharacterAction.CharacterAction_Stand,
+        Vector2.ZERO
+    )
+    call_deferred("_layout_preview")
+
+# 普通详情只在左键按下且命中当前实际绘制帧时旋转, 展示框空白和名称框不会改变方向.
+func _on_preview_area_gui_input(event: InputEvent) -> void:
+    var mouse_button := event as InputEventMouseButton
+    if mouse_button == null or mouse_button.button_index != MOUSE_BUTTON_LEFT or not mouse_button.pressed:
+        return
+    if _preview_player == null or not is_instance_valid(_preview_player):
+        return
+    var frame_rect := _preview_player.get_current_frame_rect()
+    frame_rect.position += _preview_player.position
+    if not frame_rect.has_point(mouse_button.position):
+        return
+    _preview_direction = _next_clockwise_direction(_preview_direction)
+    if _preview_player is CharacterFramePlayer:
+        (_preview_player as CharacterFramePlayer).play_character(
+            _preview_asset_id,
+            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            _preview_direction,
+            GPB.CharacterAction.CharacterAction_Stand,
+            Vector2.ZERO
+        )
+    else:
+        (_preview_player as PetFramePlayer).play_pet(
+            _preview_asset_id,
+            _preview_direction,
+            GPB.PetAction.PetAction_Stand,
+            Vector2.ZERO
+        )
+    _layout_preview()
+    preview_area.accept_event()
+
+func _calculate_preview_bounds(entry, frame_ids: Array[int]) -> Rect2:
+    var has_frame := false
+    var bounds_min := Vector2.ZERO
+    var bounds_max := Vector2.ZERO
+    for frame_id in frame_ids:
+        var frame := entry.frame_by_id.get(int(frame_id), null) as TexturePackerFrame
+        if frame == null:
+            continue
+        var frame_min := -frame.anchor_position
+        var frame_max := frame_min + frame.region.size
+        if not has_frame:
+            bounds_min = frame_min
+            bounds_max = frame_max
+            has_frame = true
+        else:
+            bounds_min = bounds_min.min(frame_min)
+            bounds_max = bounds_max.max(frame_max)
+    if not has_frame:
+        return Rect2()
+    return Rect2(bounds_min, bounds_max - bounds_min)
+
+func _layout_preview() -> void:
+    _layout_pet_preview_identity_panel()
+    _layout_grade_badge()
+    if _preview_player == null or not is_instance_valid(_preview_player):
+        return
+    _preview_player.scale = Vector2.ONE
+    if preview_area.size.x <= 0.0 or preview_area.size.y <= 0.0:
+        return
+
+    # 详情预览始终使用资源真实比例, 即使动画超出预览区域也不缩放或裁切.
+    _preview_player.position = _preview_anchor(preview_area.size)
+
+func _layout_pet_preview_identity_panel() -> void:
+    _layout_preview_identity_panel(pet_preview_identity_panel, preview_area)
+
+func _layout_preview_identity_panel(identity_panel: PanelContainer, identity_area: Control) -> void:
+    if not identity_panel.visible or identity_area.size.x <= 0.0 or identity_area.size.y <= 0.0:
+        return
+    identity_panel.size = identity_panel.get_combined_minimum_size()
+    identity_panel.position = identity_area.size - identity_panel.size - Vector2(4.0, 4.0)
+
+func _layout_grade_badge() -> void:
+    if not grade_badge.visible or preview_area.size.x <= 0.0 or preview_area.size.y <= 0.0:
+        return
+    grade_badge.size = grade_badge.get_combined_minimum_size()
+    grade_badge.position = Vector2(preview_area.size.x - grade_badge.size.x - 4.0, 4.0)
+
+func _clear_preview() -> void:
+    if _preview_player != null and is_instance_valid(_preview_player):
+        if _preview_player.get_parent() != null:
+            _preview_player.get_parent().remove_child(_preview_player)
+        _preview_player.queue_free()
+    _preview_player = null
+    _preview_asset_id = 0
+    _preview_direction = GPB.AssetDirection.AssetDirection_Unknow
+
+func _carry_status_label(status: int) -> String:
+    match status:
+        GPB.PetCarryStatus.PetCarryStatus_Rest:
+            return "休息"
+        GPB.PetCarryStatus.PetCarryStatus_Battle:
+            return "战斗"
+        GPB.PetCarryStatus.PetCarryStatus_Wait:
+            return "等待"
+        GPB.PetCarryStatus.PetCarryStatus_Mount:
+            return "骑乘"
+        _:
+            return "未知"
+
+func _grade_label(grade: int) -> String:
+    match grade:
+        GPB.PetGrade.PetGrade_Common:
+            return "品阶·普通"
+        GPB.PetGrade.PetGrade_Rare:
+            return "品阶·稀有"
+        GPB.PetGrade.PetGrade_Epic:
+            return "品阶·史诗"
+        GPB.PetGrade.PetGrade_Legendary:
+            return "品阶·传说"
+        GPB.PetGrade.PetGrade_Mythic:
+            return "品阶·神话"
+        _:
+            return "品阶·未知"
+
+func _grade_color(grade: int) -> Color:
+    match grade:
+        GPB.PetGrade.PetGrade_Rare:
+            return Color("#45A7FF")
+        GPB.PetGrade.PetGrade_Epic:
+            return Color("#AD6CFF")
+        GPB.PetGrade.PetGrade_Legendary:
+            return Color("#F2A23A")
+        GPB.PetGrade.PetGrade_Mythic:
+            return ERROR_COLOR
+        _:
+            return Color("#C7CCD1")
+
+func _character_rebirth_name_color(rebirth_count: int) -> Color:
+    match rebirth_count:
+        GPB.CharacterRebirthNameColor.CharacterRebirthNameColor_Yellow:
+            return Color("#FFD84A")
+        GPB.CharacterRebirthNameColor.CharacterRebirthNameColor_Green:
+            return Color("#63B84A")
+        GPB.CharacterRebirthNameColor.CharacterRebirthNameColor_Blue:
+            return Color("#45A7FF")
+        GPB.CharacterRebirthNameColor.CharacterRebirthNameColor_Red:
+            return Color("#FF4A4A")
+        GPB.CharacterRebirthNameColor.CharacterRebirthNameColor_Purple:
+            return Color("#AD6CFF")
+        _:
+            return Color.WHITE
+
+func _rarity_color(rarity: int) -> Color:
+    match rarity:
+        GPB.PetRarity.PetRarity_Unknow:
+            return Color("#9AA0A6")
+        GPB.PetRarity.PetRarity_Common:
+            return Color("#F2F2F2")
+        GPB.PetRarity.PetRarity_Rare:
+            return Color("#45A7FF")
+        GPB.PetRarity.PetRarity_Epic:
+            return Color("#B56CFF")
+        GPB.PetRarity.PetRarity_Legendary:
+            return Color("#FF9F43")
+        GPB.PetRarity.PetRarity_Mythic:
+            return Color("#FF4A6E")
+        _:
+            return Color("#9AA0A6")
+
+func _apply_theme() -> void:
+    asset_tabs.add_theme_constant_override("side_margin", 0)
+    asset_tabs.add_theme_font_size_override("font_size", ASSET_TAB_FONT_SIZE)
+    asset_tabs.add_theme_color_override("font_selected_color", TEXT_COLOR)
+    asset_tabs.add_theme_color_override("font_unselected_color", TEXT_COLOR)
+    asset_tabs.add_theme_color_override("font_hovered_color", TEXT_COLOR)
+    asset_tabs.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+    asset_tabs.add_theme_stylebox_override("tab_selected", _tab_style_box(SELECTED_COLOR, GOLD_COLOR, 2))
+    asset_tabs.add_theme_stylebox_override("tab_unselected", _tab_style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1))
+    asset_tabs.add_theme_stylebox_override("tab_hovered", _tab_style_box(HOVER_COLOR, GOLD_COLOR, 1))
+    asset_tabs.add_theme_stylebox_override("tab_disabled", _tab_style_box(DISABLED_COLOR, BORDER_COLOR, 1))
+    asset_tabs.add_theme_stylebox_override("tab_focus", _tab_style_box(Color.TRANSPARENT, GOLD_COLOR, 1))
+    asset_tabs.add_theme_stylebox_override("panel", _style_box(Color.TRANSPARENT, Color.TRANSPARENT, 0))
+    left_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    detail_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    preview_panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 4))
+    combat_log_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    combat_log_text.add_theme_font_size_override("normal_font_size", 13)
+    combat_log_text.add_theme_color_override("default_color", TEXT_COLOR)
+    combat_log_text.add_theme_color_override("font_selected_color", TEXT_COLOR)
+    combat_log_text.add_theme_color_override("selection_color", SELECTED_COLOR)
+    chat_history_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    chat_history.add_theme_font_size_override("normal_font_size", 13)
+    chat_history.add_theme_color_override("default_color", TEXT_COLOR)
+    chat_history.add_theme_color_override("font_selected_color", TEXT_COLOR)
+    chat_history.add_theme_color_override("selection_color", SELECTED_COLOR)
+    chat_input.add_theme_font_size_override("font_size", 13)
+    chat_input.add_theme_color_override("font_color", TEXT_COLOR)
+    chat_input.add_theme_color_override("font_placeholder_color", SECONDARY_TEXT_COLOR)
+    chat_input.add_theme_color_override("caret_color", GOLD_COLOR)
+    chat_input.add_theme_color_override("selection_color", SELECTED_COLOR)
+    chat_input.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
+    chat_input.add_theme_stylebox_override("focus", _style_box(ALTERNATE_PANEL_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    chat_send_button.add_theme_font_size_override("font_size", 13)
+    chat_send_button.add_theme_color_override("font_color", TEXT_COLOR)
+    chat_send_button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    chat_send_button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+    chat_send_button.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+    chat_send_button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+    chat_send_button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3))
+    chat_send_button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 1, 3))
+    chat_send_button.add_theme_stylebox_override("disabled", _style_box(DISABLED_COLOR, BORDER_COLOR, 1, 3))
+    chat_send_button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3))
+    gm_help_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    for command_edit in gm_template_edits:
+        command_edit.add_theme_font_size_override("font_size", 12)
+        command_edit.add_theme_color_override("font_color", TEXT_COLOR)
+        command_edit.add_theme_color_override("font_uneditable_color", TEXT_COLOR)
+        command_edit.add_theme_color_override("selection_color", SELECTED_COLOR)
+        command_edit.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 6.0))
+        command_edit.add_theme_stylebox_override("read_only", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 6.0))
+    for fill_button in gm_template_fill_buttons:
+        _apply_gm_action_button_theme(fill_button)
+    mail_list_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    mail_detail_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    mail_detail_empty_label.add_theme_font_size_override("font_size", 13)
+    mail_detail_empty_label.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    mail_detail_title.add_theme_color_override("font_color", TEXT_COLOR)
+    mail_detail_create_time.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    mail_detail_expire_time.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    mail_detail_body.add_theme_color_override("default_color", TEXT_COLOR)
+    mail_detail_body.add_theme_color_override("font_selected_color", TEXT_COLOR)
+    mail_detail_body.add_theme_color_override("selection_color", SELECTED_COLOR)
+    _apply_gm_action_button_theme(mail_delete_button)
+    for pager_button in [collection_page_previous_button, collection_page_next_button, mail_page_previous_button, mail_page_next_button]:
+        _apply_gm_action_button_theme(pager_button)
+    for pager_label in [collection_page_label, mail_page_label]:
+        pager_label.add_theme_font_size_override("font_size", 12)
+        pager_label.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    item_gm_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    for selector in [item_selector, catalog_grade_selector, catalog_pet_action_selector]:
+        _apply_gm_selector_theme(selector)
+    for button in [item_add_button, catalog_pet_add_button]:
+        _apply_gm_action_button_theme(button)
+    var item_quantity_line_edit := item_quantity_input.get_line_edit()
+    item_quantity_line_edit.add_theme_font_size_override("font_size", 13)
+    item_quantity_line_edit.add_theme_color_override("font_color", TEXT_COLOR)
+    item_quantity_line_edit.add_theme_color_override("caret_color", GOLD_COLOR)
+    item_quantity_line_edit.add_theme_color_override("selection_color", SELECTED_COLOR)
+    item_quantity_line_edit.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
+    item_quantity_line_edit.add_theme_stylebox_override("focus", _style_box(ALTERNATE_PANEL_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    catalog_family_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    catalog_pets_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    catalog_pet_preview_panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 4))
+    catalog_panel_reference_panel.add_theme_stylebox_override("panel", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+    var rebirth_badge_style := _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 1.0)
+    rebirth_badge_style.content_margin_top = 1.0
+    rebirth_badge_style.content_margin_bottom = 1.0
+    rebirth_badge.add_theme_stylebox_override("normal", rebirth_badge_style)
+    var skill_area_style := _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 4.0)
+    skill_area_style.content_margin_top = 4.0
+    skill_area_style.content_margin_bottom = 4.0
+    skill_area_panel.add_theme_stylebox_override("panel", skill_area_style)
+    growth_matrix_panel.add_theme_stylebox_override("panel", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+    var pet_identity_style := _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 2, 2.0)
+    pet_identity_style.content_margin_top = 1.0
+    pet_identity_style.content_margin_bottom = 1.0
+    pet_preview_identity_panel.add_theme_stylebox_override("panel", pet_identity_style)
+    catalog_pet_preview_identity_panel.add_theme_stylebox_override("panel", pet_identity_style)
+    exp_progress.add_theme_stylebox_override("background", _style_box(DISABLED_COLOR, BORDER_COLOR, 1, 3))
+    exp_progress.add_theme_stylebox_override("fill", _style_box(EXP_COLOR, EXP_COLOR, 0, 3))
+    for add_button: Button in [exp_add_button, character_charm_add_button]:
+        add_button.add_theme_font_size_override("font_size", 15)
+        add_button.add_theme_color_override("font_color", TEXT_COLOR)
+        add_button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+        add_button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+        add_button.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+        add_button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+        add_button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3))
+        add_button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 1, 3))
+        add_button.add_theme_stylebox_override("disabled", _style_box(DISABLED_COLOR, BORDER_COLOR, 1, 3))
+        add_button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3))
+    _apply_gm_action_button_theme(character_attribute_reset_button)
+    character_attribute_reset_button.add_theme_font_size_override("font_size", 14)
+
+    for label in get_tree().get_nodes_in_group("asset_primary_text"):
+        if is_ancestor_of(label):
+            (label as Label).add_theme_color_override("font_color", TEXT_COLOR)
+    for label in get_tree().get_nodes_in_group("asset_secondary_text"):
+        if is_ancestor_of(label):
+            (label as Label).add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+
+    var character_row_color_by_group := {
+        "character_durability_text": HP_COLOR,
+        "character_attack_text": FIRE_COLOR,
+        "character_defense_text": EARTH_COLOR,
+        "character_agility_text": WIND_COLOR,
+        "character_charm_text": Color.WHITE,
+    }
+    for group_name: String in character_row_color_by_group:
+        for label in get_tree().get_nodes_in_group(group_name):
+            if is_ancestor_of(label):
+                (label as Label).add_theme_color_override("font_color", character_row_color_by_group[group_name] as Color)
+
+    exp_value.add_theme_color_override("font_color", Color.WHITE)
+    for durability_label in [initial_durability_value, current_durability_value, predicted_durability_value]:
+        durability_label.add_theme_color_override("font_color", HP_COLOR)
+    character_available_point_label.add_theme_color_override("font_color", AVAILABLE_POINT_COLOR)
+    character_dp_label.add_theme_color_override("font_color", GOLD_COLOR)
+    combat_power_label.add_theme_color_override("font_color", GOLD_COLOR)
+    combat_power_value.add_theme_color_override("font_color", GOLD_COLOR)
+    for growth_label in [total_growth_value, durability_growth_value, attack_growth_value, defense_growth_value, agility_growth_value]:
+        growth_label.add_theme_color_override("font_color", EARTH_COLOR)
+    catalog_growth_rate_label.add_theme_color_override("font_color", EARTH_COLOR)
+    var prediction_line_edit := prediction_level_input.get_line_edit()
+    prediction_line_edit.add_theme_font_size_override("font_size", 12)
+    prediction_line_edit.add_theme_color_override("font_color", TEXT_COLOR)
+    prediction_line_edit.add_theme_color_override("caret_color", GOLD_COLOR)
+    prediction_line_edit.add_theme_color_override("selection_color", SELECTED_COLOR)
+    prediction_line_edit.add_theme_stylebox_override("normal", _style_box(DISABLED_COLOR, BORDER_COLOR, 1, 3))
+    prediction_line_edit.add_theme_stylebox_override("focus", _style_box(DISABLED_COLOR, GOLD_COLOR, 1, 3))
+    grade_badge.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 2.0))
+
+func _apply_catalog_family_button_theme(button: Button) -> void:
+    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_color_override("font_color", TEXT_COLOR)
+    button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+    button.add_theme_color_override("font_focus_color", TEXT_COLOR)
+    button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+    button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3))
+    button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 2, 3))
+    button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3))
+
+func _apply_gm_selector_theme(selector: OptionButton) -> void:
+    selector.add_theme_font_size_override("font_size", 13)
+    selector.add_theme_color_override("font_color", TEXT_COLOR)
+    selector.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    selector.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+    selector.add_theme_color_override("font_focus_color", TEXT_COLOR)
+    selector.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
+    selector.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    selector.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    selector.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3, 8.0))
+
+func _apply_gm_action_button_theme(button: Button) -> void:
+    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_color_override("font_color", TEXT_COLOR)
+    button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+    button.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+    button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3))
+    button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3))
+    button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 1, 3))
+    button.add_theme_stylebox_override("disabled", _style_box(DISABLED_COLOR, BORDER_COLOR, 1, 3))
+    button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3))
+
+func _apply_catalog_pet_button_theme(button: Button, name_color: Color) -> void:
+    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_color_override("font_color", name_color)
+    button.add_theme_color_override("font_hover_color", name_color)
+    button.add_theme_color_override("font_pressed_color", name_color)
+    button.add_theme_color_override("font_focus_color", name_color)
+    button.add_theme_stylebox_override("normal", _catalog_pet_button_style_box(BACKGROUND_COLOR, BORDER_COLOR, 1))
+    button.add_theme_stylebox_override("hover", _catalog_pet_button_style_box(HOVER_COLOR, GOLD_COLOR, 1))
+    button.add_theme_stylebox_override("pressed", _catalog_pet_button_style_box(SELECTED_COLOR, GOLD_COLOR, 2))
+    button.add_theme_stylebox_override("focus", _catalog_pet_button_style_box(Color.TRANSPARENT, GOLD_COLOR, 1))
+
+func _catalog_pet_button_style_box(fill_color: Color, border_color: Color, border_width: int) -> StyleBoxFlat:
+    var style := _style_box(fill_color, border_color, border_width, 3, 8.0)
+    style.content_margin_right = 48.0
+    return style
+
+func _tab_style_box(fill_color: Color, border_color: Color, border_width: int) -> StyleBoxFlat:
+    var style := _style_box(fill_color, border_color, border_width, 4, ASSET_TAB_HORIZONTAL_MARGIN)
+    style.content_margin_top = ASSET_TAB_VERTICAL_MARGIN
+    style.content_margin_bottom = ASSET_TAB_VERTICAL_MARGIN
+    return style
+
+func _style_box(fill_color: Color, border_color: Color, border_width: int, corner_radius: int = 0, horizontal_padding: float = 0.0) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill_color
+    style.border_color = border_color
+    style.border_width_left = border_width
+    style.border_width_top = border_width
+    style.border_width_right = border_width
+    style.border_width_bottom = border_width
+    style.corner_radius_top_left = corner_radius
+    style.corner_radius_top_right = corner_radius
+    style.corner_radius_bottom_right = corner_radius
+    style.corner_radius_bottom_left = corner_radius
+    style.content_margin_left = horizontal_padding
+    style.content_margin_right = horizontal_padding
+    return style

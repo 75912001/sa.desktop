@@ -1,0 +1,97 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/tray/setting/pet.status.list.item.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/tray/setting/element.icon.row.gd" id="2_element"]
+
+[node name="PetStatusListItem" type="Button"]
+custom_minimum_size = Vector2(176, 62)
+layout_mode = 2
+toggle_mode = true
+script = ExtResource("1_item")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 5
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PetNameLabel" type="Label" parent="Margin/Content/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "宠物"
+text_overrun_behavior = 3
+
+[node name="RenameButton" type="Button" parent="Margin/Content/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 22)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "修改宠物昵称."
+theme_override_font_sizes/font_size = 12
+text = "✏️"
+
+[node name="StatusButton" type="Button" parent="Margin/Content/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 22)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "休息"
+
+[node name="SummaryRow" type="HBoxContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="LevelLabel" type="Label" parent="Margin/Content/SummaryRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "Lv.140"
+text_overrun_behavior = 3
+
+[node name="HpLabel" type="Label" parent="Margin/Content/SummaryRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "HP 9999"
+text_overrun_behavior = 3
+
+[node name="ElementSpacer" type="Control" parent="Margin/Content/SummaryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ElementIconRow" type="HBoxContainer" parent="Margin/Content/SummaryRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 16)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_element")
+show_values = false
