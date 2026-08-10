@@ -13,13 +13,13 @@ config_version=5
 config/name="sa.desktop"
 run/main_scene="uid://bq4wq8j4y0gk1"
 config/features=PackedStringArray("4.6", "Forward Plus")
+run/max_fps=60
 boot_splash/bg_color=Color(0, 0, 0, 0)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
 
 [autoload]
 
-YAML="*uid://ihqfb76y0nfd"
 GPB="*res://proto/sa.pb.gd"
 GPetCalculator="*res://scripts/common/pet.attribute.calculator.gd"
 GCfgMgr="*res://scripts/config/manager.gd"
@@ -32,19 +32,19 @@ GTray="*res://scripts/tray/tray.gd"
 
 [display]
 
-window/size/viewport_width=800
-window/size/viewport_height=600
+window/size/viewport_width=640
+window/size/viewport_height=480
 window/size/resizable=false
 window/size/borderless=true
 window/size/transparent=true
-window/size/window_width_override=800
-window/size/window_height_override=600
+window/size/window_width_override=640
+window/size/window_height_override=480
 window/per_pixel_transparency/allowed=true
 window/per_pixel_transparency/enabled=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/miniyaml/plugin.cfg", "res://addons/godobuf/plugin.cfg")
+enabled=PackedStringArray("res://addons/godobuf/plugin.cfg")
 
 [physics]
 

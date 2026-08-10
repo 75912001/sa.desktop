@@ -1,23 +1,20 @@
 extends Control
 
-# 这个测试用于手动观察同类型宠物合并后的锚点对齐效果.
-# 宠物 ID 按百位分组, 例如 4000101 到 4000106 会被归为 40001 组并同屏显示.
-# 页面上的动作, 方向, 播放, 帧步进, 循环和辅助线控制都会同步作用到当前组的所有宠物.
+# 这个测试用于手动观察同系别宠物的动作和锚点对齐效果.
+# 宠物按照 config/pet.yaml 中的系别分组, 选择系别后同屏显示该系别的全部宠物.
+# 页面上的动作, 方向, 播放, 帧步进, 循环和辅助线控制都会同步作用到当前系别的所有宠物.
 #
 # Godot 学习提示:
 # - 这个脚本继承 Control, 因为测试页本质是一个工具 UI, 不是桌宠运行时的透明小窗口.
 # - UI 骨架在 test_pet_offsets.tscn 中声明, 预览格中的 PanelContainer, Label, Node2D 和 PetFramePlayer 由代码动态创建.
 # - PetFramePlayer 是 Node2D, 负责接收宠物播放数据; 底层 FramePlayer 按图集 region 直接绘制当前帧.
-# - AssetsConfig 先准备同 ID 帧表, ConfigPet.load() 读取 pet.yaml, ConfigPet.assemble() 挂载帧表引用, ConfigPet.get_by_id() 按需懒加载图集, 预览卡片把播放器放到固定锚点后再把帧序列交给 PetFramePlayer.
-# - 阅读时建议从 _ready() 开始, 再看 _load_pet_groups(), _create_preview() 和 _apply_animation_to_all(), 这几段覆盖了测试页的核心流程.
+# - AssetsConfig 先按宠物名称准备帧表, ConfigPet.load() 读取 pet.yaml, ConfigPet.assemble() 挂载帧表引用, ConfigPet.get_by_id() 按需懒加载图集, 预览卡片把播放器放到固定锚点后再把帧序列交给 PetFramePlayer.
+# - 阅读时建议从 _ready() 开始, 再看 _load_pet_families(), _create_preview() 和 _apply_animation_to_all(), 这几段覆盖了测试页的核心流程.
 
 # PetFramePlayer 是实际接收宠物帧序列的播放器脚本.
 # 这里用 preload 提前加载脚本资源, 后续可以通过 PetFramePlayerScript.new() 动态创建多个播放器实例.
 const PetFramePlayerScript := preload("res://scripts/animation/pet.player.gd")
 
-# 默认宠物 ID 只用于推导默认分组.
-# 4000101 / 100 = 40001, 所以测试页默认打开 40001 这一组同类宠物.
-const DEFAULT_PET_ID := 4000101
 # 测试窗口尺寸. 这个页面需要同时放下多只宠物和控制按钮, 所以使用比桌宠主窗口更大的普通窗口.
 const TEST_WINDOW_SIZE := Vector2i(1180, 820)
 # 单个宠物预览区域大小. 它决定每个 Panel 里可裁剪显示的动画范围.
@@ -25,19 +22,16 @@ const PREVIEW_CELL := Vector2i(260, 220)
 # 预览格里的固定锚点位置.
 # FramePlayer 的局部原点就是动画锚点, 所以所有宠物都放到同一个父坐标, 便于观察帧内锚点是否稳定.
 const PREVIEW_ANCHOR_POSITION := Vector2(130.0, 132.0)
-# 宠物分组规则. 4000101 到 4000199 都会归到 40001 组, 用来观察相同类型或相近编号宠物.
-const GROUP_DIVISOR := 100
-const GROUP_DIVISOR_FLOAT := 100.0
 # 宠物测试页的 UI 仍显示动作和方向字符串, 但动画构建前会转换为运行期枚举.
-const ACTIONS := ["attack", "faint", "hurt", "defense", "stand", "walk", "attackShort"]
+const ACTIONS := ["attack", "faint", "hurt", "defense", "stand", "walk"]
 const DIRECTIONS := ["down", "downleft", "left", "upleft", "up", "upright", "right", "downright"]
 # @onready 表示等 .tscn 中的节点实例化完成后再读取.
 # 百分号语法会按 unique_name_in_owner 查找节点, 需要场景里对应节点设置 unique_name_in_owner = true.
 # 循环开关会同步到所有 PetFramePlayer, 控制动画到末帧后是否回到首帧.
 @onready var _loop_check: CheckBox = %LoopCheck
-# 标题 Label, 显示当前同类组和组内宠物 ID 范围.
+# 标题 Label, 显示当前系别、宠物数量和 ID 范围.
 @onready var _title_label: Label = %Title
-# 同类组下拉框. 每个选项是一组资源完整的宠物, 例如 "40001 (4000101-4000106)".
+# 系别下拉框. 每个选项对应 config/pet.yaml 中一个资源完整的宠物系别.
 @onready var _pet_select: OptionButton = %PetSelect
 # 播放/暂停按钮. 它是 toggle button, pressed=true 表示播放中.
 @onready var _play_button: Button = %PlayButton
@@ -72,15 +66,13 @@ var _direction_group := ButtonGroup.new()
 var _action_buttons: Dictionary[String, Button] = {}
 # 方向名到按钮节点的映射. 左右按钮或键盘切方向时, 需要用它同步按钮外观.
 var _direction_buttons: Dictionary[String, Button] = {}
-# 已发现的宠物分组. key 是分组号, value 是该组内资源完整的宠物 ID 数组.
-# Dictionary[int, Array] 的 key int 是同类分组号, value 中的 Array 元素是 pet_id.
-var _pet_groups: Dictionary[int, Array] = {}
-# 分组号列表. 单独保存排序后的 key, 方便 OptionButton 的 index 和分组号互相转换.
-# Array[int] 中的 int 表示同类分组号.
-var _group_keys: Array[int] = []
-# 当前分组号. 初始值由 DEFAULT_PET_ID 通过 GROUP_DIVISOR 推导.
-var _current_group_key := floori(DEFAULT_PET_ID / GROUP_DIVISOR_FLOAT)
-# 当前分组内实际要显示的宠物 ID.
+# 已发现的宠物系别. key 是系别名称, value 是该系别内资源完整的宠物 ID 数组.
+var _pet_ids_by_family: Dictionary[String, Array] = {}
+# 系别名称列表. 顺序与 config/pet.yaml 中的声明顺序一致, 用于 OptionButton 索引映射.
+var _family_names: Array[String] = []
+# 当前选择的系别名称.
+var _current_family_name := ""
+# 当前系别内实际要显示的宠物 ID.
 # Array[int] 中的 int 表示 pet_id.
 var _current_pet_ids: Array[int] = []
 # 当前创建出来的预览数据列表.
@@ -100,9 +92,9 @@ func _ready() -> void:
     _sync_root_size()
     # 当用户拖拽改变测试窗口大小时, 重新让根 Control 铺满窗口.
     get_viewport().size_changed.connect(_sync_root_size)
-    # 通过 ConfigPet 读取宠物配置, 再结合 assets/pet 中的资源完整性按编号归组.
-    _pet_groups = _load_pet_groups()
-    # 根据可用分组生成顶部下拉框.
+    # 通过 ConfigPet 读取宠物配置, 再按 config/pet.yaml 中的系别组织资源完整的宠物.
+    _pet_ids_by_family = _load_pet_families()
+    # 根据可用系别生成顶部下拉框.
     _build_pet_selector()
     # 根据固定动作列表生成动作单选按钮.
     _build_action_buttons()
@@ -110,17 +102,17 @@ func _ready() -> void:
     _build_direction_buttons()
     # 连接按钮和下拉框信号. 从这里开始 UI 操作会进入对应回调.
     _connect_controls()
-    if _group_keys.is_empty():
-        # 没有可用宠物分组时停止后续加载, UI 会保持错误提示.
+    if _family_names.is_empty():
+        # 没有可用宠物系别时停止后续加载, UI 会保持错误提示.
         return
-    # 创建当前分组内每只宠物的预览 Panel 和播放器.
-    _load_group_data()
+    # 创建当前系别内每只宠物的预览 Panel 和播放器.
+    _load_family_data()
     # 把默认动作和方向应用到全部播放器.
     _apply_animation_to_all()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-    # _unhandled_key_input 只处理没有被按钮/下拉框消费掉的键盘事件.
-    # 这里用于提供键盘快捷键: 左右切方向, 上下切动作.
+func _input(event: InputEvent) -> void:
+    # _input 先于控件处理方向键, 避免系别下拉框获取焦点后吞掉动作和方向快捷键.
+    # 左右切方向, 上下切动作; 完成切换后会阻止同一按键继续传给 UI 控件.
     if not (event is InputEventKey):
         return
 
@@ -132,12 +124,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
     match key_event.keycode:
         KEY_LEFT:
             _step_direction(-1)
+            get_viewport().set_input_as_handled()
         KEY_RIGHT:
             _step_direction(1)
+            get_viewport().set_input_as_handled()
         KEY_UP:
             _step_action(-1)
+            get_viewport().set_input_as_handled()
         KEY_DOWN:
             _step_action(1)
+            get_viewport().set_input_as_handled()
 
 func _apply_test_window_flags() -> void:
     # 偏移测试页需要完整 UI 和深色背景, 因此关闭透明背景, 不沿用桌宠主窗口的透明小窗口行为.
@@ -228,8 +224,8 @@ func _build_direction_buttons() -> void:
                 button.set_pressed_no_signal(true)
 
 func _connect_controls() -> void:
-    # OptionButton.item_selected 传入的是选项 index, 回调里需要再映射到实际分组号.
-    _pet_select.item_selected.connect(_on_group_selected)
+    # OptionButton.item_selected 传入的是选项 index, 回调里需要再映射到实际系别名称.
+    _pet_select.item_selected.connect(_on_family_selected)
     # 播放按钮是 toggle button, 使用 toggled 信号可以直接拿到 pressed 状态.
     _play_button.toggled.connect(_on_play_toggled)
     # bind(-1) 和 bind(1) 把两个按钮复用到同一个逐帧函数.
@@ -244,30 +240,30 @@ func _connect_controls() -> void:
     _loop_check.toggled.connect(_on_loop_toggled)
     _guides_check.toggled.connect(_on_guides_toggled)
 
-func _load_pet_groups() -> Dictionary[int, Array]:
-    # 返回结构: {40001: [4000101, 4000102, ...], 40002: [...]}.
-    # ConfigPet.assemble() 已经在启动阶段断言每个宠物都具备可播放帧表, 这里只确认 ID 存在.
-    # Dictionary[int, Array] 的 key int 是同类分组号, value 中的 Array 元素是 pet_id.
-    var groups: Dictionary[int, Array] = {}
+func _load_pet_families() -> Dictionary[String, Array]:
+    # 返回结构: {"人龙系": [4000277, 4000278, ...], "乌宝宝系": [...]}.
+    # ConfigPet.assemble() 已经在启动阶段断言每个宠物都具备可播放帧表, 这里只按配置系别建立索引.
+    var pet_ids_by_family: Dictionary[String, Array] = {}
     var pet_config: ConfigPet = GCfgMgr.pet_config
     for pet_id in pet_config.get_ids():
         if pet_id <= 0 or not _has_pet_entry(pet_config, pet_id):
             continue
 
-        var group_key := floori(pet_id / GROUP_DIVISOR_FLOAT)
-        if not groups.has(group_key):
-            # Array[int] 中的 int 表示当前分组内的 pet_id.
-            var group_ids: Array[int] = []
-            groups[group_key] = group_ids
-        groups[group_key].append(pet_id)
+        var family_name := pet_config.get_family_name(pet_id)
+        assert(not family_name.is_empty(), "宠物偏移测试缺少系别名称: pet=%d" % pet_id)
+        if not pet_ids_by_family.has(family_name):
+            # Array[int] 中的 int 表示当前系别内的 pet_id.
+            var family_pet_ids: Array[int] = []
+            pet_ids_by_family[family_name] = family_pet_ids
+        pet_ids_by_family[family_name].append(pet_id)
 
-    for group_key in groups.keys():
-        # 同组内排序后, 预览顺序稳定, 也方便肉眼比较相邻编号宠物.
-        # Array[int] 中的 int 表示同组内资源完整的 pet_id.
-        var ids: Array[int] = groups[group_key]
+    for family_name in pet_ids_by_family.keys():
+        # 同系别内按 ID 排序, 让预览顺序稳定.
+        # Array[int] 中的 int 表示同系别内资源完整的 pet_id.
+        var ids: Array[int] = pet_ids_by_family[family_name]
         ids.sort()
 
-    return groups
+    return pet_ids_by_family
 
 func _has_pet_entry(pet_config: ConfigPet, pet_id: int) -> bool:
     # 可播放资源完整性已经由 ConfigPet.assemble() 断言, 测试页扫描分组时只查 ID, 不触发图集懒加载.
@@ -276,33 +272,27 @@ func _has_pet_entry(pet_config: ConfigPet, pet_id: int) -> bool:
 func _build_pet_selector() -> void:
     # 重建下拉框前先清空旧数据, 这样重新加载或未来扩展刷新时不会重复追加.
     _pet_select.clear()
-    _group_keys.clear()
-    if _pet_groups.is_empty():
-        # 没有任何可用分组时禁用下拉框, 并在标题和信息区给出明确提示.
+    _family_names.clear()
+    if _pet_ids_by_family.is_empty():
+        # 没有任何可用系别时禁用下拉框, 并在标题和信息区给出明确提示.
         _pet_select.disabled = true
-        _title_label.text = "同类宠物偏移播放测试"
+        _title_label.text = "宠物系别动作测试"
         _info_label.text = "没有找到资源完整的宠物"
         return
 
-    for group_key in _pet_groups.keys():
-        _group_keys.append(int(group_key))
-    # 排序后 OptionButton 顺序稳定.
-    _group_keys.sort()
+    # Dictionary 保留插入顺序, 因此系别下拉框顺序与 pet.yaml 的声明顺序一致.
+    for raw_family_name in _pet_ids_by_family.keys():
+        _family_names.append(str(raw_family_name))
 
-    # 默认选择由 DEFAULT_PET_ID 推导出来的组; 如果该组不存在, 就保留第一个可用组.
-    var selected_index := 0
-    for index in range(_group_keys.size()):
-        var group_key := _group_keys[index]
-        # Array[int] 中的 int 表示当前下拉项对应分组内的 pet_id.
-        var ids: Array[int] = _pet_groups[group_key]
-        # 显示格式如 "40001 (4000101-4000106)", 便于确认当前对比的是哪一类宠物.
-        _pet_select.add_item("%d (%s)" % [group_key, _format_id_range(ids)])
-        if group_key == _current_group_key:
-            selected_index = index
+    for family_name in _family_names:
+        # Array[int] 中的 int 表示当前系别内的 pet_id.
+        var ids: Array[int] = _pet_ids_by_family[family_name]
+        # 显示格式如 "人龙系 (8只, 4000277-4000639)", 便于确认当前测试范围.
+        _pet_select.add_item("%s (%d只, %s)" % [family_name, ids.size(), _format_id_range(ids)])
 
-    _current_group_key = _group_keys[selected_index]
-    _current_pet_ids = _typed_id_array(_pet_groups[_current_group_key])
-    _pet_select.select(selected_index)
+    _current_family_name = _family_names[0]
+    _current_pet_ids = _typed_id_array(_pet_ids_by_family[_current_family_name])
+    _pet_select.select(0)
     _update_title()
 
 func _typed_id_array(raw_ids: Array) -> Array[int]:
@@ -323,19 +313,19 @@ func _format_id_range(ids: Array) -> String:
         return str(ids[0])
     return "%s-%s" % [str(ids[0]), str(ids[ids.size() - 1])]
 
-func _load_group_data() -> void:
-    # 切换分组后, 旧预览节点不再对应当前宠物, 需要全部清理后重建.
+func _load_family_data() -> void:
+    # 切换系别后, 旧预览节点不再对应当前宠物, 需要全部清理后重建.
     _clear_previews()
     _update_title()
 
     for pet_id in _current_pet_ids:
-        # 每个宠物创建一个独立预览字典和 Panel.
+        # 当前系别的每个宠物都创建一个独立预览字典和 Panel.
         var preview: Dictionary = _create_preview(pet_id)
         _pet_previews.append(preview)
         _preview_grid.add_child(preview["panel"])
 
     if _pet_previews.is_empty():
-        _info_label.text = "加载失败: group=%d" % _current_group_key
+        _info_label.text = "加载失败: family=%s" % _current_family_name
 
 func _create_preview(pet_id: int) -> Dictionary:
     # PanelContainer 是单个宠物预览卡片的最外层节点, 用于让每个宠物有清晰边界.
@@ -348,7 +338,7 @@ func _create_preview(pet_id: int) -> Dictionary:
     vbox.add_theme_constant_override("separation", 6)
     panel.add_child(vbox)
 
-    # 标题显示宠物 ID. 如果加载失败, 后面会改成 "加载失败" 文案.
+    # 标题先显示宠物 ID. 加载成功后补充名称, 加载失败时改成失败文案.
     var title := Label.new()
     title.text = str(pet_id)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -384,6 +374,7 @@ func _create_preview(pet_id: int) -> Dictionary:
             "animation_name": "",
         }
 
+    title.text = "%s (%d)" % [pet_entry.name, pet_id]
     # 所有宠物共用同一个预览锚点, 这样动作或方向切换时不会因为内容范围不同而移动播放器.
     root.position = PREVIEW_ANCHOR_POSITION
     player.position = Vector2.ZERO
@@ -435,14 +426,11 @@ func _apply_animation_to_all() -> void:
 
         # 记录实际播放动画名, 后续如果需要显示每只宠物状态可直接读取.
         preview["animation_name"] = requested_animation
-        var play_speed := Constants.ANIMATION_DEFAULT_SPEED
-        if requested_action == GPB.PetAction.PetAction_Walk:
-            play_speed = Constants.ANIMATION_WALK_SPEED
         player.play(
             pet_entry.atlas,
             pet_entry.frame_by_id,
             play_info.ids,
-            play_speed,
+            play_info.frames_per_second,
             _loop_check.button_pressed
         )
         player.position = Vector2.ZERO
@@ -468,20 +456,20 @@ func _on_direction_toggled(pressed: bool, direction: String) -> void:
     _current_direction = direction
     _apply_animation_to_all()
 
-func _on_group_selected(index: int) -> void:
-    # OptionButton 给的是选项索引, 需要先检查范围, 再映射到 _group_keys 中的分组号.
-    if index < 0 or index >= _group_keys.size():
+func _on_family_selected(index: int) -> void:
+    # OptionButton 给的是选项索引, 需要先检查范围, 再映射到 _family_names 中的系别名称.
+    if index < 0 or index >= _family_names.size():
         return
 
-    var group_key := _group_keys[index]
-    if group_key == _current_group_key:
+    var family_name := _family_names[index]
+    if family_name == _current_family_name:
         # 选择未变化时不重复重建预览节点.
         return
 
-    # 切换分组后, 当前宠物列表, 预览节点和动画都需要刷新.
-    _current_group_key = group_key
-    _current_pet_ids = _typed_id_array(_pet_groups[_current_group_key])
-    _load_group_data()
+    # 切换系别后, 当前宠物列表, 预览节点和动画都需要刷新.
+    _current_family_name = family_name
+    _current_pet_ids = _typed_id_array(_pet_ids_by_family[_current_family_name])
+    _load_family_data()
     _apply_animation_to_all()
 
 func _on_play_toggled(pressed: bool) -> void:
@@ -621,14 +609,13 @@ func _pet_action_from_key(key: String) -> int:
             return GPB.PetAction.PetAction_Stand
         "walk":
             return GPB.PetAction.PetAction_Walk
-        "attackShort":
-            return GPB.PetAction.PetAction_AttackShort
         _:
             return GPB.PetAction.PetAction_Unknow
 
 func _update_title() -> void:
-    # 标题显示当前同类组和宠物 ID 范围, 方便截图或录屏时判断正在比较哪组资源.
-    _title_label.text = "同类宠物偏移播放测试: %d (%s)" % [
-        _current_group_key,
+    # 标题显示当前系别、宠物数量和 ID 范围, 方便截图或录屏时判断正在测试哪类资源.
+    _title_label.text = "宠物系别动作测试: %s (%d只, %s)" % [
+        _current_family_name,
+        _current_pet_ids.size(),
         _format_id_range(_current_pet_ids),
     ]

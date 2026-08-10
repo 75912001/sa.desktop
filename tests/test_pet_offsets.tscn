@@ -49,11 +49,11 @@ theme_override_constants/separation = 8
 
 [node name="PetLabel" type="Label" parent="ScrollContainer/VBox/Bar1" unique_id=662218406]
 layout_mode = 2
-text = "宠物"
+text = "系别"
 
 [node name="PetSelect" type="OptionButton" parent="ScrollContainer/VBox/Bar1" unique_id=1208994553]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 
 [node name="LoopCheck" type="CheckBox" parent="ScrollContainer/VBox/Bar1" unique_id=1107300689]

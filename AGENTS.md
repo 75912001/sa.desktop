@@ -11,29 +11,34 @@
 - 修改本项目代码、配置、场景、插件、资源管线或启动流程时, 必须同步检查 `README.md` 是否需要更新.
 - `README.md` 至少应覆盖项目定位、MVP 范围、架构、资源管线、核心模块、目录说明、测试清单和待改进项.
 - 修改窗口行为、托盘行为、鼠标穿透、透明窗口、资源生成、动画播放或设置持久化时, 必须同步更新相关设计说明.
+- 通过原版客户端、原版服务端源码、反编译结果、原始资源或原版实机观察确认的规则和说明, 必须在同一轮同步记录到 `docs/原版本说明.md`. 后续复刻原版功能前必须先检查该文档, 只允许把有明确证据的结论写入已确认规则; 推测和用途未明的资源必须单独标为待确认, 不得作为实现依据.
 - 如果相关文档需要更新, 必须在同一轮改动中一起更新.
 - 如果确认无需更新文档, 最终回复中必须说明已检查哪些文档以及为什么无需修改.
 
 # Godot 开发约定
 
 - 项目目标版本为 Godot 4.6, 第一版优先支持 Windows.
-- 优先使用 GDScript 和 Godot 原生能力, 避免过早引入 Win32/GDExtension.
+- 业务逻辑优先使用 GDScript 和 Godot 原生能力; 只有经过性能或平台能力验证后才引入 GDExtension, 当前 YAML 读写统一使用 `addons/yaml`.
 - 不手工修改 `.godot/` 目录内容, `.godot/` 视为 Godot 编辑器生成缓存.
 - 修改 `project.godot` 前必须说明原因, 并确认是否影响窗口、插件、主场景、渲染或导出行为.
 - 主窗口行为优先通过 Godot `DisplayServer` 实现, 包括透明、无边框、置顶、窗口位置、窗口大小和鼠标穿透.
 - 桌宠移动采用小窗口移动模型, 不默认使用全屏透明覆盖层.
-- 新增场景放入 `scenes/`, 新增脚本放入 `scripts/`, 新增配置放入 `config/`, 新增协议放入 `proto/`; 修改 `proto/*.proto` 后运行 `./proto/gen.sh`, 输出 `proto/sa.pb.gd`.
+- 新增场景放入 `scenes/`, 新增脚本放入 `scripts/`, 新增配置放入 `config/`, 新增协议放入 `proto/`; 修改 `proto/*.proto` 后运行 `./cp.proto.from.server.and.gen.sh`, 输出 `proto/sa.pb.gd`.
 - 主运行场景为 `scenes/main.window.tscn`, 业务内容通过 `MainWindow/ContentRoot` 在 `scenes/character.create.tscn`、`scenes/game.tscn`、`scenes/combat.tscn` 间切换, 不额外创建新窗口.
-- `project.godot` 的 Autoload 顺序保持为 `YAML -> GPB -> GCfgMgr -> GRecord -> GTray`.
+- Godot YAML GDExtension 在 Autoload 初始化前注册全局 `YAML` 类; `project.godot` 的 Autoload 顺序保持为 `GPB -> GPetCalculator -> GCfgMgr -> GTrayConfig -> GRecord -> GCombatFormation -> GMainWindowGuideDrawer -> GMainWindow -> GTray`.
 - Windows 真实鼠标穿透依赖 `native/windows_click_through_helper.exe`; 调试或导出穿透相关功能时, 保持其与 `sa.exe` 的 `native/` 相对路径不变.
+
+# 客户端通信约定
+
+- 客户端跨模块通信优先使用 Godot signal. 状态产生方只负责发布业务事件, 订阅方按需独立处理和刷新, 不直接依赖具体界面或其他业务模块, 以降低耦合并支持多个模块同时响应. 模块内部的简单同步流程可继续使用直接调用, 不为使用 signal 而增加无意义中转.
 
 # 资源管线约定
 
-- 优先复用现有 `addons`, 尤其是 `addons/codeandweb.texturepacker` 和 `addons/miniyaml`.
+- 优先复用现有 `addons`, 尤其是 `addons/codeandweb.texturepacker` 和 `addons/yaml`.
 - 现有 PNG、`.tpsheet`、YAML 配置是源数据, 不要为了生成动画资源而复制一套 PNG.
 - TexturePacker 生成的帧资源必须能追溯到原始 `.tpsheet` 和 PNG.
 - 动画资源生成逻辑必须能追溯到 `config/pet.yaml` 中的宠物 ID、方向、动作和帧编号.
-- 第一版主角资源固定为 `assets/pet/4000101`, 扩展多宠物前先完成单宠物桌宠闭环.
+- 宠物资源文件统一使用 `assets/pet/{系别}.{宠物名}.{sprite_id}.png/.tpsheet`, PNG 和 `.tpsheet` 必须同基名.
 - 修改资源配置时, 注意 `config/pet.yaml` 和 `config/character.yaml` 使用 UTF-8.
 - 宠物和角色每帧偏移统一写在对应 `.tpsheet` 的 sprite `offset: [x, y]` 字段, 不再维护独立 offsets JSON; 无 offset 的帧按零偏移处理.
 - 不要手工编辑 Godot 导入缓存来规避真实导入问题.
