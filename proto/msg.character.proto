@@ -36,12 +36,31 @@ message ElementalPoints // todo menglc 优化-移除, 扁平化
   uint32 wind = 4; // 风元素点数, 0-10
 }
 
+// CharacterAttributePoints 保存角色四项基础属性点.
+// 创建角色时四项总和必须为20; 重置时四项与剩余可加点按重置规则校验, 权威总点数不得超过1000.
 message CharacterAttributePoints // todo menglc 优化-移除, 扁平化
 {
-  uint32 vitality = 1; // 体力点数, 0-20
-  uint32 strength = 2; // 腕力点数, 0-20
-  uint32 toughness = 3; // 耐力点数, 0-20
-  uint32 dexterity = 4; // 速度点数, 0-20
+  uint32 vitality = 1; // 体力点数
+  uint32 strength = 2; // 腕力点数
+  uint32 toughness = 3; // 耐力点数
+  uint32 dexterity = 4; // 速度点数
+}
+
+// CharacterAttributeType 标识角色可消耗 available_point 提升的基础属性.
+enum CharacterAttributeType {
+  CharacterAttributeType_Unspecified = 0; // 未指定属性, proto3 enum 默认值
+  CharacterAttributeType_Vitality = 1; // 体力
+  CharacterAttributeType_Strength = 2; // 腕力
+  CharacterAttributeType_Toughness = 3; // 耐力
+  CharacterAttributeType_Dexterity = 4; // 速度
+}
+
+// CharacterProfession 定义角色职业, 数值与原版 PROFESSION_CLASS_TYPE 保持一致.
+enum CharacterProfession {
+  CharacterProfession_None = 0; // 无职业
+  CharacterProfession_Fighter = 1; // 战士
+  CharacterProfession_Wizard = 2; // 巫师
+  CharacterProfession_Hunter = 3; // 猎人
 }
 
 enum CharacterLimit {
@@ -86,12 +105,7 @@ message CharacterBaseRecord {
 
 message CharacterRecord {
   CharacterBaseRecord base = 1; // 角色基础权威数据; 完整角色 key 为 AccountRecord.aid + base.uuid
-
-  uint32 stone = 10; // 石币
-  uint32 shell = 11; // 贝壳
-  uint32 diamond = 12; // 钻石
-
-  //map<uint32, uint64> asset_map = 20; // 资产表, key 为 asset_id, value 为数值
+  map<uint32, uint64> asset_count_map = 20; // 角色独立资产持有数量, key 仅允许 [3490000,3499999], value 为最终持有数量; 缺失等同于 0, 数量为 0 时不持久化
   ItemContainerRecord item_bag = 30; // 角色随身物品背包, 最多容纳 30 种道具或装备实例
   CharacterEquipmentRecord equipment = 40; // 角色当前穿戴装备; 新角色初始化为空消息, 未穿戴部位保持未设置
   //map<uint64, RecordPrimary> record_map = 1000; // 角色临时扩展记录表
@@ -165,4 +179,28 @@ message CharacterSettingSetRes {
   uint64 character_uuid = 1; // 已修改设置的角色 UUID
   bool team_enabled = 2; // 当前登录会话中是否允许组队
   bool duel_enabled = 3; // 当前登录会话中是否允许决斗
+}
+
+//0x00100B#client->gateway#增加角色基础属性-请求
+message CharacterAttributeAddReq {
+  uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号、已上线且不在战斗中
+  CharacterAttributeType attribute_type = 2; // 每次只允许提升一个可分配基础属性
+}
+
+//0x00100C#gateway->client#增加角色基础属性-回复
+message CharacterAttributeAddRes {
+  uint64 character_uuid = 1; // 已增加基础属性的角色 UUID
+  CharacterAttributeType attribute_type = 2; // 本次实际增加的基础属性
+}
+
+//0x00100D#client->gateway#重置角色基础属性-请求
+message CharacterAttributeResetReq {
+  uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号、已上线且不在战斗中
+  CharacterAttributePoints character_attribute = 2; // 客户端在重置弹窗中确认的四项最终属性
+  uint32 available_point = 3; // 分配完成后的剩余可加点
+}
+
+//0x00100E#gateway->client#重置角色基础属性-回复
+message CharacterAttributeResetRes {
+  uint64 character_uuid = 1; // 已重置基础属性的角色 UUID
 }

@@ -11,6 +11,7 @@ import "msg.character.proto";
 import "msg.combat.proto";
 import "msg.gm.proto";
 import "msg.item.proto";
+import "msg.mail.proto";
 import "msg.pet.proto";
 import "record.proto";
 import "cmd.proto";
