@@ -8,20 +8,49 @@ extends Node2D
 # 页面切换只替换 ContentRoot 的子节点, 不调用 change_scene_to_file(),
 # 因此 Autoload、系统托盘和真实 OS 窗口不会被业务页面释放影响.
 
+const FLOATING_MESSAGE_ERROR_COLOR := Color(1.0, 0.25, 0.25, 1.0)
+const FLOATING_MESSAGE_ITEM_ACQUIRED_COLOR := Color("#FFD84A")
+const BATTLE_END_MUSIC_INDEX := 0
+const BATTLE_BGM_INDEX := 5
+const BATTLE_END_MUSIC := preload("res://assets/sound/sabgm_s0.wav")
+const BATTLE_BGM := preload("res://assets/sound/sabgm_b1.wav")
+
 # 当前显示中的业务页面实例.
-# game 场景会按角色槽位缓存, 战斗场景是临时覆盖页; current_scene 只指向当前可见页,
-# 方便 GTray 和战斗消息沿用统一入口判断当前是否处于战斗页.
+# game 和 combat 场景都按角色槽位缓存; current_scene 只指向当前标签可见的页面,
+# 后台角色的战斗通知直接路由到缓存实例, 不会抢占当前角色标签.
 var current_scene: Node = null
 var current_scene_path := ""
 
-# 已上线角色对应的 game 场景缓存.
-# key 是角色槽位下标, value 是该槽位的 game.tscn 实例; 下线时释放对应实例.
+# 已上线角色对应的 game/combat 场景缓存.
+# 两个字典都以角色槽位下标为 key; 角色下线只释放该槽位的全部页面.
 var game_scenes_by_slot: Dictionary = {}
+var combat_scenes_by_slot: Dictionary = {}
 var active_character_slot_index := -1
 
 # ContentRoot 是 main.window.tscn 里的业务页面挂载点.
 # @onready 会等 MainWindow 和子节点都进入场景树后再取节点, 避免脚本加载阶段访问不存在的子节点.
 @onready var content_root: Node2D = get_node_or_null("ContentRoot") as Node2D
+
+var floating_message_layer: CanvasLayer = null
+var floating_message_label: Label = null
+var floating_message_tween: Tween = null
+var queued_floating_message := ""
+var queued_floating_message_color := Color.WHITE
+var has_queued_floating_message := false
+
+# 主窗口只持有一个全局战斗转场实例. 状态字段覆盖截图动画和随后的60Hz物理Tween阵营入场,
+# 用 generation 让标签切换产生的旧异步回调自然失效.
+var combat_transition_controller: CombatTransitionController = null
+var combat_transition_generation := 0
+var combat_transition_slot_index := -1
+var combat_transition_character_uuid := 0
+var combat_transition_kind := ""
+
+# 多角色战斗可以在后台并行, 但客户端始终只播放当前可见角色的音乐.
+# 播放器挂在 MainWindow 下, 使单次战斗结束音乐不会随 CombatScene 退场而被提前释放.
+var combat_music_player: AudioStreamPlayer = null
+var combat_music_slot_index := -1
+var combat_music_kind := ""
 
 # MainWindow 内部创建并持有的窗口行为控制器.
 # WindowController 不作为 Autoload 暴露, 由 MainWindow 统一封装拖拽、缩放、透明度、鼠标穿透和窗口显隐行为.
@@ -40,15 +69,57 @@ func _ready() -> void:
     GMainWindow.main_window = self
     _ensure_window_controller()
     _configure_window()
+    _ensure_combat_transition_controller()
     GTray.initialize()
+
+# 在主窗口上方显示短暂飘字. 调用方可传入语义颜色, 未传入时保持红色错误提示; 新消息会替换旧消息并重启动画.
+func show_floating_message(message: String, color: Color = FLOATING_MESSAGE_ERROR_COLOR) -> void:
+    if _has_active_combat_transition():
+        queued_floating_message = message
+        queued_floating_message_color = color
+        has_queued_floating_message = true
+        return
+    _show_floating_message_now(message, color)
+
+func _show_floating_message_now(message: String, color: Color) -> void:
+    if floating_message_layer == null or not is_instance_valid(floating_message_layer):
+        floating_message_layer = CanvasLayer.new()
+        floating_message_layer.layer = 100
+        add_child(floating_message_layer)
+
+        floating_message_label = Label.new()
+        floating_message_label.position = Vector2(0.0, 80.0)
+        floating_message_label.size = Vector2(float(Constants.WINDOW_SIZE.x), 36.0)
+        floating_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        floating_message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        floating_message_label.add_theme_font_size_override("font_size", 18)
+        floating_message_layer.add_child(floating_message_label)
+
+    if floating_message_tween != null and floating_message_tween.is_valid():
+        floating_message_tween.kill()
+    floating_message_label.text = message
+    floating_message_label.position.y = 80.0
+    floating_message_label.modulate = color
+    floating_message_label.visible = true
+
+    floating_message_tween = create_tween()
+    floating_message_tween.tween_interval(0.8)
+    floating_message_tween.tween_property(floating_message_label, "position:y", 42.0, 1.2)
+    floating_message_tween.parallel().tween_property(floating_message_label, "modulate:a", 0.0, 1.2)
+    floating_message_tween.tween_callback(func() -> void: floating_message_label.visible = false)
 
 # 清空所有业务页面.
 # 重新登录或需要完全重置 ContentRoot 时调用; 普通角色下线只释放对应槽位的 game 场景.
 func clear_scene() -> void:
+    _cancel_active_combat_transition()
+    _stop_combat_music()
     _free_current_transient_scene()
     for slot_key in game_scenes_by_slot.keys():
         _free_scene(game_scenes_by_slot[slot_key])
+    for slot_key in combat_scenes_by_slot.keys():
+        _free_scene(combat_scenes_by_slot[slot_key])
     game_scenes_by_slot.clear()
+    combat_scenes_by_slot.clear()
 
     current_scene = null
     current_scene_path = ""
@@ -73,7 +144,7 @@ func switch_scene(scene_path: String) -> void:
 # 只有服务端确认角色上线后才会调用这里, 因此 character_record 必须是有效的非空槽位记录.
 func ensure_game_scene_for_slot(slot_index: int, character_record) -> Node:
     assert(slot_index >= 0, "角色槽位下标非法: %d" % slot_index)
-    assert(character_record != null and int(character_record.get_uuid()) != 0, "缺少有效角色记录, 无法创建 game 场景.")
+    assert(character_record != null and character_record.get_base() != null and int(character_record.get_base().get_uuid()) != 0, "缺少有效角色记录, 无法创建 game 场景.")
 
     var cached_scene := _valid_game_scene(slot_index)
     if cached_scene != null:
@@ -91,69 +162,331 @@ func ensure_game_scene_for_slot(slot_index: int, character_record) -> Node:
     _set_passive_controls_to_pass(game_scene)
     return game_scene
 
-# 激活指定角色槽位的 game 场景.
-# 如果该槽位没有在线场景, ContentRoot 会保持空内容; 如果当前处于战斗页, 只记录激活槽位,
-# 等战斗结束后再恢复对应 game 场景, 避免设置页切标签打断战斗展示.
+# 激活指定角色槽位当前应显示的场景.
+# 该角色战斗中优先显示 combat, 否则显示 game; 标签切换不会影响其他角色的后台运行态.
 func activate_game_scene_for_slot(slot_index: int) -> void:
+    if _has_active_combat_transition():
+        if slot_index == combat_transition_slot_index:
+            active_character_slot_index = slot_index
+            return
+        _cancel_active_combat_transition()
+
     active_character_slot_index = slot_index
-    if _is_combat_scene_active():
-        return
+    _hide_all_character_scenes()
 
     if slot_index < 0:
-        _hide_all_game_scenes()
         current_scene = null
         current_scene_path = ""
+        _sync_visible_combat_music()
+        return
+
+    var combat_scene := _valid_combat_scene(slot_index)
+    if combat_scene != null:
+        _set_scene_visible(combat_scene, true)
+        current_scene = combat_scene
+        current_scene_path = Constants.COMBAT_SCENE
+        _sync_visible_combat_music()
         return
 
     var game_scene := _valid_game_scene(slot_index)
     if game_scene == null:
-        _hide_all_game_scenes()
         current_scene = null
         current_scene_path = ""
+        _sync_visible_combat_music()
         return
 
-    _hide_all_game_scenes()
     _set_scene_visible(game_scene, true)
     current_scene = game_scene
     current_scene_path = Constants.GAME_SCENE
+    _sync_visible_combat_music()
 
-# 角色下线后释放该槽位 game 场景.
+# 角色下线后释放该槽位的 game 和 combat 场景.
 # 若释放的是当前激活槽位, 主窗口内容立即清空; 其他在线槽位的缓存不受影响.
-func remove_game_scene_for_slot(slot_index: int) -> void:
+func remove_character_scenes_for_slot(slot_index: int) -> void:
+    if _has_active_combat_transition() and combat_transition_slot_index == slot_index:
+        _cancel_active_combat_transition()
+
     var game_scene := _valid_game_scene(slot_index)
     if game_scene != null:
         _free_scene(game_scene)
     game_scenes_by_slot.erase(slot_index)
 
-    if active_character_slot_index == slot_index and not _is_combat_scene_active():
+    var combat_scene := _valid_combat_scene(slot_index)
+    if combat_scene != null:
+        _free_scene(combat_scene)
+    combat_scenes_by_slot.erase(slot_index)
+
+    if active_character_slot_index == slot_index:
         activate_game_scene_for_slot(slot_index)
 
 func get_active_character_slot_index() -> int:
     return active_character_slot_index
 
-# 战斗结束后回到当前激活且仍在线的角色场景.
-# 如果当前激活槽位没有在线 game 场景, ContentRoot 保持空内容.
-func return_to_active_game_scene() -> void:
-    _free_current_transient_scene()
-    activate_game_scene_for_slot(active_character_slot_index)
+# 战斗结算只允许当前可见槽位切换到结束音乐. 后台角色结算不会打断用户正在听的战斗音乐.
+func play_combat_end_music_for_slot(slot_index: int) -> void:
+    var combat_scene := _valid_combat_scene(slot_index)
+    if slot_index != active_character_slot_index or combat_scene == null or current_scene != combat_scene:
+        return
+    _play_combat_music(BATTLE_END_MUSIC, slot_index, "end")
 
-# 切换到战斗内容页并注入开战快照.
-# 当前客户端不再自动生成本地遇敌战斗; 后续 online 战斗逻辑下发 CombatBattleStart 后,
-# MainWindow 只负责隐藏已缓存的 game 场景并挂载临时战斗页, 不参与敌人组选择, 单位生成或战斗规则判断.
-func switch_to_combat(battle_start) -> void:
+# 设置窗口写回屏蔽声音后调用此入口, 保证循环音乐立即停止或按当前可见战斗恢复.
+func refresh_combat_music_for_sound_setting() -> void:
+    _sync_visible_combat_music()
+
+# 指定角色战斗结束后恢复该槽位的game场景并释放combat场景.
+# 当前可见角色先播放退出转场, 后台角色直接恢复; 转场取消时立即完成交接.
+# 游戏场景恢复后只发送一次CombatFlowCompleteReq.
+func return_to_game_scene_for_slot(slot_index: int, character_uuid: int) -> void:
+    var combat_scene := _valid_combat_scene(slot_index)
+    if combat_scene == null:
+        return
+
+    var game_scene := _valid_game_scene(slot_index)
+    assert(game_scene != null, "战斗结束后缺少角色 %d 的非战斗场景." % character_uuid)
+    var should_play_transition := (
+        active_character_slot_index == slot_index
+        and not _has_active_combat_transition()
+        and current_scene == combat_scene
+        and combat_transition_controller != null
+    )
+    if not should_play_transition:
+        _complete_return_to_game_scene(slot_index, character_uuid)
+        return
+
+    var desktop_image := combat_transition_controller.capture_desktop_window()
+    var combat_snapshot := combat_transition_controller.compose_desktop_with_current_viewport(desktop_image)
+
+    _set_scene_visible(combat_scene, false)
+    _set_scene_visible(game_scene, true)
+    current_scene = game_scene
+    current_scene_path = Constants.GAME_SCENE
+    RenderingServer.force_draw(false)
+
+    var game_snapshot := combat_transition_controller.compose_desktop_with_current_viewport(desktop_image)
+    if combat_snapshot == null or game_snapshot == null:
+        _complete_return_to_game_scene(slot_index, character_uuid)
+        return
+
+    var generation := _begin_combat_transition("exit", slot_index, character_uuid)
+    _run_exit_combat_transition(generation, slot_index, character_uuid, combat_snapshot, game_snapshot)
+
+# 为指定角色槽位创建战斗场景并注入开战快照.
+# 当前可见角色先播放进入转场和阵营入场; 后台角色直接完成单位就位并启动战斗.
+func ensure_combat_scene_for_slot(slot_index: int, character_uuid: int, battle_start) -> Node:
+    assert(slot_index >= 0, "角色槽位下标非法: %d" % slot_index)
+    assert(character_uuid > 0, "战斗角色 UUID 无效: %d" % character_uuid)
+    assert(battle_start != null, "开战快照不能为空.")
+
     var packed_scene: PackedScene = load(Constants.COMBAT_SCENE) as PackedScene
     assert(packed_scene != null, "无法加载战斗场景: %s" % Constants.COMBAT_SCENE)
 
-    _free_current_transient_scene()
-    _hide_all_game_scenes()
+    if _has_active_combat_transition() and combat_transition_slot_index == slot_index:
+        _cancel_active_combat_transition()
 
-    current_scene = packed_scene.instantiate()
-    current_scene_path = Constants.COMBAT_SCENE
-    content_root.add_child(current_scene)
-    _set_passive_controls_to_pass(current_scene)
+    var should_play_transition := (
+        active_character_slot_index == slot_index
+        and not _has_active_combat_transition()
+        and current_scene_path == Constants.GAME_SCENE
+        and current_scene == _valid_game_scene(slot_index)
+        and combat_transition_controller != null
+    )
+    var entry_snapshot: Image = null
+    if should_play_transition:
+        entry_snapshot = combat_transition_controller.capture_composited_window()
 
-    assert(current_scene.has_method("start_combat"), "战斗场景缺少 start_combat(battle_start) 入口.")
-    current_scene.call("start_combat", battle_start)
+    var previous_scene := _valid_combat_scene(slot_index)
+    if previous_scene != null:
+        _free_scene(previous_scene)
+
+    var combat_scene := packed_scene.instantiate() as CombatScene
+    assert(combat_scene != null, "战斗场景根节点必须使用 CombatScene 脚本.")
+    _set_scene_visible(combat_scene, false)
+    combat_scenes_by_slot[slot_index] = combat_scene
+    content_root.add_child(combat_scene)
+    _set_passive_controls_to_pass(combat_scene)
+
+    combat_scene.prepare_combat(slot_index, character_uuid, battle_start)
+    if should_play_transition and entry_snapshot != null:
+        _hide_all_character_scenes()
+        _set_scene_visible(combat_scene, true)
+        current_scene = combat_scene
+        current_scene_path = Constants.COMBAT_SCENE
+        var generation := _begin_combat_transition("enter", slot_index, character_uuid)
+        _run_enter_combat_transition(generation, slot_index, combat_scene, entry_snapshot)
+        return combat_scene
+
+    combat_scene.activate_prepared_combat_without_entrance()
+    if active_character_slot_index == slot_index:
+        activate_game_scene_for_slot(slot_index)
+    return combat_scene
+
+func combat_scene_for_slot(slot_index: int) -> Node:
+    return _valid_combat_scene(slot_index)
+
+func _run_enter_combat_transition(
+    generation: int,
+    slot_index: int,
+    combat_scene: CombatScene,
+    entry_snapshot: Image
+) -> void:
+    var transition_completed: bool = await combat_transition_controller.play_enter(entry_snapshot)
+    if not _is_combat_transition_current(generation, "enter", slot_index):
+        return
+    if (
+        not transition_completed
+        or active_character_slot_index != slot_index
+        or _valid_combat_scene(slot_index) != combat_scene
+    ):
+        if is_instance_valid(combat_scene):
+            combat_scene.activate_prepared_combat_without_entrance()
+        _finish_combat_transition(generation)
+        return
+
+    _play_combat_music(BATTLE_BGM, slot_index, "battle")
+    var entrance_completed: bool = await combat_scene.play_camp_entrance()
+    if not _is_combat_transition_current(generation, "enter", slot_index):
+        return
+    if entrance_completed:
+        combat_scene.activate_prepared_combat()
+    else:
+        combat_scene.activate_prepared_combat_without_entrance()
+    _finish_combat_transition(generation)
+
+func _run_exit_combat_transition(
+    generation: int,
+    slot_index: int,
+    character_uuid: int,
+    combat_snapshot: Image,
+    game_snapshot: Image
+) -> void:
+    await combat_transition_controller.play_exit(combat_snapshot, game_snapshot)
+    if not _is_combat_transition_current(generation, "exit", slot_index):
+        return
+    _complete_return_to_game_scene(slot_index, character_uuid)
+    _finish_combat_transition(generation)
+
+func _begin_combat_transition(kind: String, slot_index: int, character_uuid: int) -> int:
+    combat_transition_generation += 1
+    combat_transition_kind = kind
+    combat_transition_slot_index = slot_index
+    combat_transition_character_uuid = character_uuid
+    return combat_transition_generation
+
+func _finish_combat_transition(generation: int) -> void:
+    if generation != combat_transition_generation:
+        return
+    combat_transition_kind = ""
+    combat_transition_slot_index = -1
+    combat_transition_character_uuid = 0
+    _flush_queued_floating_message()
+
+func _cancel_active_combat_transition() -> void:
+    if not _has_active_combat_transition():
+        return
+
+    var transition_kind := combat_transition_kind
+    var slot_index := combat_transition_slot_index
+    var character_uuid := combat_transition_character_uuid
+    combat_transition_generation += 1
+    combat_transition_kind = ""
+    combat_transition_slot_index = -1
+    combat_transition_character_uuid = 0
+    if combat_transition_controller != null and is_instance_valid(combat_transition_controller):
+        combat_transition_controller.cancel()
+
+    var combat_scene := _valid_combat_scene(slot_index) as CombatScene
+    if transition_kind == "enter" and combat_scene != null:
+        combat_scene.activate_prepared_combat_without_entrance()
+    elif transition_kind == "exit":
+        _complete_return_to_game_scene(slot_index, character_uuid)
+    _flush_queued_floating_message()
+
+func _complete_return_to_game_scene(slot_index: int, character_uuid: int) -> void:
+    var combat_scene := _valid_combat_scene(slot_index)
+    if combat_scene == null:
+        return
+
+    _free_scene(combat_scene)
+    combat_scenes_by_slot.erase(slot_index)
+    var game_scene := _valid_game_scene(slot_index)
+    assert(game_scene != null, "战斗结束后缺少角色 %d 的非战斗场景." % character_uuid)
+    if active_character_slot_index == slot_index:
+        _hide_all_character_scenes()
+        _set_scene_visible(game_scene, true)
+        current_scene = game_scene
+        current_scene_path = Constants.GAME_SCENE
+    GTray.send_combat_flow_complete(character_uuid)
+
+func _is_combat_transition_current(generation: int, kind: String, slot_index: int) -> bool:
+    return (
+        generation == combat_transition_generation
+        and combat_transition_kind == kind
+        and combat_transition_slot_index == slot_index
+    )
+
+func _has_active_combat_transition() -> bool:
+    return not combat_transition_kind.is_empty()
+
+func _sync_visible_combat_music() -> void:
+    if _sound_is_muted() or not (current_scene is CombatScene):
+        _stop_combat_music()
+        return
+
+    var combat_scene := current_scene as CombatScene
+    if combat_scene.battle_settlement != null:
+        _play_combat_music(BATTLE_END_MUSIC, active_character_slot_index, "end")
+        return
+    _play_combat_music(BATTLE_BGM, active_character_slot_index, "battle")
+
+func _play_combat_music(stream: AudioStream, slot_index: int, music_kind: String) -> void:
+    if _sound_is_muted():
+        _stop_combat_music()
+        return
+    assert(stream != null, "战斗音乐资源不存在: kind=%s slot=%d." % [music_kind, slot_index])
+    var player := _ensure_combat_music_player()
+    if player.playing and player.stream == stream and combat_music_kind == music_kind:
+        combat_music_slot_index = slot_index
+        return
+    player.stop()
+    player.stream = stream
+    combat_music_slot_index = slot_index
+    combat_music_kind = music_kind
+    player.play()
+
+func _stop_combat_music() -> void:
+    if combat_music_player != null and is_instance_valid(combat_music_player):
+        combat_music_player.stop()
+        combat_music_player.stream = null
+    combat_music_slot_index = -1
+    combat_music_kind = ""
+
+func _sound_is_muted() -> bool:
+    var setting_state := GTrayConfig.get_setting_state()
+    var login_state := setting_state["login"] as Dictionary
+    return bool(login_state["mute_sound"])
+
+func _ensure_combat_music_player() -> AudioStreamPlayer:
+    if combat_music_player != null and is_instance_valid(combat_music_player):
+        return combat_music_player
+    combat_music_player = AudioStreamPlayer.new()
+    combat_music_player.name = "CombatMusicPlayer"
+    add_child(combat_music_player)
+    combat_music_player.finished.connect(_on_combat_music_finished)
+    return combat_music_player
+
+func _on_combat_music_finished() -> void:
+    combat_music_slot_index = -1
+    combat_music_kind = ""
+
+func _flush_queued_floating_message() -> void:
+    if not has_queued_floating_message:
+        return
+    var message := queued_floating_message
+    var color := queued_floating_message_color
+    queued_floating_message = ""
+    queued_floating_message_color = Color.WHITE
+    has_queued_floating_message = false
+    _show_floating_message_now(message, color)
 
 # Node2D 的 `_draw()` 只负责绘制窗口级调试线框和辅助标注.
 # 这里不使用额外 UI 节点, 是为了让调试图形纯粹作为视觉提示, 不参与鼠标命中和输入分发.
@@ -170,6 +503,12 @@ func _draw() -> void:
     )
     draw_rect(border_rect, Constants.DEBUG_BORDER_COLOR, false, Constants.DEBUG_BORDER_WIDTH)
     GMainWindowGuideDrawer.draw_guides(self, window_size)
+    if current_scene is CombatScene:
+        GMainWindowGuideDrawer.draw_attack_points(
+            self,
+            (current_scene as CombatScene).get_debug_attack_points(),
+            window_size
+        )
 
 # `_unhandled_input()` 只接收没有被业务 UI 消费的输入事件.
 # 例如 game 里的按钮和输入框会先拿到鼠标事件; 如果它们没有处理, 才会轮到 MainWindow.
@@ -264,11 +603,26 @@ func _valid_game_scene(slot_index: int) -> Node:
     game_scenes_by_slot.erase(slot_index)
     return null
 
-func _hide_all_game_scenes() -> void:
+func _valid_combat_scene(slot_index: int) -> Node:
+    if not combat_scenes_by_slot.has(slot_index):
+        return null
+
+    var combat_scene = combat_scenes_by_slot[slot_index]
+    if combat_scene != null and is_instance_valid(combat_scene):
+        return combat_scene
+
+    combat_scenes_by_slot.erase(slot_index)
+    return null
+
+func _hide_all_character_scenes() -> void:
     for slot_key in game_scenes_by_slot.keys():
         var game_scene := _valid_game_scene(int(slot_key))
         if game_scene != null:
             _set_scene_visible(game_scene, false)
+    for slot_key in combat_scenes_by_slot.keys():
+        var combat_scene := _valid_combat_scene(int(slot_key))
+        if combat_scene != null:
+            _set_scene_visible(combat_scene, false)
 
 func _set_scene_visible(scene: Node, next_visible: bool) -> void:
     if scene is CanvasItem:
@@ -296,9 +650,6 @@ func _free_scene(scene: Node) -> void:
         content_root.remove_child(scene)
     scene.queue_free()
 
-func _is_combat_scene_active() -> bool:
-    return current_scene_path == Constants.COMBAT_SCENE and current_scene != null and is_instance_valid(current_scene)
-
 # 创建或返回内部窗口控制器.
 # 这个控制器必须挂在 MainWindow 下, 才能在主窗口生命周期内处理拖拽、缩放、透明度和点击穿透状态.
 func _ensure_window_controller() -> WindowController:
@@ -309,3 +660,12 @@ func _ensure_window_controller() -> WindowController:
     window_controller.name = "WindowController"
     add_child(window_controller)
     return window_controller
+
+func _ensure_combat_transition_controller() -> CombatTransitionController:
+    if combat_transition_controller != null and is_instance_valid(combat_transition_controller):
+        return combat_transition_controller
+
+    combat_transition_controller = CombatTransitionController.new()
+    combat_transition_controller.name = "CombatTransitionController"
+    add_child(combat_transition_controller)
+    return combat_transition_controller

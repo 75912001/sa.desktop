@@ -1,6 +1,12 @@
 class_name FramePlayer
 extends Node2D
 
+# 每次进入一项播放序列帧时发出 1-based 帧位置和实际 frame_id.
+# 大 delta 一次跨越多帧时会逐项发出, 战斗命中表现不会因客户端掉帧而丢失.
+signal frame_entered(frame_number: int, frame_id: int)
+# 非循环序列越过末帧时只发出一次, 调用方可等待真实动作结束而不再估算固定秒数.
+signal playback_finished()
+
 # FramePlayer 是宠物和角色播放器共用的底层图集帧播放器.
 # 它只保存播放状态, 推进 frame_index, 绘制 atlas region 和调试辅助线.
 # 宠物/角色配置读取, 动作参数校验和业务显示入口由 PetFramePlayer/CharacterFramePlayer 负责.
@@ -32,6 +38,8 @@ var loop := Constants.ANIMATION_DEFAULT_LOOP
 # 累积的播放时间. 它让低帧率情况下也能补足多个动画帧, 避免动画速度变慢.
 # elapsed 每次跨过 frame_time 就消耗一段时间, 因此一次较大的 delta 也能推进多帧.
 var elapsed := 0.0
+# 每次注入新序列都会递增, 用于识别帧信号回调是否在当前 `_process()` 中切换了动作.
+var _play_serial := 0
 # 是否绘制调试辅助线. 主流程通常关闭, 偏移测试页可以打开.
 # guides_visible 改变后必须 queue_redraw(), 因为辅助线是在 `_draw()` 里即时绘制的.
 var guides_visible := false
@@ -40,6 +48,7 @@ var guides_visible := false
 # source_frame_by_id 的 Dictionary[int, TexturePackerFrame] 中, int 表示当前资源的 frame_id.
 func play(source_atlas: Texture2D, source_frame_by_id: Dictionary[int, TexturePackerFrame], sequence_frame_ids: Array[int], frames_per_second: float, should_loop: bool) -> void:
     # 注入新序列前重置播放进度, 让同一个播放器切换动作时不会继承旧帧下标和时间累计.
+    _play_serial += 1
     atlas = source_atlas
     frame_by_id = source_frame_by_id
     frame_ids = sequence_frame_ids
@@ -51,6 +60,8 @@ func play(source_atlas: Texture2D, source_frame_by_id: Dictionary[int, TexturePa
     elapsed = 0.0
     playing = true
     queue_redraw()
+    if not frame_ids.is_empty():
+        frame_entered.emit(1, int(frame_ids[0]))
     
 # 继续播放当前帧序列, 不重置当前帧和累计时间.
 func start() -> void:
@@ -67,6 +78,16 @@ func enable_loop() -> void:
 # 关闭循环播放. 当前动画播到末帧后会停在最后一帧.
 func disable_loop() -> void:
     loop = false
+
+# 返回当前裁剪帧相对播放器锚点的矩形, 供战斗表现把提示准确放到单位头顶.
+func get_current_frame_rect() -> Rect2:
+    if frame_ids.is_empty() or frame_index < 0 or frame_index >= frame_ids.size():
+        return Rect2()
+    var frame_id := int(frame_ids[frame_index])
+    var frame := frame_by_id.get(frame_id, null) as TexturePackerFrame
+    if frame == null:
+        return Rect2()
+    return Rect2(-frame.anchor_position, frame.region.size)
 
 # 开启辅助线. 辅助线由 `_draw()` 绘制, 所以状态变化后需要请求重绘.
 func enable_guides() -> void:
@@ -91,6 +112,7 @@ func step_frame(delta_frames: int) -> void:
     frame_index = posmod(frame_index + delta_frames, frame_ids.size())
     elapsed = 0.0
     queue_redraw()
+    frame_entered.emit(frame_index + 1, int(frame_ids[frame_index]))
 
 # Godot 每帧调用 `_process`.
 # 这里用累计时间决定是否切换到下一帧, `speed` 表示每秒播放多少帧.
@@ -101,6 +123,7 @@ func _process(delta: float) -> void:
     if not playing or frame_ids.is_empty() or speed <= 0.0:
         return
 
+    var process_play_serial := _play_serial
     elapsed += delta
     # frame_time 是单帧应该停留的秒数; speed 越大, 单帧显示时间越短.
     var frame_time := 1.0 / speed
@@ -116,10 +139,16 @@ func _process(delta: float) -> void:
                 frame_index = frame_ids.size() - 1
                 playing = false
                 queue_redraw()
+                playback_finished.emit()
                 break
 
         # 只要 frame_index 可能变化, 就请求 Godot 在绘制阶段重新调用 `_draw()`.
         queue_redraw()
+        frame_entered.emit(frame_index + 1, int(frame_ids[frame_index]))
+        # 命中回调可以暂停当前动作或切换成 Hurt/Faint. 立即退出旧序列推进,
+        # 避免同一个大 delta 继续越过停顿帧或错误推进新动作.
+        if not playing or _play_serial != process_play_serial:
+            break
 
 # Node2D 的自定义绘制入口.
 # 真正显示的是 atlas 的一个 region, 而不是为每帧创建独立 Texture.

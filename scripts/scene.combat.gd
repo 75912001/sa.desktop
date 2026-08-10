@@ -1,35 +1,130 @@
 class_name CombatScene
 extends Node2D
 
-const FINISH_RETURN_SECONDS := 2.0
-const MELEE_WALK_SPEED := 260.0
-const MELEE_HIT_DELAY_SECONDS := 0.35
+const FINISH_SETTLE_SECONDS := 0.3
+const CLIENT_ROUND_DURATION_MS := 50_000
+const ATTACK_RETURN_WAIT_UPDATES := 0x14
+const ORIGINAL_HIT_EFFECT_OFFSET := Vector2(0.0, -32.0)
+# 客户端战斗表现固定60Hz. 原版8/32次14ms停顿按最接近原时长映射为7/27个渲染帧.
+# 每个渲染帧只更新一次可见位置, 避免同一帧补算两次4px往返后在画面上互相抵消.
+const NORMAL_HITSTOP_RENDER_FRAMES := 7
+const EXTENDED_HITSTOP_RENDER_FRAMES := 27
+const ORIGINAL_HITSTOP_SHAKE_SPEED_CODE := 0x10
+const ORIGINAL_NORMAL_HITSTOP_UPDATES := 8
+const ORIGINAL_EXTENDED_HITSTOP_UPDATES := 32
+const ORIGINAL_POST_HIT_NORMAL_RETREAT_SPEED_CODE := 0x1c
+const ORIGINAL_POST_HIT_CRITICAL_RETREAT_SPEED_CODE := 0x23
+const ORIGINAL_POST_HIT_RETREAT_SPEED_DECREMENT := 2
+const ORIGINAL_POST_HIT_HOLD_UPDATES := 0x10
+const ORIGINAL_POST_HIT_RETURN_SPEED_CODE := 0x0a
+const COMBAT_RENDER_FRAMES_PER_SECOND := 60.0
+# 60Hz一帧约等于原版25/21次14ms更新. 这里只采样原版状态, 不启动14ms计时器.
+const ORIGINAL_UPDATES_PER_RENDER_FRAME_NUMERATOR := 25
+const ORIGINAL_UPDATES_PER_RENDER_FRAME_DENOMINATOR := 21
+const ORIGINAL_SOUND_PAN_PIXELS_PER_STEP := 5.0
+const ORIGINAL_SOUND_PAN_MAX := 0x7f
+# 原版每次成功请求声音后设置5次14ms逻辑更新冷却, 相同音效ID在冷却期间不再叠播.
+const ORIGINAL_SOUND_COOLDOWN_MSEC := 70
 const MELEE_ACTION_MIN_SECONDS := 0.25
-const COUNTDOWN_ATLAS_PATH := "res://assets/combat/time.png"
-const COUNTDOWN_SHEET_PATH := "res://assets/combat/time.tpsheet"
-const COUNTDOWN_DIGIT_SPACING := 2.0
-const COUNTDOWN_CANVAS_LAYER := 20
-const COUNTDOWN_FRAME_ID_BY_DIGIT := {
-    "1": 8794,
-    "2": 8795,
-    "3": 8796,
-    "4": 8797,
-    "5": 8798,
-    "6": 8799,
-    "7": 8800,
-    "8": 8801,
-    "9": 8802,
-    "0": 8803,
+const CAMP_ENTRANCE_MOVEMENT_PIXELS_PER_SECOND := 300.0
+const COMBAT_MOVEMENT_PIXELS_PER_SECOND := 600.0
+const DODGE_DISTANCE_PIXELS := 24.0
+const DODGE_MOVE_SECONDS := 0.12
+const STONE_HIT_SHAKE_SECONDS := 0.18
+const STONE_HIT_SHAKE_OSCILLATIONS := 2
+const STONE_HIT_SHAKE_INITIAL_PIXELS := 3.0
+# 旧客户端每14ms推进一次击飞, speed=63对应每次15.75px.
+# 运动方向使用32等分角度, 仅轨迹比八方向动画更细, 不需要新增动画资源.
+const KNOCKBACK_STEP_PIXELS := 15.75
+const KNOCKBACK_DIRECTION_COUNT := 32
+const KNOCKBACK_DIRECTION_DEGREES := 11.25
+const KNOCKBACK_QUARTER_TURN := 8
+const KNOCKBACK_HALF_TURN := 16
+const KNOCKBACK_THREE_QUARTER_TURN := 24
+const KNOCKBACK_BOUNCE_LIMIT := 3
+const KNOCKBACK_OUTSIDE_MARGIN := 106.0
+const ORIGINAL_BATTLE_VIEWPORT_RECT := Rect2(0.0, 0.0, 640.0, 480.0)
+const DAMAGE_NUMBER_RISE_PIXELS := 50.0
+const DAMAGE_NUMBER_RISE_SECONDS := 0.8
+const DAMAGE_NUMBER_FALL_SECONDS := 0.8
+const DAMAGE_NUMBER_HOLD_SECONDS := 0.8
+const DAMAGE_NUMBER_COLOR := Color("#EF4747")
+const HEAL_NUMBER_COLOR := Color("#55D96B")
+const SKILL_ATTACK := 8000001
+const SKILL_DEFENSE := 8000002
+const SKILL_ESCAPE := 8000003
+const SKILL_STANDBY := 8100000
+const CAST_HEAL_LARGE_SKILL_IDS := [9000059, 9000114, 9000123, 9000166, 9000180, 9000208, 9000045]
+const CAST_HEAL_MEDIUM_SKILL_IDS := [9000044]
+const CAST_CLEANSE_SKILL_IDS := [9000036, 9000160, 9000240, 9000241, 9000047]
+const CAST_ELEMENT_REVERSE_SKILL_IDS := [9000031, 9000077, 9000234]
+const CAST_REACTION_SKILL_IDS := [9000235, 9000236, 9000237]
+const CAST_VARIABLE_RESULT_SKILL_IDS := [9000026, 9000028]
+const ATTACK_ACTION_SOUND_BY_ID := {
+    1: preload("res://assets/sound/sam_01.wav"),
+    2: preload("res://assets/sound/sam_02.wav"),
+    5: preload("res://assets/sound/sam_05.wav"),
+    9: preload("res://assets/sound/sam_09.wav"),
+    56: preload("res://assets/sound/sae_06.wav"),
+    57: preload("res://assets/sound/sae_07.wav"),
+    60: preload("res://assets/sound/sae_10.wav"),
+    62: preload("res://assets/sound/sae_12.wav"),
+    63: preload("res://assets/sound/sae_13.wav"),
+    64: preload("res://assets/sound/sae_14.wav"),
+    70: preload("res://assets/sound/sae_20.wav"),
+    71: preload("res://assets/sound/sae_21.wav"),
+    73: preload("res://assets/sound/sae_23.wav"),
+    74: preload("res://assets/sound/sae_24.wav"),
+    78: preload("res://assets/sound/sae_28.wav"),
+    80: preload("res://assets/sound/sae_30.wav"),
+}
+const CHARACTER_ATTACK_ACTION_SOUND_BY_ID := {
+    1: preload("res://assets/sound/sap_01.wav"),
+    2: preload("res://assets/sound/sap_02.wav"),
+    3: preload("res://assets/sound/sap_03.wav"),
+    9: preload("res://assets/sound/sap_09.wav"),
+    10: preload("res://assets/sound/sap_10.wav"),
+    60: preload("res://assets/sound/sae_10.wav"),
+    62: preload("res://assets/sound/sae_12.wav"),
+    63: preload("res://assets/sound/sae_13.wav"),
+    64: preload("res://assets/sound/sae_14.wav"),
+    71: preload("res://assets/sound/sae_21.wav"),
+    114: preload("res://assets/sound/sam_15.wav"),
+    250: preload("res://assets/sound/sad_01.wav"),
+    251: preload("res://assets/sound/sad_02.wav"),
+}
+const ATTACK_IMPACT_SOUND_BY_ID := {
+    250: preload("res://assets/sound/sad_01.wav"),
+    251: preload("res://assets/sound/sad_02.wav"),
+    252: preload("res://assets/sound/sad_03.wav"),
+    253: preload("res://assets/sound/sad_04.wav"),
+    254: preload("res://assets/sound/sad_05.wav"),
+}
+const DIRECT_KNOCKBACK_SOUND := preload("res://assets/sound/sap_11.wav")
+const BOUNCE_KNOCKBACK_SOUND := preload("res://assets/sound/sae_16.wav")
+const KNOCKDOWN_STAR_SOUND := preload("res://assets/sound/sap_06.wav")
+const ORIGINAL_HIT_REACTION_SOUND := preload("res://assets/sound/sap_08.wav")
+const DIRECT_KNOCKBACK_SOUND_ID := 11
+const BOUNCE_KNOCKBACK_SOUND_ID := 66
+const KNOCKDOWN_STAR_SOUND_ID := 6
+const ORIGINAL_HIT_REACTION_SOUND_ID := 8
+
+enum DeathPresentation {
+    NONE,
+    KNOCKDOWN,
+    DIRECT_KNOCKBACK,
+    BOUNCE_KNOCKBACK,
 }
 
 @onready var unit_root: Node2D = $UnitRoot
 
 var battle_start = null
-var battle_id := 0
+var character_slot_index := -1
+var character_uuid := 0
+var battle_id := ""
 var current_round := 0
-var round_deadline_timestamp_ms := 0
-var server_time_offset_ms := 0
-var battle_finished := false
+var round_deadline_ticks_ms := 0
+var battle_settlement = null
 
 var player_character_unit = null
 var player_pet_unit = null
@@ -37,57 +132,60 @@ var enemy_units: Array = []
 var combat_units := []
 var unit_view_by_token: Dictionary = {}
 var unit_state_by_token: Dictionary = {}
-var action_option_by_token: Dictionary = {}
-var required_unit_tokens: Dictionary = {}
-var ready_unit_tokens: Dictionary = {}
 var character_submitted := false
 var pet_submitted := false
+var round_default_submission_attempted := false
 var result_animation_playing := false
-var pending_prepare = null
-var pending_ready = null
+var presentation_active := false
+var status_bars_phase_visible := false
+var pending_round_results: Array = []
+var camp_entrance_generation := 0
+# 标签切换或新战斗准备时只需停止当前Tween, 不再维护逐帧移动状态.
+var camp_entrance_tween: Tween = null
 var action_log_lines: Array[String] = []
-var countdown_atlas: Texture2D
-var countdown_frame_by_id: Dictionary[int, TexturePackerFrame] = {}
-var countdown_canvas_layer: CanvasLayer
-var countdown_digit_root: Node2D
-var countdown_digit_sprites: Array[Sprite2D] = []
-var rendered_countdown_seconds := -1
+var damage_number_labels: Array[Label] = []
+var effect_controller: CombatEffectController
+var warned_unsupported_status_ids: Dictionary[int, bool] = {}
+# 原版声音冷却按音效ID独立记录, 命中、动作和击飞声音共同使用同一份战斗内状态.
+var _original_sound_cooldown_until_msec_by_id: Dictionary[int, int] = {}
+# 调试模式显示最近一次普通近战接近动作最终停下的实际锚点.
+var debug_attack_points: Array[Vector2] = []
 
 var round_label: Label
-var countdown_label: Label
-var unit_state_label: Label
-var status_label: Label
-var action_log_label: Label
-var character_attack_button: Button
-var character_defense_button: Button
-var pet_skill_box: HBoxContainer
 
-func start_combat(start_snapshot) -> void:
+func prepare_combat(slot_index: int, target_character_uuid: int, start_snapshot) -> void:
+    assert(slot_index >= 0, "战斗角色槽位下标无效: %d." % slot_index)
+    assert(target_character_uuid > 0, "战斗角色 UUID 无效: %d." % target_character_uuid)
     assert(start_snapshot != null, "开战快照不能为空.")
+    cancel_camp_entrance()
+    _set_status_bars_phase_visible(false)
+    debug_attack_points.clear()
+    _queue_main_window_debug_redraw()
     _clear_units()
     _ensure_ui()
+    _ensure_effect_controller()
 
     battle_start = start_snapshot
-    battle_id = int(battle_start.get_battle_id())
-    current_round = 0
-    round_deadline_timestamp_ms = 0
-    server_time_offset_ms = 0
-    battle_finished = false
+    character_slot_index = slot_index
+    character_uuid = target_character_uuid
+    battle_id = battle_start.get_battle_id()
+    current_round = 1
+    round_deadline_ticks_ms = 0
+    battle_settlement = null
     player_character_unit = null
     player_pet_unit = null
     enemy_units.clear()
     unit_view_by_token.clear()
     unit_state_by_token.clear()
-    action_option_by_token.clear()
-    required_unit_tokens.clear()
-    ready_unit_tokens.clear()
     character_submitted = false
     pet_submitted = false
+    round_default_submission_attempted = false
     result_animation_playing = false
-    pending_prepare = null
-    pending_ready = null
-    rendered_countdown_seconds = -1
-    _clear_countdown_digits()
+    presentation_active = false
+    pending_round_results.clear()
+    action_log_lines.clear()
+    warned_unsupported_status_ids.clear()
+    _original_sound_cooldown_until_msec_by_id.clear()
 
     var unit_list: Array = battle_start.get_unit_list()
     assert(not unit_list.is_empty(), "开战快照没有可见单位: battle_id=%s" % str(battle_id))
@@ -95,82 +193,212 @@ func start_combat(start_snapshot) -> void:
         assert(unit_snapshot != null, "开战快照包含空单位.")
         _collect_combat_unit(unit_snapshot)
         _spawn_combat_unit(unit_snapshot)
+        _initialize_unit_state(unit_snapshot)
 
-    assert(player_character_unit != null, "开战快照缺少玩家角色单位.")
-    assert(player_pet_unit != null, "开战快照缺少玩家战斗宠单位.")
-    assert(not enemy_units.is_empty(), "开战快照缺少敌方单位.")
-    _rebuild_pet_skill_buttons()
-    _append_action_log("战斗开始, 等待回合准备.")
-    _set_status("等待服务端回合准备.")
-    _set_action_controls_enabled(false)
-    _update_unit_state_label()
-    set_process(true)
+    if player_character_unit != null:
+        var player_camp := int(player_character_unit.get_camp())
+        for unit_snapshot in unit_list:
+            if int(unit_snapshot.get_camp()) != player_camp:
+                enemy_units.append(unit_snapshot)
+    _create_unit_status_bars(unit_list)
+
+    var debug_context := ""
+    if player_character_unit == null or enemy_units.is_empty():
+        var debug_unit_list: Array[String] = []
+        for unit_snapshot in unit_list:
+            var unit_key = unit_snapshot.get_key()
+            debug_unit_list.append(
+                "camp=%d character_id=%d pet_id=%d key=%d:%d:%d" % [
+                    int(unit_snapshot.get_camp()),
+                    int(unit_snapshot.get_character_id()),
+                    int(unit_snapshot.get_pet_id()),
+                    int(unit_key.get_aid()) if unit_key != null else 0,
+                    int(unit_key.get_character_uuid()) if unit_key != null else 0,
+                    int(unit_key.get_pet_uuid()) if unit_key != null else 0,
+                ]
+            )
+        debug_context = "routed_character_uuid=%d record_aid=%d units=[%s]" % [
+            character_uuid,
+            int(GRecord.account_record.get_aid()),
+            "; ".join(debug_unit_list),
+        ]
+        push_warning("[DEBUG-combat-start] %s" % debug_context)
+
+    assert(player_character_unit != null, "开战快照缺少玩家角色单位. %s" % debug_context)
+    assert(not enemy_units.is_empty(), "开战快照缺少敌方单位. %s" % debug_context)
+    _append_action_log("战斗开始.")
+    round_deadline_ticks_ms = Time.get_ticks_msec() + CLIENT_ROUND_DURATION_MS
+    _update_round_ui()
+    round_label.visible = false
+    set_process(false)
     queue_redraw()
 
-func apply_round_prepare(prepare) -> void:
-    if prepare == null or int(prepare.get_battle_id()) != battle_id:
+# 后台角色或转场失败时直接把全部单位放回站位, 再开放回合处理.
+func activate_prepared_combat_without_entrance() -> void:
+    cancel_camp_entrance()
+    activate_prepared_combat()
+
+# 当前可见角色在截图转场结束后, 双方从最终站位的右下/左上各偏移300px.
+# 入场只播放一次配置 FPS 的 Walk, 再以300px/s的60Hz物理Tween同步移动到最终站位.
+func play_camp_entrance() -> bool:
+    if presentation_active:
+        return true
+
+    _set_status_bars_phase_visible(false)
+    cancel_camp_entrance()
+    var generation := camp_entrance_generation
+    var moving_units: Array[Dictionary] = []
+    for token in unit_view_by_token.keys():
+        var unit_view_value = unit_view_by_token[token]
+        if not (unit_view_value is Dictionary):
+            continue
+        var unit_view := unit_view_value as Dictionary
+        var player := _frame_player_from_view(unit_view)
+        if player == null:
+            continue
+
+        var home_anchor := _home_anchor(unit_view)
+        var camp := int(unit_view.get("camp", GPB.CombatCamp.CombatCamp_Defender))
+        var entrance_offset := GCombatFormation.CAMP_ENTRANCE_OFFSET
+        if camp == GPB.CombatCamp.CombatCamp_Defender:
+            entrance_offset = -GCombatFormation.CAMP_ENTRANCE_OFFSET
+        var start_anchor := home_anchor + entrance_offset
+        _set_view_anchor(unit_view, start_anchor)
+        player.visible = true
+        var visible_direction := _direction_between(
+            start_anchor,
+            home_anchor,
+            int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+        _play_unit_walk(unit_view, visible_direction)
+        moving_units.append(
+            {
+                "view": unit_view,
+                "home_anchor": home_anchor,
+            }
+        )
+        # 入场路径可能位于画布外侧, 绘制层级固定使用最终站位, 避免负坐标把防守方压到场景后方.
+        player.z_index = int(home_anchor.y)
+
+    if moving_units.is_empty():
+        cancel_camp_entrance()
+        return false
+
+    var entrance_tween := create_tween()
+    camp_entrance_tween = entrance_tween
+    entrance_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+    entrance_tween.set_parallel(true)
+    for moving_unit in moving_units:
+        var moving_view := moving_unit["view"] as Dictionary
+        var moving_player := _frame_player_from_view(moving_view)
+        if moving_player == null:
+            continue
+        var moving_home_anchor := moving_unit["home_anchor"] as Vector2
+        entrance_tween.tween_method(
+            Callable(self, "_render_movement_position").bind(moving_player),
+            moving_player.position,
+            moving_home_anchor,
+            _unit_movement_duration(
+                moving_player.position,
+                moving_home_anchor,
+                CAMP_ENTRANCE_MOVEMENT_PIXELS_PER_SECOND
+            )
+        ).set_trans(Tween.TRANS_LINEAR)
+
+    while entrance_tween.is_running():
+        await get_tree().process_frame
+        if generation != camp_entrance_generation or not is_inside_tree():
+            return false
+    camp_entrance_tween = null
+    for moving_unit in moving_units:
+        _set_view_anchor(moving_unit["view"] as Dictionary, moving_unit["home_anchor"] as Vector2)
+
+    _place_units_at_home()
+    return true
+
+func cancel_camp_entrance() -> void:
+    camp_entrance_generation += 1
+    if camp_entrance_tween != null and camp_entrance_tween.is_valid():
+        camp_entrance_tween.kill()
+    camp_entrance_tween = null
+
+func activate_prepared_combat() -> void:
+    if presentation_active or battle_settlement != null:
         return
 
-    if result_animation_playing:
-        pending_prepare = prepare
-        return
-
-    _apply_round_prepare_now(prepare, true)
-
-func _apply_round_prepare_now(prepare, allow_auto_submit: bool) -> void:
-    current_round = int(prepare.get_round())
-    server_time_offset_ms = int(prepare.get_server_timestamp_ms()) - _local_timestamp_ms()
-    round_deadline_timestamp_ms = int(prepare.get_round_deadline_timestamp_ms())
-    battle_finished = false
-    _load_unit_states(prepare.get_unit_state_list())
-    _load_action_options(prepare.get_action_option_list())
-    _load_ready_state(prepare.get_required_unit_key_list(), prepare.get_ready_unit_key_list())
-    _sync_unit_view_alive_from_states()
+    _place_units_at_home()
+    presentation_active = true
+    _set_status_bars_phase_visible(true)
+    round_label.visible = true
     _update_round_ui()
-    _update_unit_state_label()
-    if allow_auto_submit:
-        _try_submit_auto_battle_actions()
     set_process(true)
 
-func apply_round_ready(ready) -> void:
-    if ready == null or int(ready.get_battle_id()) != battle_id:
-        return
+    if pending_round_results.is_empty():
+        if round_deadline_ticks_ms > 0 and Time.get_ticks_msec() >= round_deadline_ticks_ms:
+            round_default_submission_attempted = true
+            _submit_missing_default_actions()
+        else:
+            _try_submit_auto_battle_actions()
+    _try_play_next_round_result()
 
-    if result_animation_playing:
-        pending_ready = ready
-        return
+func _place_units_at_home() -> void:
+    for token in unit_view_by_token.keys():
+        var unit_view_value = unit_view_by_token[token]
+        if not (unit_view_value is Dictionary):
+            continue
+        var unit_view := unit_view_value as Dictionary
+        var player := _frame_player_from_view(unit_view)
+        if player == null:
+            continue
+        player.visible = true
+        _set_view_anchor(unit_view, _home_anchor(unit_view))
+        _play_unit_stand(
+            unit_view,
+            int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
 
-    if int(ready.get_round()) != current_round:
-        return
+func _begin_client_round(round_number: int) -> void:
+    current_round = round_number
+    round_deadline_ticks_ms = Time.get_ticks_msec() + CLIENT_ROUND_DURATION_MS
+    character_submitted = false
+    pet_submitted = false
+    round_default_submission_attempted = false
+    _update_round_ui()
+    _set_status_bars_phase_visible(presentation_active)
+    if presentation_active:
+        round_label.visible = true
+        if pending_round_results.is_empty():
+            _try_submit_auto_battle_actions()
+        set_process(true)
 
-    _apply_round_ready_now(ready)
-
-func _apply_round_ready_now(ready) -> void:
-    _load_ready_state(ready.get_required_unit_key_list(), ready.get_ready_unit_key_list())
-    _update_ready_status()
-    _set_action_controls_enabled(true)
-
-func on_combat_round_action_accepted(_battle_id: int, round_number: int, unit_key) -> void:
+func on_combat_round_action_accepted(_battle_id: String, round_number: int, unit_key) -> void:
     if _battle_id != battle_id or round_number != current_round:
         return
 
+    var token := _unit_key_token(unit_key)
+    if player_character_unit != null and token == _unit_key_token(player_character_unit.get_key()):
+        character_submitted = true
+    if player_pet_unit != null and token == _unit_key_token(player_pet_unit.get_key()):
+        pet_submitted = true
     _append_action_log("已提交: %s." % _unit_label_by_key(unit_key))
 
 func apply_round_result(result) -> void:
-    if result == null or int(result.get_battle_id()) != battle_id:
+    if result == null or result.get_battle_id() != battle_id or battle_settlement != null:
         return
 
-    if result_animation_playing:
-        return
+    pending_round_results.append(result)
+    _try_play_next_round_result()
 
+func _try_play_next_round_result() -> void:
+    if not presentation_active or result_animation_playing or battle_settlement != null or pending_round_results.is_empty():
+        return
+    var result = pending_round_results.pop_front()
     _play_round_result_async(result)
 
 func _play_round_result_async(result) -> void:
     result_animation_playing = true
-    round_deadline_timestamp_ms = 0
-    _set_action_controls_enabled(false)
-    _hide_countdown_digits()
-    _set_status("播放第 %d 回合动画." % int(result.get_round()))
+    _set_status_bars_phase_visible(false)
+    round_deadline_ticks_ms = 0
     _append_round_result(result)
 
     var event_list: Array = result.get_event_list()
@@ -180,23 +408,24 @@ func _play_round_result_async(result) -> void:
     else:
         await _play_result_events(result)
 
-    _update_unit_state_label()
     result_animation_playing = false
-    if bool(result.get_battle_finished()):
-        battle_finished = true
-        _set_status(_settlement_text(result.get_settlement()))
-        _set_action_controls_enabled(false)
-        _hide_countdown_digits()
+    if result.has_settlement():
+        battle_settlement = result.get_settlement()
+        pending_round_results.clear()
         set_process(false)
+        if battle_settlement == null or int(battle_settlement.get_battle_result()) == GPB.CombatBattleResult.CombatBattleResult_Unknown:
+            push_error("战斗最终结算缺少有效胜负结果: battle=%s." % battle_id)
+            return
+        if GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window):
+            GMainWindow.main_window.play_combat_end_music_for_slot(character_slot_index)
         _return_to_game_after_finish()
         return
 
-    _set_status("等待下一回合准备.")
-    _set_action_controls_enabled(false)
-    _flush_pending_round_messages()
+    _begin_client_round(int(result.get_round()) + 1)
+    _try_play_next_round_result()
 
 func try_submit_auto_battle_actions_now() -> void:
-    if battle_finished or current_round <= 0:
+    if not presentation_active or battle_settlement != null or current_round <= 0:
         return
 
     if result_animation_playing:
@@ -205,13 +434,36 @@ func try_submit_auto_battle_actions_now() -> void:
     _try_submit_auto_battle_actions()
 
 func _process(_delta: float) -> void:
-    _update_countdown_label()
+    if not presentation_active:
+        set_process(false)
+        return
+    if round_deadline_ticks_ms > 0 and Time.get_ticks_msec() >= round_deadline_ticks_ms and not round_default_submission_attempted:
+        round_default_submission_attempted = true
+        _submit_missing_default_actions()
 
 func clear_combat() -> void:
+    cancel_camp_entrance()
+    presentation_active = false
+    _set_status_bars_phase_visible(false)
+    pending_round_results.clear()
+    debug_attack_points.clear()
+    _queue_main_window_debug_redraw()
     _clear_units()
-    _clear_countdown_digits()
     set_process(false)
     queue_redraw()
+
+func _ensure_effect_controller() -> void:
+    if effect_controller != null and is_instance_valid(effect_controller):
+        return
+    var root := unit_root
+    if root == null:
+        root = get_node_or_null("UnitRoot") as Node2D
+    assert(root != null, "战斗场景缺少 UnitRoot, 无法挂载战斗特效.")
+    if root == null:
+        return
+    effect_controller = CombatEffectController.new()
+    effect_controller.name = "CombatEffectController"
+    root.add_child(effect_controller)
 
 func _spawn_combat_unit(unit_snapshot) -> void:
     var position_index := int(unit_snapshot.get_position())
@@ -232,7 +484,11 @@ func _spawn_combat_unit(unit_snapshot) -> void:
     assert(Share.is_pet_id(unit_id) or Share.is_character_id(unit_id), "战斗单位 ID 不在已知配置范围内: id=%d" % unit_id)
 
     var target_anchor_position: Vector2 = GCombatFormation.position_for(camp, position_index)
-    var unit: FramePlayer = PetFramePlayer.new() if Share.is_pet_id(unit_id) else CharacterFramePlayer.new()
+    var unit: FramePlayer
+    if Share.is_pet_id(unit_id):
+        unit = PetFramePlayer.new()
+    else:
+        unit = CharacterFramePlayer.new()
     unit.name = "camp_%d_%d_%d" % [camp, unit_id, position_index]
     unit_root.add_child(unit)
 
@@ -248,6 +504,7 @@ func _spawn_combat_unit(unit_snapshot) -> void:
         )
 
     unit.z_index = GCombatFormation.z_index_for(camp, position_index)
+    unit.visible = false
     combat_units.append(unit)
     unit_view_by_token[_unit_key_token(key)] = {
         "player": unit,
@@ -261,37 +518,28 @@ func _spawn_combat_unit(unit_snapshot) -> void:
         "direction": direction,
         "alive": true,
         "faint_pose_locked": false,
+        "hit_shake_offset": Vector2.ZERO,
     }
 
 func _clear_units() -> void:
+    if effect_controller != null and is_instance_valid(effect_controller):
+        effect_controller.clear_all()
+    for label in damage_number_labels:
+        if is_instance_valid(label):
+            label.queue_free()
+    damage_number_labels.clear()
     for unit in combat_units:
         if is_instance_valid(unit):
             unit.queue_free()
     combat_units.clear()
     unit_view_by_token.clear()
 
-func _clear_countdown_digits() -> void:
-    for digit_sprite in countdown_digit_sprites:
-        if is_instance_valid(digit_sprite):
-            if digit_sprite.get_parent() == countdown_digit_root:
-                countdown_digit_root.remove_child(digit_sprite)
-            digit_sprite.queue_free()
-    countdown_digit_sprites.clear()
-    rendered_countdown_seconds = -1
-    if countdown_digit_root != null and is_instance_valid(countdown_digit_root):
-        countdown_digit_root.visible = false
-
 func _collect_combat_unit(unit_snapshot) -> void:
     var key = unit_snapshot.get_key()
     if key == null:
         return
 
-    var camp := int(unit_snapshot.get_camp())
-    if camp == GPB.CombatCamp.CombatCamp_Defender:
-        enemy_units.append(unit_snapshot)
-        return
-
-    if camp != GPB.CombatCamp.CombatCamp_Initiator or int(key.get_aid()) != int(GRecord.account_record.get_aid()):
+    if int(key.get_aid()) != int(GRecord.account_record.get_aid()) or int(key.get_character_uuid()) != character_uuid:
         return
 
     if int(key.get_pet_uuid()) == 0:
@@ -299,313 +547,108 @@ func _collect_combat_unit(unit_snapshot) -> void:
     else:
         player_pet_unit = unit_snapshot
 
+func _initialize_unit_state(unit_snapshot) -> void:
+    var key = unit_snapshot.get_key()
+    var attribute = unit_snapshot.get_attribute()
+    if key == null or attribute == null:
+        return
+    var hp := int(attribute.get_hp())
+    var mp := int(attribute.get_max_mp())
+    unit_state_by_token[_unit_key_token(key)] = {
+        "hp": hp,
+        # 当前服务端按满状态创建战斗运行态, 所以开战HP同时是本场最大HP.
+        # 将来支持非满HP入场时, 必须由协议明确下发max_hp, 不能在客户端猜测.
+        "max_hp": hp,
+        "mp": mp,
+        "max_mp": mp,
+        "alive": hp > 0,
+        "escaped": false,
+    }
+
+func _create_unit_status_bars(unit_list: Array) -> void:
+    if player_character_unit == null or player_character_unit.get_key() == null:
+        return
+
+    var assets_config := ConfigManager.get_shared().assets
+
+    var player_camp := int(player_character_unit.get_camp())
+    var local_character_token := _unit_key_token(player_character_unit.get_key())
+    var local_pet_token := ""
+    if player_pet_unit != null and player_pet_unit.get_key() != null:
+        local_pet_token = _unit_key_token(player_pet_unit.get_key())
+
+    for unit_snapshot in unit_list:
+        if unit_snapshot == null \
+            or int(unit_snapshot.get_camp()) != player_camp \
+            or unit_snapshot.get_key() == null:
+            continue
+        var token := _unit_key_token(unit_snapshot.get_key())
+        var unit_view: Dictionary = unit_view_by_token.get(token, {})
+        var state: Dictionary = unit_state_by_token.get(token, {})
+        var unit_player := _frame_player_from_view(unit_view)
+        if unit_player == null or int(state.get("max_hp", 0)) <= 0:
+            continue
+
+        var status_frame_id := CombatStatusBar.ALLY_FRAME_ID
+        var shows_mp := false
+        if token == local_character_token:
+            status_frame_id = CombatStatusBar.LOCAL_CHARACTER_FRAME_ID
+            shows_mp = true
+        elif token == local_pet_token:
+            status_frame_id = CombatStatusBar.LOCAL_PET_FRAME_ID
+
+        var frame_table := assets_config.get_common_frame_table(status_frame_id)
+        assert(frame_table != null, "战斗状态条帧不存在: %d." % status_frame_id)
+        if frame_table == null:
+            continue
+
+        var status_bar := CombatStatusBar.new()
+        status_bar.name = "StatusBar"
+        status_bar.position = CombatStatusBar.UNIT_ANCHOR_OFFSET
+        status_bar.z_index = 1
+        unit_player.add_child(status_bar)
+        if not status_bar.configure(frame_table, status_frame_id, shows_mp):
+            status_bar.queue_free()
+            continue
+        status_bar.set_phase_visible(status_bars_phase_visible)
+        unit_view["status_bar"] = status_bar
+        unit_view_by_token[token] = unit_view
+        _refresh_unit_status_bar(token)
+
+func _refresh_unit_status_bar(token: String) -> void:
+    var unit_view: Dictionary = unit_view_by_token.get(token, {})
+    var state: Dictionary = unit_state_by_token.get(token, {})
+    var status_bar = unit_view.get("status_bar", null)
+    if not (status_bar is CombatStatusBar) or state.is_empty():
+        return
+    (status_bar as CombatStatusBar).set_values(
+        int(state.get("hp", 0)),
+        int(state.get("max_hp", 0)),
+        int(state.get("mp", 0)),
+        int(state.get("max_mp", 0))
+    )
+
+func _set_status_bars_phase_visible(should_be_visible: bool) -> void:
+    status_bars_phase_visible = should_be_visible
+    for unit_view_value in unit_view_by_token.values():
+        if not (unit_view_value is Dictionary):
+            continue
+        var status_bar = (unit_view_value as Dictionary).get("status_bar", null)
+        if status_bar is CombatStatusBar:
+            (status_bar as CombatStatusBar).set_phase_visible(should_be_visible)
+
 func _ensure_ui() -> void:
     if round_label != null and is_instance_valid(round_label):
         return
 
-    var panel := PanelContainer.new()
-    panel.position = Vector2(16, 16)
-    panel.custom_minimum_size = Vector2(430, 260)
-    add_child(panel)
-
-    var margin := MarginContainer.new()
-    margin.add_theme_constant_override("margin_left", 10)
-    margin.add_theme_constant_override("margin_top", 8)
-    margin.add_theme_constant_override("margin_right", 10)
-    margin.add_theme_constant_override("margin_bottom", 8)
-    panel.add_child(margin)
-
-    var root := VBoxContainer.new()
-    root.add_theme_constant_override("separation", 6)
-    margin.add_child(root)
-
     round_label = Label.new()
-    root.add_child(round_label)
-
-    countdown_label = Label.new()
-    root.add_child(countdown_label)
-
-    countdown_canvas_layer = CanvasLayer.new()
-    countdown_canvas_layer.name = "CountdownCanvasLayer"
-    countdown_canvas_layer.layer = COUNTDOWN_CANVAS_LAYER
-    add_child(countdown_canvas_layer)
-
-    countdown_digit_root = Node2D.new()
-    countdown_digit_root.name = "CountdownDigits"
-    countdown_digit_root.position = Vector2(float(Constants.WINDOW_SIZE.x) * 0.5, float(Constants.WINDOW_SIZE.y) * 0.5)
-    countdown_digit_root.visible = false
-    countdown_canvas_layer.add_child(countdown_digit_root)
-
-    unit_state_label = Label.new()
-    unit_state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    root.add_child(unit_state_label)
-
-    var character_row := HBoxContainer.new()
-    character_row.add_theme_constant_override("separation", 6)
-    root.add_child(character_row)
-
-    character_attack_button = Button.new()
-    character_attack_button.text = "攻击"
-    character_attack_button.pressed.connect(_on_character_attack_pressed)
-    character_row.add_child(character_attack_button)
-
-    character_defense_button = Button.new()
-    character_defense_button.text = "防御"
-    character_defense_button.pressed.connect(_on_character_defense_pressed)
-    character_row.add_child(character_defense_button)
-
-    pet_skill_box = HBoxContainer.new()
-    pet_skill_box.add_theme_constant_override("separation", 6)
-    root.add_child(pet_skill_box)
-
-    status_label = Label.new()
-    root.add_child(status_label)
-
-    action_log_label = Label.new()
-    action_log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    root.add_child(action_log_label)
-
-func _rebuild_pet_skill_buttons() -> void:
-    for child in pet_skill_box.get_children():
-        pet_skill_box.remove_child(child)
-        child.queue_free()
-
-    var pet_entry: ConfigPet.Entry = GCfgMgr.pet_config.get_by_id(int(player_pet_unit.get_pet_id()))
-    assert(pet_entry != null, "战斗宠配置不存在: %d" % int(player_pet_unit.get_pet_id()))
-    for skill_id in pet_entry.skill_slots:
-        if int(skill_id) == 0:
-            continue
-
-        var button := Button.new()
-        var skill_entry: ConfigPetSkill.Entry = GCfgMgr.petskill.get_by_id(int(skill_id))
-        button.text = skill_entry.show() if skill_entry != null else str(skill_id)
-        button.set_meta("skill_id", int(skill_id))
-        button.pressed.connect(_on_pet_skill_pressed.bind(int(skill_id)))
-        pet_skill_box.add_child(button)
-
-func _load_unit_states(unit_state_list: Array) -> void:
-    unit_state_by_token.clear()
-    for unit_state in unit_state_list:
-        if unit_state == null or unit_state.get_unit_key() == null:
-            continue
-        unit_state_by_token[_unit_key_token(unit_state.get_unit_key())] = {
-            "hp": int(unit_state.get_hp()),
-            "max_hp": int(unit_state.get_max_hp()),
-            "alive": bool(unit_state.get_alive()),
-        }
-
-func _load_action_options(option_list: Array) -> void:
-    action_option_by_token.clear()
-    for option in option_list:
-        if option == null or option.get_unit_key() == null:
-            continue
-        action_option_by_token[_action_option_token(option.get_unit_key(), int(option.get_action_type()), int(option.get_action_id()))] = option
-
-func _load_ready_state(required_key_list: Array, ready_key_list: Array) -> void:
-    required_unit_tokens.clear()
-    ready_unit_tokens.clear()
-    for key in required_key_list:
-        required_unit_tokens[_unit_key_token(key)] = true
-    for key in ready_key_list:
-        ready_unit_tokens[_unit_key_token(key)] = true
-
-    character_submitted = ready_unit_tokens.has(_unit_key_token(player_character_unit.get_key()))
-    pet_submitted = ready_unit_tokens.has(_unit_key_token(player_pet_unit.get_key()))
+    round_label.name = "RoundLabel"
+    round_label.position = Vector2(16, 16)
+    round_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(round_label)
 
 func _update_round_ui() -> void:
     round_label.text = "第 %d 回合" % current_round
-    _update_countdown_label()
-    _update_ready_status()
-    _set_action_controls_enabled(true)
-
-func _update_ready_status() -> void:
-    if battle_finished:
-        return
-    _set_status("已提交 %d/%d." % [ready_unit_tokens.size(), required_unit_tokens.size()])
-
-func _update_countdown_label() -> void:
-    if countdown_label == null or not is_instance_valid(countdown_label):
-        return
-    if battle_finished or result_animation_playing or current_round <= 0 or round_deadline_timestamp_ms <= 0:
-        countdown_label.text = ""
-        _hide_countdown_digits()
-        return
-
-    var now_ms := _server_now_ms()
-    var remaining_seconds := maxi(0, int(ceil(float(round_deadline_timestamp_ms - now_ms) / 1000.0)))
-    countdown_label.text = ""
-    _show_countdown_digits(remaining_seconds)
-
-func _show_countdown_digits(remaining_seconds: int) -> void:
-    if countdown_digit_root == null or not is_instance_valid(countdown_digit_root):
-        return
-    if rendered_countdown_seconds == remaining_seconds and countdown_digit_root.visible:
-        return
-
-    _ensure_countdown_digit_assets()
-    _clear_countdown_digits()
-    rendered_countdown_seconds = remaining_seconds
-    countdown_digit_root.visible = true
-
-    var digit_text := str(remaining_seconds)
-    var frame_list: Array[TexturePackerFrame] = []
-    var total_width := 0.0
-    var max_height := 0.0
-    for index in range(digit_text.length()):
-        var digit := digit_text.substr(index, 1)
-        assert(COUNTDOWN_FRAME_ID_BY_DIGIT.has(digit), "倒计时数字没有对应帧: %s" % digit)
-        var frame_id := int(COUNTDOWN_FRAME_ID_BY_DIGIT[digit])
-        var frame := countdown_frame_by_id.get(frame_id, null) as TexturePackerFrame
-        assert(frame != null, "倒计时图集缺少帧: %d" % frame_id)
-        frame_list.append(frame)
-        total_width += frame.region.size.x
-        max_height = maxf(max_height, frame.region.size.y)
-        if index < digit_text.length() - 1:
-            total_width += COUNTDOWN_DIGIT_SPACING
-
-    var cursor_x := -total_width * 0.5
-    var top_y := -max_height * 0.5
-    for index in range(digit_text.length()):
-        var digit := digit_text.substr(index, 1)
-        var frame := frame_list[index]
-        var digit_sprite := Sprite2D.new()
-        digit_sprite.name = "countdown_%s_%d" % [digit, index]
-        digit_sprite.texture = countdown_atlas
-        digit_sprite.region_enabled = true
-        digit_sprite.region_rect = frame.region
-        digit_sprite.centered = false
-        digit_sprite.position = Vector2(cursor_x, top_y + (max_height - frame.region.size.y) * 0.5)
-        countdown_digit_root.add_child(digit_sprite)
-        countdown_digit_sprites.append(digit_sprite)
-        cursor_x += frame.region.size.x + COUNTDOWN_DIGIT_SPACING
-
-func _hide_countdown_digits() -> void:
-    rendered_countdown_seconds = -1
-    if countdown_digit_root != null and is_instance_valid(countdown_digit_root):
-        countdown_digit_root.visible = false
-
-func _ensure_countdown_digit_assets() -> void:
-    if countdown_atlas != null and not countdown_frame_by_id.is_empty():
-        return
-
-    countdown_atlas = load(COUNTDOWN_ATLAS_PATH) as Texture2D
-    assert(countdown_atlas != null, "倒计时图集不存在或无法加载: %s" % COUNTDOWN_ATLAS_PATH)
-
-    var sheet_file := FileAccess.open(COUNTDOWN_SHEET_PATH, FileAccess.READ)
-    assert(sheet_file != null, "倒计时图集配置不存在或无法读取: %s" % COUNTDOWN_SHEET_PATH)
-    if sheet_file == null:
-        return
-
-    var parsed_sheet = JSON.parse_string(sheet_file.get_as_text())
-    sheet_file.close()
-    assert(parsed_sheet is Dictionary, "倒计时图集配置不是有效 JSON: %s" % COUNTDOWN_SHEET_PATH)
-    if not (parsed_sheet is Dictionary):
-        return
-
-    countdown_frame_by_id.clear()
-    var sheet_data := parsed_sheet as Dictionary
-    for texture_data in sheet_data.get("textures", []):
-        if not (texture_data is Dictionary):
-            continue
-        for raw_frame in (texture_data as Dictionary).get("sprites", []):
-            if not (raw_frame is Dictionary):
-                continue
-            var raw_frame_data := raw_frame as Dictionary
-            if not raw_frame_data.has("frameid"):
-                continue
-
-            var frame_id := int(raw_frame_data["frameid"])
-            var region_data = raw_frame_data.get("region", {})
-            var margin_data = raw_frame_data.get("margin", {})
-            assert(region_data is Dictionary, "倒计时图集帧 region 非法: frame=%d" % frame_id)
-            assert(margin_data is Dictionary, "倒计时图集帧 margin 非法: frame=%d" % frame_id)
-            if not (region_data is Dictionary) or not (margin_data is Dictionary):
-                continue
-
-            var offset := Vector2i.ZERO
-            if raw_frame_data.has("offset"):
-                var offset_data = raw_frame_data.get("offset")
-                assert(offset_data is Array and offset_data.size() == 2, "倒计时图集 offset 格式非法: frame=%d" % frame_id)
-                if offset_data is Array and offset_data.size() == 2:
-                    offset = Vector2i(int(offset_data[0]), int(offset_data[1]))
-
-            var margin_rect := _texturepacker_rect_from_data(margin_data as Dictionary)
-            var frame := TexturePackerFrame.new()
-            frame.region = _texturepacker_rect_from_data(region_data as Dictionary)
-            var frame_top_left_from_anchor := Vector2(offset.x, offset.y) + margin_rect.position
-            frame.anchor_position = -frame_top_left_from_anchor
-            countdown_frame_by_id[frame_id] = frame
-
-    for digit in COUNTDOWN_FRAME_ID_BY_DIGIT.keys():
-        var frame_id := int(COUNTDOWN_FRAME_ID_BY_DIGIT[digit])
-        assert(countdown_frame_by_id.has(frame_id), "倒计时图集缺少数字 %s 对应帧: %d" % [digit, frame_id])
-
-func _texturepacker_rect_from_data(data: Dictionary) -> Rect2:
-    return Rect2(
-        float(data.get("x", 0)),
-        float(data.get("y", 0)),
-        float(data.get("w", 0)),
-        float(data.get("h", 0))
-    )
-
-func _update_unit_state_label() -> void:
-    if unit_state_label == null or not is_instance_valid(unit_state_label):
-        return
-    if battle_start == null:
-        unit_state_label.text = ""
-        return
-
-    var parts: Array[String] = []
-    for unit in battle_start.get_unit_list():
-        var token := _unit_key_token(unit.get_key())
-        var state: Dictionary = unit_state_by_token.get(token, {})
-        if state.is_empty():
-            continue
-        var alive_text := "" if bool(state.get("alive", true)) else " 倒下"
-        parts.append("%s %d/%d%s" % [
-            _unit_label_by_key(unit.get_key()),
-            int(state.get("hp", 0)),
-            int(state.get("max_hp", 0)),
-            alive_text,
-        ])
-    unit_state_label.text = " | ".join(parts)
-
-func _set_status(text: String) -> void:
-    if status_label != null and is_instance_valid(status_label):
-        status_label.text = text
-
-func _set_action_controls_enabled(enabled: bool) -> void:
-    if character_attack_button == null:
-        return
-
-    var controls_enabled := enabled and not result_animation_playing
-    character_attack_button.disabled = not controls_enabled or character_submitted or not _has_action_option(
-        player_character_unit.get_key(),
-        GPB.CombatActionType.CombatActionType_Attack,
-        GPB.CharacterAction.CharacterAction_Attack
-    )
-    character_defense_button.disabled = not controls_enabled or character_submitted or not _has_action_option(
-        player_character_unit.get_key(),
-        GPB.CombatActionType.CombatActionType_Defense,
-        GPB.CharacterAction.CharacterAction_Defense
-    )
-    for child in pet_skill_box.get_children():
-        if child is BaseButton:
-            var skill_id := int(child.get_meta("skill_id", 0))
-            (child as BaseButton).disabled = not controls_enabled or pet_submitted or not _has_action_option(
-                player_pet_unit.get_key(),
-                GPB.CombatActionType.CombatActionType_Skill,
-                skill_id
-            )
-
-func _on_character_attack_pressed() -> void:
-    _submit_character_action(GPB.CombatActionType.CombatActionType_Attack, GPB.CharacterAction.CharacterAction_Attack)
-
-func _on_character_defense_pressed() -> void:
-    _submit_character_action(GPB.CombatActionType.CombatActionType_Defense, GPB.CharacterAction.CharacterAction_Defense)
-
-func _on_pet_skill_pressed(skill_id: int) -> void:
-    _submit_pet_skill_action(skill_id)
 
 func _try_submit_auto_battle_actions() -> void:
     var character_settings := _auto_battle_character_settings()
@@ -619,36 +662,33 @@ func _try_submit_auto_battle_actions() -> void:
         _try_submit_auto_pet_action(character_settings)
 
 func _auto_battle_character_settings() -> Dictionary:
-    var setting := GTrayConfig.get_setting_state()
-    var combat_data = setting.get("combat", {})
-    if not (combat_data is Dictionary):
+    if not GTray.is_auto_combat_enabled(character_uuid):
         return {}
-
-    var combat := combat_data as Dictionary
-    if not bool(combat.get("auto_combat", false)):
-        return {}
-
-    var character_data = combat.get("character", {})
-    if not (character_data is Dictionary):
-        return {}
-    return character_data as Dictionary
+    return GTrayConfig.get_character_battle_setting(character_uuid)
 
 func _try_submit_auto_character_action(character_settings: Dictionary) -> void:
     var action_text := _auto_character_action_text(character_settings)
-    var option = _auto_character_action_option(action_text)
-    if option == null:
-        _append_action_log("自动战斗: 角色动作 `%s` 当前不可提交." % action_text)
-        return
-
-    if _submit_character_option(option):
+    var submitted := false
+    match action_text:
+        "攻击":
+            submitted = _submit_character_skill_action(SKILL_ATTACK)
+        "防御":
+            submitted = _submit_character_skill_action(SKILL_DEFENSE)
+        "逃跑":
+            # 自动战斗直接复用统一的角色技能提交入口, 保证生成标准CombatRoundActionReq.
+            # 客户端不根据角色等级、运气或失败次数决定是否允许逃跑, 这些都是服务端权威结算输入.
+            submitted = _submit_character_skill_action(SKILL_ESCAPE)
+    if submitted:
         _append_action_log("自动战斗: 已按人物设置提交角色 `%s`." % action_text)
+        return
+    _append_action_log("自动战斗: 角色动作 `%s` 当前不可提交." % action_text)
 
 func _try_submit_auto_pet_action(character_settings: Dictionary) -> void:
     var skill_text := _auto_pet_skill_text(character_settings)
     var skill_id := _pet_skill_id_from_setting_text(skill_text)
-    if not Share.is_pet_skill_id(skill_id):
+    if not _is_supported_pet_combat_skill(skill_id):
         skill_id = _first_battle_pet_skill_id()
-    if not Share.is_pet_skill_id(skill_id):
+    if not _is_supported_pet_combat_skill(skill_id):
         _append_action_log("自动战斗: 没有可用宠物技能, 未提交.")
         return
 
@@ -668,29 +708,6 @@ func _auto_pet_skill_text(character_settings: Dictionary) -> String:
         return str(character_settings.get("pet_first_skill", "1. 无"))
     return str(character_settings.get("pet_normal_skill", "1. 无"))
 
-func _auto_character_action_option(action_text: String):
-    match action_text:
-        "攻击":
-            return _action_option(
-                player_character_unit.get_key(),
-                GPB.CombatActionType.CombatActionType_Attack,
-                GPB.CharacterAction.CharacterAction_Attack
-            )
-        "防御":
-            return _action_option(
-                player_character_unit.get_key(),
-                GPB.CombatActionType.CombatActionType_Defense,
-                GPB.CharacterAction.CharacterAction_Defense
-            )
-        "逃跑":
-            return _first_action_option_by_type(player_character_unit.get_key(), GPB.CombatActionType.CombatActionType_Escape)
-        "使用魔法":
-            return null
-        "使用精灵":
-            return null
-        _:
-            return null
-
 func _pet_skill_id_from_setting_text(skill_text: String) -> int:
     var dot_index := skill_text.find(".")
     if dot_index < 0:
@@ -707,202 +724,2014 @@ func _first_battle_pet_skill_id() -> int:
 
     for skill_id in pet_entry.skill_slots:
         var parsed_skill_id := int(skill_id)
-        if parsed_skill_id != 0:
+        if _is_supported_pet_combat_skill(parsed_skill_id):
             return parsed_skill_id
     return 0
 
 func _submit_pet_skill_action(skill_id: int) -> bool:
-    if pet_submitted:
+    if pet_submitted or player_pet_unit == null or not _unit_alive(player_pet_unit.get_key()) or not _pet_has_skill(skill_id):
         return false
 
-    var option = _action_option(player_pet_unit.get_key(), GPB.CombatActionType.CombatActionType_Skill, skill_id)
-    if option == null:
-        return false
-
-    pet_submitted = true
-    _set_action_controls_enabled(true)
-    GTray.send_combat_round_action(
+    var target_unit = null
+    match skill_id:
+        SKILL_STANDBY:
+            pass
+        SKILL_ATTACK:
+            target_unit = _first_alive_enemy_key()
+            if target_unit == null:
+                return false
+        SKILL_DEFENSE:
+            pass
+        _:
+            return false
+    if not GTray.send_combat_round_action(
+        character_uuid,
         battle_id,
         current_round,
         player_pet_unit.get_key(),
-        GPB.CombatActionType.CombatActionType_Skill,
         skill_id,
-        _target_for_option(option, player_pet_unit.get_key())
-    )
-    _set_status("战宠动作已提交, 等待服务端确认.")
+        target_unit
+    ):
+        return false
     return true
 
-func _submit_character_action(action_type: int, action_id: int) -> bool:
-    if character_submitted:
+func _submit_character_skill_action(skill_id: int) -> bool:
+    if character_submitted or player_character_unit == null or not _unit_alive(player_character_unit.get_key()):
         return false
 
-    var option = _action_option(player_character_unit.get_key(), action_type, action_id)
-    if option == null:
-        return false
-
-    return _submit_character_option(option)
-
-func _submit_character_option(option) -> bool:
-    if character_submitted or option == null:
-        return false
-
-    character_submitted = true
-    _set_action_controls_enabled(true)
-    GTray.send_combat_round_action(
+    var target_unit = null
+    match skill_id:
+        SKILL_ATTACK:
+            target_unit = _first_alive_enemy_key()
+            if target_unit == null:
+                return false
+        SKILL_DEFENSE:
+            pass
+        SKILL_ESCAPE:
+            # 逃离技能没有客户端目标. 服务端通过unit_key确定尝试逃跑的角色,
+            # 并在成功时通过UnitDeltaList明确下发角色和当前战宠的离场状态.
+            pass
+        _:
+            return false
+    if not GTray.send_combat_round_action(
+        character_uuid,
         battle_id,
         current_round,
         player_character_unit.get_key(),
-        int(option.get_action_type()),
-        int(option.get_action_id()),
-        _target_for_option(option, player_character_unit.get_key())
-    )
-    _set_status("角色动作已提交, 等待服务端确认.")
+        skill_id,
+        target_unit
+    ):
+        return false
     return true
 
-func _action_option(unit_key, action_type: int, action_id: int):
-    return action_option_by_token.get(_action_option_token(unit_key, action_type, action_id))
+func _submit_missing_default_actions() -> void:
+    round_deadline_ticks_ms = 0
+    if not character_submitted and player_character_unit != null and _unit_alive(player_character_unit.get_key()):
+        _submit_character_skill_action(SKILL_DEFENSE)
+    if not pet_submitted and player_pet_unit != null and _unit_alive(player_pet_unit.get_key()):
+        if _pet_has_skill(SKILL_DEFENSE):
+            _submit_pet_skill_action(SKILL_DEFENSE)
+        elif _pet_has_skill(SKILL_STANDBY):
+            _submit_pet_skill_action(SKILL_STANDBY)
 
-func _first_action_option_by_type(unit_key, action_type: int):
-    var token := _unit_key_token(unit_key)
-    for option in action_option_by_token.values():
-        if option == null or option.get_unit_key() == null:
-            continue
-        if _unit_key_token(option.get_unit_key()) == token and int(option.get_action_type()) == action_type:
-            return option
+func _is_supported_pet_combat_skill(skill_id: int) -> bool:
+    return skill_id in [SKILL_STANDBY, SKILL_ATTACK, SKILL_DEFENSE]
+
+func _pet_has_skill(skill_id: int) -> bool:
+    if player_pet_unit == null:
+        return false
+    var pet_entry: ConfigPet.Entry = GCfgMgr.pet_config.get_by_id(int(player_pet_unit.get_pet_id()))
+    if pet_entry == null:
+        return false
+    for configured_skill_id in pet_entry.skill_slots:
+        if int(configured_skill_id) == skill_id:
+            return true
+    return false
+
+func _first_alive_enemy_key():
+    for enemy_unit in enemy_units:
+        if enemy_unit != null and enemy_unit.get_key() != null and _unit_alive(enemy_unit.get_key()):
+            return enemy_unit.get_key()
     return null
 
-func _has_action_option(unit_key, action_type: int, action_id: int) -> bool:
-    return action_option_by_token.has(_action_option_token(unit_key, action_type, action_id))
-
-func _action_option_token(unit_key, action_type: int, action_id: int) -> String:
-    return "%s:%d:%d" % [_unit_key_token(unit_key), action_type, action_id]
-
-func _target_for_option(option, fallback_key):
-    var targets: Array = option.get_target_key_list()
-    if not targets.is_empty():
-        return targets[0]
-    return fallback_key
+func _unit_alive(unit_key) -> bool:
+    var state: Dictionary = unit_state_by_token.get(_unit_key_token(unit_key), {})
+    # alive和escaped必须分别判断. 逃跑成功的单位可能仍保留完整HP, 但已经不能再提交技能、
+    # 被选为目标或在未来PVE队伍战斗中继续行动. 本轮只禁止其参与逻辑, 不隐藏或移动单位节点.
+    return not state.is_empty() and bool(state.get("alive", false)) and not bool(state.get("escaped", false))
 
 func _play_result_events(result) -> void:
-    var guard_tokens := _guard_tokens_for_result(result)
     var event_list: Array = result.get_event_list()
-    event_list.sort_custom(Callable(self, "_sort_combat_events_by_id"))
     for event in event_list:
         if event == null:
             continue
-        await _play_event_animation(event, guard_tokens)
+        if event.get_declared_source_unit_key_list().size() > 1:
+            await _play_combo_event(event)
+            continue
+        for step_group in _combat_step_groups(event.get_action_step_list()):
+            if step_group.size() > 1:
+                await _play_attack_sequence(step_group)
+            else:
+                await _play_event_animation(step_group)
     _restore_living_units_to_stand()
 
-func _sort_combat_events_by_id(left, right) -> bool:
-    return int(left.get_event_id()) < int(right.get_event_id())
+# 同一CombatEvent中相邻、同来源、同技能的主动直接伤害步骤属于一次连续攻击.
+# 其他状态、反击和合击成员仍保持独立组, 避免把派生伤害误并为攻击段.
+func _combat_step_groups(action_step_list: Array) -> Array:
+    var groups: Array = []
+    var current_group: Array = []
+    for step in action_step_list:
+        if step == null:
+            continue
+        if not current_group.is_empty() \
+            and _attack_steps_share_sequence(current_group[0], step):
+            current_group.append(step)
+            continue
+        if not current_group.is_empty():
+            groups.append(current_group)
+        current_group = [step]
+    if not current_group.is_empty():
+        groups.append(current_group)
+    return groups
 
-func _play_event_animation(event, guard_tokens: Dictionary) -> void:
+func _attack_steps_share_sequence(first_step, next_step) -> bool:
+    if not _step_is_active_direct_attack(first_step) \
+        or not _step_is_active_direct_attack(next_step):
+        return false
+    return int(first_step.get_skill_id()) == int(next_step.get_skill_id()) \
+        and _unit_key_token(first_step.get_actor_unit_key()) \
+            == _unit_key_token(next_step.get_actor_unit_key())
+
+func _step_is_active_direct_attack(step) -> bool:
+    if step == null \
+        or int(step.get_cause()) != GPB.CombatActionCause.CombatActionCause_Active \
+        or step.get_actor_unit_key() == null \
+        or _event_is_cast([step]):
+        return false
+    var source_token := _unit_key_token(step.get_actor_unit_key())
+    for target_key in step.get_action_target_unit_key_list():
+        if _find_damage_effect([step], source_token, _unit_key_token(target_key)) != null:
+            return true
+    return false
+
+# 连续攻击的每段继续独立消费权威效果, 但攻击者只在首段接近. 原目标死亡后,
+# 目标token变化会从攻击者当前坐标直接接近新目标; 仅最后一个实际步骤允许归位.
+func _play_attack_sequence(step_group: Array) -> void:
     var applied_delta_keys: Dictionary = {}
-    var action_type := int(event.get_action_type())
-    if action_type == GPB.CombatActionType.CombatActionType_Defense:
-        await _play_defense_event(event, applied_delta_keys)
+    var group_reaction_state_by_target: Dictionary = {}
+    var previous_target_token := ""
+    for step_index in range(step_group.size()):
+        var step = step_group[step_index]
+        var step_event: Array = [step]
+        var source_key_list := _event_source_key_list(step_event)
+        var target_key_list := _event_target_key_list(step_event)
+        if source_key_list.is_empty() or target_key_list.is_empty():
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+
+        var source_key = source_key_list[0]
+        var source_view := _unit_view_by_key(source_key)
+        if source_view.is_empty() or not _view_alive(source_view):
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_contexts := _build_attack_target_contexts(
+            step_event,
+            source_key,
+            target_key_list,
+            group_reaction_state_by_target
+        )
+        if target_contexts.is_empty():
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+
+        var target_token := str(target_contexts[0]["target_token"])
+        var terminal_step := step_index == step_group.size() - 1
+        await _play_attack_source(
+            step_event,
+            source_key,
+            source_view,
+            target_contexts,
+            applied_delta_keys,
+            previous_target_token.is_empty() or previous_target_token != target_token,
+            terminal_step,
+            terminal_step
+        )
+        _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+        previous_target_token = target_token
+
+# 合击的成员顺序来自CombatEvent.declared_source_unit_key_list. 协议只提供逻辑事实,
+# 接近、逐人攻击和归位的并发关系由客户端在这里自行编排.
+func _play_combo_event(event) -> void:
+    var source_keys: Array = event.get_declared_source_unit_key_list()
+    var target_keys: Array = event.get_declared_target_unit_key_list()
+    if source_keys.is_empty() or target_keys.is_empty():
+        for step_group in _combat_step_groups(event.get_action_step_list()):
+            await _play_event_animation(step_group)
         return
 
-    if _is_wait_event(event) or (action_type != GPB.CombatActionType.CombatActionType_Attack and action_type != GPB.CombatActionType.CombatActionType_Skill):
+    var approach_counter := {"remaining": 0}
+    var group_reaction_state_by_target: Dictionary = {}
+    var primary_target_view := _unit_view_by_key(target_keys[0])
+    if not primary_target_view.is_empty():
+        for source_key in source_keys:
+            var source_view := _unit_view_by_key(source_key)
+            if source_view.is_empty() or not _view_alive(source_view):
+                continue
+            approach_counter["remaining"] = int(approach_counter["remaining"]) + 1
+            _move_combo_source_async(source_view, primary_target_view, approach_counter)
+    await _wait_for_task_counter(approach_counter)
+
+    for source_index in range(source_keys.size()):
+        var source_key = source_keys[source_index]
+        var member_steps := _combo_member_steps(event, source_keys, source_index)
+        var action_counter := {"remaining": 0}
+        if source_index > 0:
+            var previous_view := _unit_view_by_key(source_keys[source_index - 1])
+            if not previous_view.is_empty() and _view_alive(previous_view):
+                action_counter["remaining"] = int(action_counter["remaining"]) + 1
+                _return_combo_source_async(previous_view, action_counter)
+        action_counter["remaining"] = int(action_counter["remaining"]) + 1
+        _play_combo_member_async(
+            source_key,
+            member_steps,
+            target_keys,
+            action_counter,
+            source_index == source_keys.size() - 1,
+            group_reaction_state_by_target
+        )
+        await _wait_for_task_counter(action_counter)
+
+    var last_view := _unit_view_by_key(source_keys[source_keys.size() - 1])
+    if not last_view.is_empty() and _view_alive(last_view):
+        var return_counter := {"remaining": 1}
+        _return_combo_source_async(last_view, return_counter)
+        await _wait_for_task_counter(return_counter)
+
+func _combo_member_steps(event, source_keys: Array, member_index: int) -> Array:
+    var result: Array = []
+    var active_member_index := -1
+    for step in event.get_action_step_list():
+        if step == null:
+            continue
+        var step_source_index := _combo_source_index(source_keys, step.get_actor_unit_key())
+        if step_source_index >= 0:
+            active_member_index = step_source_index
+        if active_member_index == member_index:
+            result.append(step)
+    return result
+
+func _combo_source_index(source_keys: Array, source_key) -> int:
+    if source_key == null:
+        return -1
+    var source_token := _unit_key_token(source_key)
+    for index in range(source_keys.size()):
+        if _unit_key_token(source_keys[index]) == source_token:
+            return index
+    return -1
+
+func _move_combo_source_async(source_view: Dictionary, target_view: Dictionary, counter: Dictionary) -> void:
+    await _move_unit_view_to_attack_range(source_view, target_view)
+    # 原版合击成员到达攻击位置后会进入站立等待, 并保持接近目标后的朝向.
+    # 只有成员归位完成时才恢复阵营默认朝向.
+    _play_unit_stand(
+        source_view,
+        int(source_view.get("direction", source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    )
+    counter["remaining"] = maxi(0, int(counter["remaining"]) - 1)
+
+func _return_combo_source_async(source_view: Dictionary, counter: Dictionary) -> void:
+    var home_anchor := _home_anchor(source_view)
+    var direction := _direction_between(
+        _view_anchor(source_view),
+        home_anchor,
+        int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+    await _move_unit_view_to(source_view, home_anchor, direction)
+    if _view_alive(source_view):
+        _play_unit_stand(source_view, int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    counter["remaining"] = maxi(0, int(counter["remaining"]) - 1)
+
+func _play_combo_member_async(
+    source_key,
+    member_steps: Array,
+    target_keys: Array,
+    counter: Dictionary,
+    is_terminal_member: bool = true,
+    group_reaction_state_by_target: Dictionary = {}
+) -> void:
+    var source_view := _unit_view_by_key(source_key)
+    var action_group: Array = []
+    var action_group_index := -1
+    var member_groups := _combat_step_groups(member_steps)
+    for group_index in range(member_groups.size()):
+        var step_group = member_groups[group_index]
+        if _event_has_effect_kind(step_group, GPB.CombatEffect.DetailCase.DAMAGE):
+            action_group = step_group
+            action_group_index = group_index
+            break
+    if action_group.is_empty() and not member_groups.is_empty():
+        action_group = member_groups[0]
+        action_group_index = 0
+
+    var action_group_consumed := false
+    if not source_view.is_empty() and _view_alive(source_view):
+        var target_view := _unit_view_by_key(target_keys[0])
+        if not target_view.is_empty():
+            var source_player := _frame_player_from_view(source_view)
+            var direction := _direction_between(
+                _view_anchor(source_view),
+                _view_anchor(target_view),
+                int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            if not action_group.is_empty():
+                var applied_delta_keys: Dictionary = {}
+                # 合击每个成员都携带Damage表现结果. 前序成员的displayed_damage为0且没有HP差量,
+                # 因而复用完整攻击帧回调, 但不显示伤害数字或修改单位状态.
+                var target_contexts := _build_attack_target_contexts(
+                    action_group,
+                    source_key,
+                    target_keys,
+                    group_reaction_state_by_target
+                )
+                if not target_contexts.is_empty():
+                    await _play_attack_source(
+                        action_group,
+                        source_key,
+                        source_view,
+                        target_contexts,
+                        applied_delta_keys,
+                        false,
+                        false,
+                        is_terminal_member
+                    )
+                    action_group_consumed = true
+            if not action_group_consumed and source_player != null:
+                _play_unit_attack(source_view, direction)
+                await _wait_for_player_playback(source_player)
+
+    if not action_group_consumed and not action_group.is_empty():
+        var primary_step = _event_primary_step(action_group)
+        var derived_group := action_group
+        if primary_step != null \
+            and primary_step.get_effect_list().is_empty():
+            derived_group = []
+        if not derived_group.is_empty():
+            await _play_event_animation(derived_group)
+
+    for group_index in range(member_groups.size()):
+        if group_index == action_group_index:
+            continue
+        await _play_event_animation(member_groups[group_index])
+    counter["remaining"] = maxi(0, int(counter["remaining"]) - 1)
+
+func _wait_for_task_counter(counter: Dictionary) -> void:
+    while int(counter.get("remaining", 0)) > 0:
+        if not is_inside_tree():
+            counter["remaining"] = 0
+            return
+        await get_tree().process_frame
+
+func _play_event_animation(event) -> void:
+    var primary_step = _event_primary_step(event)
+    if primary_step == null:
+        return
+    var applied_delta_keys: Dictionary = {}
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.GUARD):
+        _play_defense_event(event, applied_delta_keys)
+        return
+
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.ESCAPE):
+        _play_escape_event(event, applied_delta_keys)
+        return
+    var event_kind := int(primary_step.get_cause())
+    if event_kind == GPB.CombatActionCause.CombatActionCause_Status:
+        await _play_status_event(event, applied_delta_keys)
+        return
+    if event_kind not in [
+        GPB.CombatActionCause.CombatActionCause_Active,
+        GPB.CombatActionCause.CombatActionCause_Counter,
+    ]:
         _apply_event_remaining_state_deltas(event, applied_delta_keys)
-        _update_unit_state_label()
         return
 
+    if _event_is_cast(event):
+        await _play_cast_event(event, applied_delta_keys)
+        return
+
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.DAMAGE):
+        await _play_attack_event(event, applied_delta_keys)
+        return
+
+    _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+func _play_defense_event(event, applied_delta_keys: Dictionary) -> void:
+    # 独立 Guard 只记录本回合主动防御语义. 原版防守姿态和 8818 提示均由受击结果的 guarded 标记触发.
+    _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+# _play_escape_event只应用服务端权威逃跑状态, 不显示逃跑文字或单位动画.
+#
+# Escape步骤的actor_unit_key描述主动使用技能的单位; UnitDeltaList描述成功后真正离场的全部单位.
+# 来源单位存在escaped=true变化表示成功, 没有离场变化表示失败. 客户端不得自行扩展战宠离场状态.
+func _play_escape_event(event, applied_delta_keys: Dictionary) -> void:
+    _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+func _play_cast_event(event, applied_delta_keys: Dictionary) -> void:
+    var source_views := _living_views_for_keys(_event_source_key_list(event))
+    var target_views := _views_for_keys(_event_target_key_list(event))
+    if source_views.is_empty() or target_views.is_empty():
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        _apply_element_reverse_visuals(event)
+        _show_event_heal_numbers(event)
+        return
+
+    var first_target := target_views[0] as Dictionary
+    for source_view in source_views:
+        var direction := _direction_between(
+            _view_anchor(source_view),
+            _view_anchor(first_target),
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+        _play_unit_stand(source_view, direction)
+
+    await _play_effect_group_and_wait(CombatEffectController.EFFECT_CAST, source_views)
+    await _play_effect_group_and_wait(CombatEffectController.EFFECT_RECEIVE_CAST, target_views)
+
+    var skill_id := _event_skill_id(event)
+    var result_effect_id := _cast_result_effect_id(skill_id, event)
+    if skill_id in CAST_CLEANSE_SKILL_IDS:
+        await _play_effect_group_and_wait(CombatEffectController.EFFECT_CLEANSE, target_views)
+    elif result_effect_id > 0:
+        await _play_effect_group_and_wait(result_effect_id, target_views)
+
+    # 净化的 Remove 和治疗 HP delta 都在各自结果动画末帧后应用.
+    # 状态施加、属性反转以及无专用资源的结果则在 7092 完成后立即进入权威状态.
+    _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+    _apply_element_reverse_visuals(event)
+    _show_event_heal_numbers(event)
+
+func _cast_result_effect_id(skill_id: int, event) -> int:
+    if skill_id in CAST_HEAL_LARGE_SKILL_IDS:
+        return CombatEffectController.EFFECT_HEAL_LARGE
+    if skill_id in CAST_HEAL_MEDIUM_SKILL_IDS:
+        return CombatEffectController.EFFECT_HEAL_MEDIUM
+    if skill_id == 9000026 and _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.HEAL):
+        return CombatEffectController.EFFECT_HEAL_SMALL
+    return 0
+
+func _play_status_event(event, applied_delta_keys: Dictionary) -> void:
+    var task_counter := {"remaining": 0}
+    var handled_target_tokens: Dictionary = {}
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE:
+            continue
+        for target_key in effect.get_affected_unit_key_list():
+            var target_token := _unit_key_token(target_key)
+            if handled_target_tokens.has(target_token):
+                continue
+            handled_target_tokens[target_token] = true
+            var target_view := _unit_view_by_key(target_key)
+            if target_view.is_empty():
+                continue
+
+            _ensure_effect_controller()
+            var stone_active := effect_controller != null and effect_controller.has_status(target_token, 4)
+            var death := _damage_effect_is_death(effect)
+            _apply_event_state_deltas_for_tokens(event, [target_token], applied_delta_keys, false)
+            _show_damage_from_effect(effect, target_view)
+
+            if stone_active and not death:
+                task_counter["remaining"] = int(task_counter["remaining"]) + 1
+                _finish_stone_status_damage_async(
+                    target_view,
+                    _status_damage_shake_direction(effect, target_view),
+                    task_counter
+                )
+                continue
+            var hurt_direction := int(target_view.get("direction", target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+            _play_unit_hurt(target_view, hurt_direction)
+            task_counter["remaining"] = int(task_counter["remaining"]) + 1
+            _finish_status_damage_async(
+                target_view,
+                target_token,
+                death,
+                _event_has_targeted_effect(
+                    event,
+                    GPB.CombatEffect.DetailCase.KNOCKDOWN,
+                    target_token
+                ),
+                task_counter
+            )
+
+    _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+    _apply_element_reverse_visuals(event)
+    _show_event_heal_numbers(event)
+    while int(task_counter["remaining"]) > 0:
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+func _finish_status_damage_async(
+    target_view: Dictionary,
+    target_token: String,
+    death: bool,
+    knockdown: bool,
+    task_counter: Dictionary
+) -> void:
+    var player := _frame_player_from_view(target_view)
+    if player != null:
+        await _wait_for_player_playback(player)
+    if death:
+        _play_unit_faint(
+            target_view,
+            int(target_view.get("direction", target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+        )
+        if player != null:
+            await _wait_for_player_playback(player)
+            _freeze_unit_animation_on_last_frame(target_view)
+            target_view["faint_pose_locked"] = true
+            if knockdown:
+                _ensure_effect_controller()
+                if effect_controller != null:
+                    _start_death_orbit_with_sound(
+                        target_token,
+                        player,
+                        target_view
+                    )
+    elif _view_alive(target_view):
+        _ensure_effect_controller()
+        if effect_controller == null or not effect_controller.has_status(target_token, 4):
+            _play_unit_stand(target_view, int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    task_counter["remaining"] = maxi(0, int(task_counter["remaining"]) - 1)
+
+func _finish_stone_status_damage_async(
+    target_view: Dictionary,
+    shake_direction: Vector2,
+    task_counter: Dictionary
+) -> void:
+    await _shake_unit_async(
+        target_view,
+        shake_direction,
+        STONE_HIT_SHAKE_SECONDS,
+        STONE_HIT_SHAKE_OSCILLATIONS,
+        STONE_HIT_SHAKE_INITIAL_PIXELS
+    )
+    task_counter["remaining"] = maxi(0, int(task_counter["remaining"]) - 1)
+
+func _status_damage_shake_direction(effect, target_view: Dictionary) -> Vector2:
+    for source_key in _effect_source_key_list(effect):
+        var source_view := _unit_view_by_key(source_key)
+        if source_view.is_empty():
+            continue
+        var direction := (_view_anchor(target_view) - _view_anchor(source_view)).normalized()
+        if direction.length_squared() > 0.0001:
+            return direction
+    return Vector2.RIGHT
+
+func _play_effect_group_and_wait(effect_id: int, unit_views: Array) -> void:
+    var counter := {"remaining": 0}
+    for unit_view_value in unit_views:
+        if not (unit_view_value is Dictionary):
+            continue
+        var player := _spawn_effect_on_unit(effect_id, unit_view_value as Dictionary)
+        if player == null:
+            continue
+        counter["remaining"] = int(counter["remaining"]) + 1
+        player.effect_finished.connect(
+            Callable(self, "_on_counted_effect_finished").bind(counter),
+            CONNECT_ONE_SHOT
+        )
+    while int(counter["remaining"]) > 0:
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+func _on_counted_effect_finished(_effect_id: int, counter: Dictionary) -> void:
+    counter["remaining"] = maxi(0, int(counter.get("remaining", 0)) - 1)
+
+func _apply_element_reverse_visuals(event) -> void:
+    _ensure_effect_controller()
+    if effect_controller == null:
+        return
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.ELEMENT_REVERSE:
+            continue
+        var element_reverse = effect.get_element_reverse()
+        if element_reverse == null:
+            continue
+        for target_key in effect.get_affected_unit_key_list():
+            var target_token := _unit_key_token(target_key)
+            var target_view := _unit_view_by_key(target_key)
+            var target_player := _frame_player_from_view(target_view)
+            if target_player == null:
+                continue
+            if bool(element_reverse.get_enabled()):
+                effect_controller.start_element_reverse(
+                    target_token,
+                    target_player,
+                    Callable(self, "_element_reverse_anchor").bind(target_view)
+                )
+            else:
+                effect_controller.stop_element_reverse(target_token)
+
+func _show_event_heal_numbers(event) -> void:
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.HEAL:
+            continue
+        for unit_delta in effect.get_unit_delta_list():
+            if unit_delta == null:
+                continue
+            var target_token := _unit_key_token(unit_delta.get_unit_key())
+            var target_view_value = unit_view_by_token.get(target_token, null)
+            if target_view_value is Dictionary:
+                _show_heal_from_effect(effect, target_view_value as Dictionary, target_token)
+
+func _views_for_keys(key_list: Array) -> Array[Dictionary]:
+    var views: Array[Dictionary] = []
+    for key in key_list:
+        var unit_view := _unit_view_by_key(key)
+        if not unit_view.is_empty():
+            views.append(unit_view)
+    return views
+
+func _living_views_for_keys(key_list: Array) -> Array[Dictionary]:
+    var views: Array[Dictionary] = []
+    for unit_view in _views_for_keys(key_list):
+        if _view_alive(unit_view):
+            views.append(unit_view)
+    return views
+
+func _play_attack_event(event, applied_delta_keys: Dictionary) -> void:
     var source_key_list := _event_source_key_list(event)
     var target_key_list := _event_target_key_list(event)
     if source_key_list.is_empty() or target_key_list.is_empty():
-        _apply_event_remaining_state_deltas(event, applied_delta_keys)
-        _update_unit_state_label()
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
         return
 
     for source_key in source_key_list:
         var source_view := _unit_view_by_key(source_key)
         if source_view.is_empty() or not _view_alive(source_view):
             continue
-        for target_key in target_key_list:
-            var target_view := _unit_view_by_key(target_key)
-            if target_view.is_empty() or not _view_alive(target_view):
-                _apply_event_state_deltas_for_tokens(event, [_unit_key_token(source_key), _unit_key_token(target_key)], applied_delta_keys)
-                continue
-            await _play_melee_pair(event, source_key, target_key, source_view, target_view, guard_tokens, applied_delta_keys)
-
-    _apply_event_remaining_state_deltas(event, applied_delta_keys)
-    _update_unit_state_label()
-
-func _play_defense_event(event, applied_delta_keys: Dictionary) -> void:
-    var max_seconds := 0.0
-    for source_key in _event_source_key_list(event):
-        var source_view := _unit_view_by_key(source_key)
-        if source_view.is_empty() or not _view_alive(source_view):
+        var target_contexts := _build_attack_target_contexts(event, source_key, target_key_list)
+        if target_contexts.is_empty():
             continue
-        _play_unit_defense(source_view, int(source_view.get("direction", source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))))
-        max_seconds = maxf(max_seconds, _unit_animation_duration(source_view))
+        await _play_attack_source(event, source_key, source_view, target_contexts, applied_delta_keys)
+    _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
 
-    _apply_event_remaining_state_deltas(event, applied_delta_keys)
-    _update_unit_state_label()
-    await _wait_seconds(max_seconds)
-    _restore_living_units_to_stand()
-
-func _play_melee_pair(event, source_key, target_key, source_view: Dictionary, target_view: Dictionary, guard_tokens: Dictionary, applied_delta_keys: Dictionary) -> void:
+func _build_attack_target_contexts(
+    event,
+    source_key,
+    target_key_list: Array,
+    group_reaction_state_by_target: Dictionary = {}
+) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
     var source_token := _unit_key_token(source_key)
-    var target_token := _unit_key_token(target_key)
-    if source_token == target_token:
-        _apply_event_state_deltas_for_tokens(event, [source_token], applied_delta_keys)
+    for target_key in target_key_list:
+        var target_token := _unit_key_token(target_key)
+        if target_token == source_token:
+            continue
+        var target_view := _unit_view_by_key(target_key)
+        if target_view.is_empty():
+            continue
+        var result_effect = _find_damage_effect(event, source_token, target_token)
+        if result_effect == null:
+            continue
+        var special_reaction := _attack_special_reaction(event, source_token, target_token)
+        var is_damage := result_effect != null and int(result_effect.get_detail_case()) == GPB.CombatEffect.DetailCase.DAMAGE
+        var damage_detail = result_effect.get_damage() if is_damage else null
+        var hit_outcome := int(damage_detail.get_outcome()) \
+            if damage_detail != null \
+            else GPB.CombatHitOutcome.CombatHitOutcome_Hit
+        var critical := damage_detail != null and bool(damage_detail.get_critical())
+        var guarded := damage_detail != null and bool(damage_detail.get_guarded())
+        var group_reaction_state: Dictionary = group_reaction_state_by_target.get(target_token, {})
+        if group_reaction_state.is_empty():
+            group_reaction_state = {"guard_prompt_started": false}
+            group_reaction_state_by_target[target_token] = group_reaction_state
+        result.append({
+            "target_key": target_key,
+            "target_token": target_token,
+            "target_view": target_view,
+            "damage_effect": result_effect,
+            "special_reaction": special_reaction,
+            "critical": critical,
+            "miss": hit_outcome == GPB.CombatHitOutcome.CombatHitOutcome_Miss,
+            "dodge": hit_outcome == GPB.CombatHitOutcome.CombatHitOutcome_Dodge,
+            "guard": guarded,
+            "death": _damage_effect_is_death(result_effect),
+            "death_presentation": _death_presentation_for_target(event, target_token),
+            "group_reaction_state": group_reaction_state,
+            "first_reaction_started": false,
+            "hurt_started": false,
+            "guard_started": false,
+            "post_hit_reaction_started": false,
+            "post_hit_reaction_done": false,
+            "terminal_hitstop": false,
+            "dodge_retreat_done": false,
+            "dodge_position": Vector2.ZERO,
+            "final_result_applied": false,
+            "death_resolution_started": false,
+            "hitstop_finished": true,
+        })
+    return result
+
+func _play_attack_source(
+    event,
+    source_key,
+    source_view: Dictionary,
+    target_contexts: Array[Dictionary],
+    applied_delta_keys: Dictionary,
+    should_approach: bool = true,
+    should_return_home: bool = true,
+    source_is_terminal: bool = true
+) -> void:
+    var source_token := _unit_key_token(source_key)
+    var primary_target_view := target_contexts[0]["target_view"] as Dictionary
+
+    if should_approach:
+        await _move_unit_view_to_attack_range(source_view, primary_target_view)
+        if not _view_alive(source_view):
+            return
+
+    var source_direction := _direction_between(
+        _view_anchor(source_view),
+        _view_anchor(primary_target_view),
+        int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+    var source_player := _frame_player_from_view(source_view)
+    if source_player == null:
         return
 
-    var source_anchor := _view_anchor(source_view)
-    var target_anchor := _view_anchor(target_view)
-    var approach_anchor := _nearest_attack_anchor(source_anchor, target_view)
-    var approach_direction := _direction_between(source_anchor, target_anchor, int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
-    await _move_unit_view_to(source_view, approach_anchor, approach_direction)
-    if not _view_alive(source_view):
-        return
-
-    _face_living_units_towards(_view_anchor(source_view), source_token)
-
-    var source_direction := _direction_between(_view_anchor(source_view), _view_anchor(target_view), int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
-    var target_direction := _direction_between(_view_anchor(target_view), _view_anchor(source_view), int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    var attack_context := {
+        "event": event,
+        "source_token": source_token,
+        "source_view": source_view,
+        "source_player": source_player,
+        "target_contexts": target_contexts,
+        "applied_delta_keys": applied_delta_keys,
+        "source_is_terminal": source_is_terminal,
+        "accept_impacts": true,
+        "source_results_applied": false,
+        "pending_tasks": 0,
+        "pending_hitstops": 0,
+        "pending_post_hit_reactions": 0,
+        "pending_special_results": 0,
+    }
+    var frame_callable := Callable(self, "_on_attack_frame_entered").bind(attack_context)
+    source_player.frame_entered.connect(frame_callable)
     _play_unit_attack(source_view, source_direction)
-    if guard_tokens.has(target_token):
-        _play_unit_defense(target_view, target_direction)
-    else:
-        _play_unit_hurt(target_view, target_direction)
+    await _wait_for_attack_player_playback(source_player, attack_context)
+    attack_context["accept_impacts"] = false
+    if source_player.frame_entered.is_connected(frame_callable):
+        source_player.frame_entered.disconnect(frame_callable)
+    while int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
 
-    var action_seconds := maxf(_unit_animation_duration(source_view), _unit_animation_duration(target_view))
-    var hit_delay_seconds := minf(MELEE_HIT_DELAY_SECONDS, action_seconds)
-    await _wait_seconds(hit_delay_seconds)
-    _apply_event_state_deltas_for_tokens(event, [source_token, target_token], applied_delta_keys)
-    _update_unit_state_label()
-    await _wait_seconds(maxf(0.0, action_seconds - hit_delay_seconds))
+    for target_context in target_contexts:
+        if bool(target_context.get("dodge", false)):
+            _start_dodge_return_async(attack_context, target_context)
+            continue
+        if not source_is_terminal:
+            continue
+        if bool(target_context.get("death", false)):
+            continue
+        if not _view_alive(target_context["target_view"] as Dictionary):
+            continue
+        _start_living_target_finish_async(attack_context, target_context)
 
-    await _play_faint_if_dead(source_view)
-    await _play_faint_if_dead(target_view)
-    _restore_living_units_to_stand_except(source_token)
+    _start_source_return_async(attack_context, source_view, should_return_home)
+    while int(attack_context.get("pending_tasks", 0)) > 0 \
+        or int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+func _on_attack_frame_entered(frame_number: int, _frame_id: int, attack_context: Dictionary) -> void:
+    var source_player = attack_context.get("source_player", null)
+    if not (source_player is FramePlayer):
+        return
+    var action_sound_id := _attack_action_sound_id(source_player as FramePlayer, frame_number)
+    if action_sound_id > 0:
+        _play_attack_action_sound_for_player(
+            source_player as FramePlayer,
+            action_sound_id,
+            _attack_source_sound_x(attack_context)
+        )
+
+    # 动作声音由攻击动画帧触发, 实际播放还遵守原版同音效ID冷却.
+    # 命中开关仅控制后续受击、伤害和命中声音,
+    # 因此 Miss/Dodge 仍会保留攻击者自己的叫声或挥击声.
+    if not bool(attack_context.get("accept_impacts", false)):
+        return
+    var impact_frame_numbers := _attack_impact_frame_numbers(source_player as FramePlayer)
+    if not impact_frame_numbers.has(frame_number):
+        return
+    var impact_index := impact_frame_numbers.find(frame_number)
+    var final_impact := frame_number == impact_frame_numbers[impact_frame_numbers.size() - 1]
+    var terminal_impact := final_impact and bool(attack_context.get("source_is_terminal", true))
+
+    var sound_id := 0
+    if _has_audible_attack_impact(attack_context):
+        sound_id = _attack_impact_sound_id(source_player as FramePlayer, impact_index, impact_frame_numbers.size())
+    var hitstop_target_contexts: Array[Dictionary] = []
+    for target_context in attack_context["target_contexts"] as Array[Dictionary]:
+        target_context["terminal_hitstop"] = terminal_impact
+        var hitstop_frames := _attack_hitstop_frame_count(target_context, final_impact)
+        if hitstop_frames > 0:
+            target_context["hitstop_frames"] = hitstop_frames
+            target_context["hitstop_finished"] = false
+            hitstop_target_contexts.append(target_context)
+        if sound_id > 0 \
+            and not bool(target_context.get("miss", false)) \
+            and not bool(target_context.get("dodge", false)):
+            _play_attack_impact_sound(sound_id, _attack_target_sound_x(target_context))
+        _play_attack_impact_for_target(attack_context, target_context, final_impact)
+    _start_attack_hitstop_async(attack_context, hitstop_target_contexts)
+    if final_impact:
+        attack_context["accept_impacts"] = false
+        _apply_attack_source_heals(attack_context)
+
+func _play_attack_impact_for_target(attack_context: Dictionary, target_context: Dictionary, final_impact: bool) -> void:
+    var source_view := attack_context["source_view"] as Dictionary
+    var target_view := target_context["target_view"] as Dictionary
+    var audible_impact := not bool(target_context.get("miss", false)) \
+        and not bool(target_context.get("dodge", false))
+    var target_sound_x := _live_view_anchor(target_view).x
+    var hit_effect_anchor := _live_view_anchor(target_view) + ORIGINAL_HIT_EFFECT_OFFSET
+    if not bool(target_context.get("first_reaction_started", false)):
+        target_context["first_reaction_started"] = true
+        _start_attack_target_reaction(source_view, target_context)
+
+    var special_reaction := str(target_context.get("special_reaction", ""))
+    var effect_player: CombatEffectPlayer = null
+    if special_reaction == "guard":
+        effect_player = _spawn_effect_on_unit(CombatEffectController.EFFECT_GUARD_SPIRIT, target_view)
+    elif special_reaction == "light":
+        effect_player = _spawn_effect_on_unit(CombatEffectController.EFFECT_LIGHT_SPIRIT, target_view)
+    elif special_reaction == "mirror":
+        effect_player = _spawn_effect_on_unit(CombatEffectController.EFFECT_MIRROR, target_view)
+    # 原版先按Miss/Dodge排除命中回调. guarded可与Miss同时出现, 但不能因此播放8726.
+    elif audible_impact and bool(target_context.get("critical", false)):
+        _ensure_effect_controller()
+        if effect_controller != null:
+            var target_player := _frame_player_from_view(target_view)
+            if target_player != null:
+                effect_controller.spawn_critical_burst(hit_effect_anchor, target_player.z_index)
+    elif audible_impact and bool(target_context.get("guard", false)):
+        _ensure_effect_controller()
+        if effect_controller != null:
+            var target_player := _frame_player_from_view(target_view)
+            if target_player != null:
+                effect_player = effect_controller.spawn_defense_hit(hit_effect_anchor, target_player.z_index)
+    elif audible_impact:
+        _ensure_effect_controller()
+        if effect_controller != null:
+            var target_player := _frame_player_from_view(target_view)
+            if target_player != null:
+                effect_player = effect_controller.spawn_normal_hit(hit_effect_anchor, target_player.z_index)
+
+    if audible_impact:
+        _play_original_hit_reaction_sound(target_sound_x)
+
+    if not final_impact or bool(target_context.get("final_result_applied", false)):
+        return
+    target_context["final_result_applied"] = true
+
+    if special_reaction == "mirror" or special_reaction == "light" or special_reaction == "acupuncture":
+        if effect_player != null:
+            attack_context["pending_special_results"] = int(attack_context.get("pending_special_results", 0)) + 1
+            effect_player.effect_finished.connect(
+                Callable(self, "_on_attack_special_effect_finished").bind(attack_context, target_context, special_reaction),
+                CONNECT_ONE_SHOT
+            )
+        else:
+            _on_attack_special_effect_finished(0, attack_context, target_context, special_reaction)
+        return
+
+    var target_token := str(target_context["target_token"])
+    _apply_event_state_deltas_for_tokens(
+        attack_context["event"],
+        [target_token],
+        attack_context["applied_delta_keys"],
+        false
+    )
+    if special_reaction.is_empty() \
+        and not bool(target_context.get("miss", false)) \
+        and not bool(target_context.get("dodge", false)):
+        _show_damage_from_effect(target_context["damage_effect"], target_view)
+
+    if bool(target_context.get("death", false)):
+        if not bool(target_context.get("hurt_started", false)) \
+            and not bool(target_context.get("guard_started", false)):
+            var target_direction := _direction_between(
+                _view_anchor(target_view),
+                _view_anchor(source_view),
+                int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            _play_unit_hurt(target_view, target_direction)
+            target_context["hurt_started"] = true
+        _start_direct_death_resolution(attack_context, target_context, source_view)
+
+func _attack_hitstop_frame_count(target_context: Dictionary, final_impact: bool) -> int:
+    if bool(target_context.get("miss", false)) or bool(target_context.get("dodge", false)):
+        return 0
+    var special_reaction := str(target_context.get("special_reaction", ""))
+    if special_reaction == "mirror" or special_reaction == "light" or special_reaction == "acupuncture":
+        return 0
+    if final_impact \
+        and bool(target_context.get("terminal_hitstop", true)) \
+        and (bool(target_context.get("critical", false)) or bool(target_context.get("death", false))):
+        return EXTENDED_HITSTOP_RENDER_FRAMES
+    return NORMAL_HITSTOP_RENDER_FRAMES
+
+func _start_attack_hitstop_async(
+    attack_context: Dictionary,
+    target_contexts: Array[Dictionary]
+) -> void:
+    if target_contexts.is_empty():
+        return
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    attack_context["pending_hitstops"] = int(attack_context.get("pending_hitstops", 0)) + 1
+    _run_attack_hitstop_async(attack_context, target_contexts)
+
+func _run_attack_hitstop_async(
+    attack_context: Dictionary,
+    target_contexts: Array[Dictionary]
+) -> void:
+    var source_player := attack_context.get("source_player", null) as FramePlayer
+    if source_player == null:
+        for target_context in target_contexts:
+            target_context["hitstop_finished"] = true
+        _finish_attack_hitstop_task(attack_context)
+        return
+
+    var resume_source := source_player.playing
+    source_player.pause()
+    var hitstop_targets: Array[Dictionary] = []
+    var maximum_frames := 0
+    for target_context in target_contexts:
+        var target_view := target_context["target_view"] as Dictionary
+        var target_player := _frame_player_from_view(target_view)
+        var remaining_frames := int(target_context.get("hitstop_frames", 0))
+        if target_player == null or remaining_frames <= 0:
+            target_context["hitstop_finished"] = true
+            continue
+        var base_position := _live_view_anchor(target_view)
+        var source_anchor := _live_view_anchor(attack_context["source_view"] as Dictionary)
+        var shake_step := Vector2.RIGHT
+        if not source_anchor.is_equal_approx(base_position):
+            shake_step = GCombatFormation.movement_step_towards(
+                source_anchor,
+                base_position,
+                ORIGINAL_HITSTOP_SHAKE_SPEED_CODE
+            )
+        else:
+            shake_step *= float(ORIGINAL_HITSTOP_SHAKE_SPEED_CODE) / 4.0
+        hitstop_targets.append({
+            "target_context": target_context,
+            "target_view": target_view,
+            "target_player": target_player,
+            "base_position": base_position,
+            "shake_step": shake_step,
+            "remaining_frames": remaining_frames,
+            "original_update_count": ORIGINAL_EXTENDED_HITSTOP_UPDATES \
+                if remaining_frames == EXTENDED_HITSTOP_RENDER_FRAMES \
+                else ORIGINAL_NORMAL_HITSTOP_UPDATES,
+            "resume_player": target_player.playing,
+        })
+        maximum_frames = maxi(maximum_frames, remaining_frames)
+        target_player.pause()
+
+    while maximum_frames > 0:
+        if not is_inside_tree():
+            _finish_attack_hitstop_task(attack_context)
+            return
+        await get_tree().process_frame
+        if not is_inside_tree():
+            _finish_attack_hitstop_task(attack_context)
+            return
+        maximum_frames -= 1
+        for hitstop_target in hitstop_targets:
+            var remaining_frames := int(hitstop_target["remaining_frames"])
+            if remaining_frames <= 0:
+                continue
+            var target_view := hitstop_target["target_view"] as Dictionary
+            var completed_frames := int((hitstop_target["target_context"] as Dictionary)["hitstop_frames"]) \
+                - remaining_frames + 1
+            var completed_original_updates := mini(
+                int(hitstop_target["original_update_count"]),
+                floori(
+                    float(completed_frames * ORIGINAL_UPDATES_PER_RENDER_FRAME_NUMERATOR) \
+                        / float(ORIGINAL_UPDATES_PER_RENDER_FRAME_DENOMINATOR)
+                )
+            )
+            var offset := hitstop_target["shake_step"] as Vector2 \
+                if completed_original_updates % 2 == 1 else Vector2.ZERO
+            _apply_hit_shake_offset(offset, target_view, hitstop_target["base_position"] as Vector2)
+            remaining_frames -= 1
+            hitstop_target["remaining_frames"] = remaining_frames
+            if remaining_frames == 0:
+                _apply_hit_shake_offset(Vector2.ZERO, target_view, hitstop_target["base_position"] as Vector2)
+                var target_context := hitstop_target["target_context"] as Dictionary
+                target_context["hitstop_finished"] = true
+                var target_player := hitstop_target["target_player"] as FramePlayer
+                if bool(hitstop_target["resume_player"]) and is_instance_valid(target_player):
+                    target_player.start()
+                if bool(target_context.get("terminal_hitstop", false)) \
+                    and _uses_original_post_hit_reaction(target_context):
+                    _start_post_hit_reaction_async(
+                        attack_context,
+                        target_context,
+                        hitstop_target["base_position"] as Vector2
+                    )
+
+    if resume_source and is_instance_valid(source_player):
+        source_player.start()
+    _finish_attack_hitstop_task(attack_context)
+
+func _uses_original_post_hit_reaction(target_context: Dictionary) -> bool:
+    if bool(target_context.get("miss", false)) or bool(target_context.get("dodge", false)):
+        return false
+    if not str(target_context.get("special_reaction", "")).is_empty():
+        return false
+    var death_presentation := int(target_context.get("death_presentation", DeathPresentation.NONE))
+    return death_presentation != DeathPresentation.DIRECT_KNOCKBACK \
+        and death_presentation != DeathPresentation.BOUNCE_KNOCKBACK
+
+func _start_post_hit_reaction_async(
+    attack_context: Dictionary,
+    target_context: Dictionary,
+    base_position: Vector2
+) -> void:
+    if bool(target_context.get("post_hit_reaction_started", false)):
+        return
+    target_context["post_hit_reaction_started"] = true
+    target_context["post_hit_reaction_done"] = false
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    attack_context["pending_post_hit_reactions"] = int(attack_context.get("pending_post_hit_reactions", 0)) + 1
+    _run_post_hit_reaction_async(attack_context, target_context, base_position)
+
+func _run_post_hit_reaction_async(
+    attack_context: Dictionary,
+    target_context: Dictionary,
+    base_position: Vector2
+) -> void:
+    var target_view := target_context["target_view"] as Dictionary
+    var target_player := _frame_player_from_view(target_view)
+    var source_view := attack_context["source_view"] as Dictionary
+    if target_player == null:
+        _finish_post_hit_reaction_task(attack_context, target_context)
+        return
+
+    var initial_speed_code := ORIGINAL_POST_HIT_CRITICAL_RETREAT_SPEED_CODE \
+        if bool(target_context.get("critical", false)) or bool(target_context.get("death", false)) \
+        else ORIGINAL_POST_HIT_NORMAL_RETREAT_SPEED_CODE
+    var retreat_offset := _original_post_hit_retreat_offset(
+        _live_view_anchor(source_view),
+        base_position,
+        initial_speed_code
+    )
+    var retreat_position := base_position + retreat_offset
+    var retreat_update_count := floori(
+        float(initial_speed_code) / float(ORIGINAL_POST_HIT_RETREAT_SPEED_DECREMENT)
+    ) + 1
+    var retreat_frame_count := _original_updates_to_render_frames(retreat_update_count)
+    for frame_number in range(1, retreat_frame_count + 1):
+        if not is_inside_tree() or not is_instance_valid(target_player):
+            _finish_post_hit_reaction_task(attack_context, target_context)
+            return
+        await get_tree().process_frame
+        if not is_inside_tree() or not is_instance_valid(target_player):
+            _finish_post_hit_reaction_task(attack_context, target_context)
+            return
+        var linear_progress := float(frame_number) / float(retreat_frame_count)
+        var retreat_progress := 1.0 - pow(1.0 - linear_progress, 2.0)
+        _set_view_anchor(target_view, base_position + retreat_offset * retreat_progress)
+    _set_view_anchor(target_view, retreat_position)
+
+    var hold_frame_count := _original_updates_to_render_frames(ORIGINAL_POST_HIT_HOLD_UPDATES)
+    for _frame_number in range(hold_frame_count):
+        if not is_inside_tree() or not is_instance_valid(target_player):
+            _finish_post_hit_reaction_task(attack_context, target_context)
+            return
+        await get_tree().process_frame
+
+    var return_direction := _direction_between(
+        retreat_position,
+        base_position,
+        int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+    _play_unit_walk(target_view, return_direction)
+    var return_step_pixels := float(ORIGINAL_POST_HIT_RETURN_SPEED_CODE) / 4.0
+    var return_update_count := maxi(1, ceili(retreat_offset.length() / return_step_pixels))
+    var return_frame_count := _original_updates_to_render_frames(return_update_count)
+    for frame_number in range(1, return_frame_count + 1):
+        if not is_inside_tree() or not is_instance_valid(target_player):
+            _finish_post_hit_reaction_task(attack_context, target_context)
+            return
+        await get_tree().process_frame
+        if not is_inside_tree() or not is_instance_valid(target_player):
+            _finish_post_hit_reaction_task(attack_context, target_context)
+            return
+        var return_progress := float(frame_number) / float(return_frame_count)
+        _set_view_anchor(target_view, retreat_position.lerp(base_position, return_progress))
+    _set_view_anchor(target_view, base_position)
+    _finish_post_hit_reaction_task(attack_context, target_context)
+
+func _original_post_hit_retreat_offset(
+    source_position: Vector2,
+    target_position: Vector2,
+    initial_speed_code: int
+) -> Vector2:
+    var direction_index := KNOCKBACK_QUARTER_TURN
+    if not source_position.is_equal_approx(target_position):
+        direction_index = GCombatFormation.movement_direction_index(source_position, target_position)
+    var retreat_offset := Vector2.ZERO
+    for speed_code in range(
+        initial_speed_code,
+        0,
+        -ORIGINAL_POST_HIT_RETREAT_SPEED_DECREMENT
+    ):
+        retreat_offset += GCombatFormation.movement_step(direction_index, speed_code)
+    return retreat_offset
+
+func _original_updates_to_render_frames(update_count: int) -> int:
+    assert(update_count > 0, "原版战斗更新次数必须为正数: %d." % update_count)
+    return maxi(
+        1,
+        roundi(
+            float(update_count) \
+                * GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS \
+                * COMBAT_RENDER_FRAMES_PER_SECOND
+        )
+    )
+
+func _finish_post_hit_reaction_task(
+    attack_context: Dictionary,
+    target_context: Dictionary
+) -> void:
+    if bool(target_context.get("post_hit_reaction_done", false)):
+        return
+    target_context["post_hit_reaction_done"] = true
+    attack_context["pending_post_hit_reactions"] = maxi(
+        0,
+        int(attack_context.get("pending_post_hit_reactions", 0)) - 1
+    )
+    _finish_attack_task(attack_context)
+
+func _start_attack_target_reaction(source_view: Dictionary, target_context: Dictionary) -> void:
+    var target_view := target_context["target_view"] as Dictionary
+    var target_direction := _direction_between(
+        _view_anchor(target_view),
+        _view_anchor(source_view),
+        int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+    var special_reaction := str(target_context.get("special_reaction", ""))
+    if not special_reaction.is_empty():
+        _play_unit_stand(target_view, target_direction)
+        return
+    if bool(target_context.get("dodge", false)):
+        _play_unit_stand(target_view, target_direction)
+        _start_dodge_retreat_async(source_view, target_context)
+        return
+    if bool(target_context.get("miss", false)):
+        _ensure_effect_controller()
+        var miss_target_player := _frame_player_from_view(target_view)
+        if effect_controller != null and miss_target_player != null:
+            effect_controller.spawn_miss_prompt(
+                _unit_head_anchor(target_view, false),
+                miss_target_player.z_index
+            )
+        return
+    if bool(target_context.get("guard", false)):
+        _play_unit_defense_loop(target_view, target_direction)
+        target_context["guard_started"] = true
+        var group_reaction_state := target_context.get("group_reaction_state", {}) as Dictionary
+        if not bool(group_reaction_state.get("guard_prompt_started", false)):
+            group_reaction_state["guard_prompt_started"] = true
+            _ensure_effect_controller()
+            var target_player := _frame_player_from_view(target_view)
+            if effect_controller != null and target_player != null:
+                effect_controller.spawn_guard_prompt(
+                    _unit_head_anchor(target_view, false),
+                    target_player.z_index
+                )
+        return
+    _ensure_effect_controller()
+    var target_token := str(target_context["target_token"])
+    if effect_controller != null and effect_controller.has_status(target_token, 4):
+        return
+    _play_unit_hurt(target_view, target_direction)
+    target_context["hurt_started"] = true
+
+func _on_attack_special_effect_finished(
+    _effect_id: int,
+    attack_context: Dictionary,
+    target_context: Dictionary,
+    special_reaction: String
+) -> void:
+    var event = attack_context["event"]
+    var source_token := str(attack_context["source_token"])
+    var target_token := str(target_context["target_token"])
+    var source_view := attack_context["source_view"] as Dictionary
+    var target_view := target_context["target_view"] as Dictionary
+
+    if special_reaction == "mirror" or special_reaction == "acupuncture":
+        var reflected_effect = _find_damage_effect(event, target_token, source_token)
+        if reflected_effect != null:
+            _apply_single_effect_state_deltas(
+                event,
+                reflected_effect,
+                [source_token],
+                attack_context["applied_delta_keys"]
+            )
+            _show_damage_from_effect(reflected_effect, source_view)
+            var hurt_direction := _direction_between(
+                _view_anchor(source_view),
+                _view_anchor(target_view),
+                int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            _play_unit_hurt(source_view, hurt_direction)
+            if _damage_effect_is_death(reflected_effect):
+                var reflected_death_context := {
+                    "target_token": source_token,
+                    "target_view": source_view,
+                    "damage_effect": reflected_effect,
+                    "death": true,
+                    "death_presentation": _death_presentation_for_target(event, source_token),
+                    "hurt_started": true,
+                    "death_resolution_started": false,
+                }
+                _start_direct_death_resolution(attack_context, reflected_death_context, target_view)
+            else:
+                _finish_reflected_hurt_async(attack_context, source_view)
+                return
+    elif special_reaction == "light":
+        var heal_effect = _find_effect_for_target(event, GPB.CombatEffect.DetailCase.HEAL, target_token)
+        if heal_effect != null:
+            _apply_single_effect_state_deltas(
+                event,
+                heal_effect,
+                [target_token],
+                attack_context["applied_delta_keys"]
+            )
+            _show_heal_from_effect(heal_effect, target_view, target_token)
+
+    attack_context["pending_special_results"] = maxi(
+        0,
+        int(attack_context.get("pending_special_results", 0)) - 1
+    )
+
+func _finish_reflected_hurt_async(attack_context: Dictionary, source_view: Dictionary) -> void:
+    var source_player := _frame_player_from_view(source_view)
+    if source_player != null:
+        await _wait_for_player_playback(source_player)
+    attack_context["pending_special_results"] = maxi(
+        0,
+        int(attack_context.get("pending_special_results", 0)) - 1
+    )
+
+func _apply_attack_source_heals(attack_context: Dictionary) -> void:
+    if bool(attack_context.get("source_results_applied", false)):
+        return
+    attack_context["source_results_applied"] = true
+    var event = attack_context["event"]
+    var source_token := str(attack_context["source_token"])
+    var source_view := attack_context["source_view"] as Dictionary
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.HEAL:
+            continue
+        if not _effect_targets_token(effect, source_token):
+            continue
+        _apply_single_effect_state_deltas(event, effect, [source_token], attack_context["applied_delta_keys"])
+        _show_heal_from_effect(effect, source_view, source_token)
+
+func _start_dodge_retreat_async(source_view: Dictionary, target_context: Dictionary) -> void:
+    var target_view := target_context["target_view"] as Dictionary
+    var target_player := _frame_player_from_view(target_view)
+    if target_player == null:
+        target_context["dodge_retreat_done"] = true
+        return
+    var base_position := target_player.position
+    var retreat_direction := (_view_anchor(target_view) - _view_anchor(source_view)).normalized()
+    if retreat_direction.length_squared() <= 0.0001:
+        retreat_direction = Vector2.RIGHT
+    var dodge_position := base_position + retreat_direction * DODGE_DISTANCE_PIXELS
+    target_context["dodge_position"] = dodge_position
+    var tween := create_tween()
+    tween.tween_property(target_player, "position", dodge_position, DODGE_MOVE_SECONDS) \
+        .set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+    await tween.finished
+    target_context["dodge_retreat_done"] = true
+
+func _start_dodge_return_async(attack_context: Dictionary, target_context: Dictionary) -> void:
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    _finish_dodge_return_async(attack_context, target_context)
+
+func _finish_dodge_return_async(attack_context: Dictionary, target_context: Dictionary) -> void:
+    while not bool(target_context.get("dodge_retreat_done", false)):
+        if not is_inside_tree():
+            _finish_attack_task(attack_context)
+            return
+        await get_tree().process_frame
+    var target_view := target_context["target_view"] as Dictionary
+    var target_player := _frame_player_from_view(target_view)
+    if target_player != null:
+        var tween := create_tween()
+        tween.tween_property(target_player, "position", _view_anchor(target_view), DODGE_MOVE_SECONDS) \
+            .set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+        await tween.finished
+        if _view_alive(target_view):
+            _play_unit_stand(target_view, int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    _finish_attack_task(attack_context)
+
+func _start_living_target_finish_async(attack_context: Dictionary, target_context: Dictionary) -> void:
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    _finish_living_target_async(attack_context, target_context)
+
+func _finish_living_target_async(attack_context: Dictionary, target_context: Dictionary) -> void:
+    var target_view := target_context["target_view"] as Dictionary
+    var target_player := _frame_player_from_view(target_view)
+    if bool(target_context.get("post_hit_reaction_started", false)):
+        while not bool(target_context.get("post_hit_reaction_done", false)):
+            if not is_inside_tree():
+                _finish_attack_task(attack_context)
+                return
+            await get_tree().process_frame
+    elif target_player != null and bool(target_context.get("hurt_started", false)):
+        await _wait_for_player_playback(target_player)
+    if _view_alive(target_view):
+        _ensure_effect_controller()
+        var target_token := str(target_context["target_token"])
+        if effect_controller == null or not effect_controller.has_status(target_token, 4):
+            _play_unit_stand(target_view, int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    _finish_attack_task(attack_context)
+
+func _start_source_return_async(attack_context: Dictionary, source_view: Dictionary, should_return_home: bool) -> void:
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    _finish_source_return_async(attack_context, source_view, should_return_home)
+
+func _finish_source_return_async(attack_context: Dictionary, source_view: Dictionary, should_return_home: bool) -> void:
+    while int(attack_context.get("pending_post_hit_reactions", 0)) > 0:
+        if not is_inside_tree():
+            _finish_attack_task(attack_context)
+            return
+        await get_tree().process_frame
+    if _view_alive(source_view) and should_return_home:
+        var wait_completed: bool = await _wait_original_battle_updates(ATTACK_RETURN_WAIT_UPDATES)
+        if not wait_completed:
+            _finish_attack_task(attack_context)
+            return
+        if _view_alive(source_view):
+            var home_anchor := _home_anchor(source_view)
+            var return_direction := _direction_between(
+                _view_anchor(source_view),
+                home_anchor,
+                int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            await _move_unit_view_to(source_view, home_anchor, return_direction)
     if _view_alive(source_view):
-        var home_anchor := _home_anchor(source_view)
-        var return_direction := _direction_between(_view_anchor(source_view), home_anchor, int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
-        await _move_unit_view_to(source_view, home_anchor, return_direction)
         _play_unit_stand(source_view, int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    _finish_attack_task(attack_context)
 
-func _move_unit_view_to(unit_view: Dictionary, target_anchor: Vector2, direction: int) -> void:
+func _start_direct_death_resolution(
+    attack_context: Dictionary,
+    death_context: Dictionary,
+    attacker_view: Dictionary
+) -> void:
+    if bool(death_context.get("death_resolution_started", false)):
+        return
+    death_context["death_resolution_started"] = true
+    attack_context["pending_tasks"] = int(attack_context.get("pending_tasks", 0)) + 1
+    _resolve_direct_death_async(attack_context, death_context, attacker_view)
+
+func _resolve_direct_death_async(
+    attack_context: Dictionary,
+    death_context: Dictionary,
+    attacker_view: Dictionary
+) -> void:
+    var target_view := death_context["target_view"] as Dictionary
+    var target_player := _frame_player_from_view(target_view)
+    if target_player == null:
+        _finish_attack_task(attack_context)
+        return
+
+    while not bool(death_context.get("hitstop_finished", true)):
+        if not is_inside_tree():
+            _finish_attack_task(attack_context)
+            return
+        await get_tree().process_frame
+    var shake_direction := (_view_anchor(target_view) - _view_anchor(attacker_view)).normalized()
+    if shake_direction.length_squared() <= 0.0001:
+        shake_direction = Vector2.RIGHT
+
+    var death_presentation := int(death_context.get("death_presentation", DeathPresentation.NONE))
+    if death_presentation == DeathPresentation.DIRECT_KNOCKBACK \
+        or death_presentation == DeathPresentation.BOUNCE_KNOCKBACK:
+        await _fly_dead_unit_out_async(target_view, shake_direction, death_presentation)
+        _finish_attack_task(attack_context)
+        return
+
+    if bool(death_context.get("post_hit_reaction_started", false)):
+        while not bool(death_context.get("post_hit_reaction_done", false)):
+            if not is_inside_tree():
+                _finish_attack_task(attack_context)
+                return
+            await get_tree().process_frame
+    else:
+        target_player.start()
+        await _wait_for_player_playback(target_player)
+        if _view_anchor(target_view).distance_to(_home_anchor(target_view)) > 1.0:
+            var return_direction := _direction_between(
+                _view_anchor(target_view),
+                _home_anchor(target_view),
+                int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            await _move_unit_view_to(target_view, _home_anchor(target_view), return_direction, true)
+    _play_unit_faint(
+        target_view,
+        int(target_view.get("direction", target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    )
+    await _wait_for_player_playback(target_player)
+    _freeze_unit_animation_on_last_frame(target_view)
+    target_view["faint_pose_locked"] = true
+    if death_presentation == DeathPresentation.KNOCKDOWN:
+        _ensure_effect_controller()
+        if effect_controller != null:
+            _start_death_orbit_with_sound(
+                str(death_context["target_token"]),
+                target_player,
+                target_view
+            )
+    _finish_attack_task(attack_context)
+
+func _shake_unit_async(
+    unit_view: Dictionary,
+    direction: Vector2,
+    duration_seconds: float,
+    oscillation_count: int,
+    initial_pixels: float
+) -> void:
     var player := _frame_player_from_view(unit_view)
-    if player == null or not _view_alive(unit_view):
+    if player == null:
+        await _wait_seconds(duration_seconds)
+        return
+    var base_position := player.position
+    var previous_offset := Vector2.ZERO
+    var half_step_count := oscillation_count * 2
+    var half_step_seconds := duration_seconds / float(half_step_count)
+    var tween := create_tween()
+    for step_index in range(half_step_count):
+        var remaining_ratio := 1.0 - float(step_index + 1) / float(half_step_count)
+        var sign_value := 1.0 if step_index % 2 == 0 else -1.0
+        var target_offset := direction * initial_pixels * remaining_ratio * sign_value
+        tween.tween_method(
+            Callable(self, "_apply_hit_shake_offset").bind(unit_view, base_position),
+            previous_offset,
+            target_offset,
+            half_step_seconds
+        )
+        previous_offset = target_offset
+    await tween.finished
+    _apply_hit_shake_offset(Vector2.ZERO, unit_view, base_position)
+
+func _apply_hit_shake_offset(offset: Vector2, unit_view: Dictionary, base_position: Vector2) -> void:
+    unit_view["hit_shake_offset"] = offset
+    var player := _frame_player_from_view(unit_view)
+    if player != null:
+        player.position = base_position + offset
+
+func _fly_dead_unit_out_async(
+    unit_view: Dictionary,
+    direction: Vector2,
+    death_presentation: int
+) -> void:
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return
+    assert(
+        death_presentation == DeathPresentation.DIRECT_KNOCKBACK \
+            or death_presentation == DeathPresentation.BOUNCE_KNOCKBACK,
+        "击飞流程收到非击飞死亡表现: %d." % death_presentation
+    )
+
+    player.pause()
+    var should_bounce := death_presentation == DeathPresentation.BOUNCE_KNOCKBACK
+    var motion_state := {
+        "position": player.position,
+        "direction_index": _knockback_direction_index(direction),
+        # 旧客户端用同一计数器分流: 直接击飞从3开始, 因而永不进入反弹分支.
+        "bounce_count": 0 if should_bounce else KNOCKBACK_BOUNCE_LIMIT,
+    }
+    if not should_bounce:
+        _play_sound_stream(DIRECT_KNOCKBACK_SOUND_ID, DIRECT_KNOCKBACK_SOUND, "直接击飞")
+
+    # 原版与当前客户端都使用640x480战斗逻辑画面. 击飞边界不跟随测试视口或
+    # 外部窗口尺寸变化, 保持原版第3次反射后从对侧离开106px再清除显示.
+    var viewport_rect := ORIGINAL_BATTLE_VIEWPORT_RECT
+    var step_accumulator := 0.0
+    while not _knockback_position_is_outside(
+        motion_state["position"] as Vector2,
+        viewport_rect
+    ):
+        await get_tree().process_frame
+        if not is_inside_tree() or not is_instance_valid(player):
+            return
+
+        step_accumulator += _battle_frame_delta_seconds()
+        while step_accumulator >= GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS:
+            var collision_edge := _advance_knockback_motion(motion_state, viewport_rect)
+            _set_view_anchor(unit_view, motion_state["position"] as Vector2)
+            if collision_edge >= 0:
+                _play_sound_stream(BOUNCE_KNOCKBACK_SOUND_ID, BOUNCE_KNOCKBACK_SOUND, "反弹击飞")
+
+            if should_bounce:
+                var pose_direction := _next_knockback_pose_direction(
+                    int(unit_view.get("direction", GPB.AssetDirection.AssetDirection_Down)),
+                    int(motion_state["bounce_count"])
+                )
+                _set_frozen_knockback_pose_direction(unit_view, pose_direction)
+
+            step_accumulator -= GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
+            if _knockback_position_is_outside(
+                motion_state["position"] as Vector2,
+                viewport_rect
+            ):
+                break
+
+    if is_instance_valid(player):
+        player.visible = false
+
+# 单次固定步进与旧客户端状态机一致: 先移动, 前三次越界时反射方向并增加计数;
+# 第三次反射之后仍向场内运动, 再从对侧穿出106px才清除显示.
+func _advance_knockback_motion(motion_state: Dictionary, viewport_rect: Rect2) -> int:
+    assert(viewport_rect.size.x > 0.0 and viewport_rect.size.y > 0.0, "击飞视口尺寸必须大于0.")
+    var direction_index := int(motion_state.get("direction_index", -1))
+    var bounce_count := int(motion_state.get("bounce_count", -1))
+    assert(direction_index >= 0 and direction_index < KNOCKBACK_DIRECTION_COUNT, "击飞方向下标越界: %d." % direction_index)
+    assert(bounce_count >= 0 and bounce_count <= KNOCKBACK_BOUNCE_LIMIT, "击飞反弹次数越界: %d." % bounce_count)
+
+    var position: Vector2 = motion_state.get("position", Vector2.ZERO)
+    position += _knockback_motion_vector(direction_index) * KNOCKBACK_STEP_PIXELS
+    motion_state["position"] = position
+    if bounce_count >= KNOCKBACK_BOUNCE_LIMIT:
+        return -1
+
+    var collision_edge := _knockback_collision_edge(position, direction_index, viewport_rect)
+    if collision_edge < 0:
+        return -1
+    motion_state["direction_index"] = _reflected_knockback_direction(direction_index, collision_edge)
+    motion_state["bounce_count"] = bounce_count + 1
+    return collision_edge
+
+# 方向0从正上方开始并顺时针递增, 8/16/24分别是右/下/左.
+func _knockback_direction_index(direction: Vector2) -> int:
+    assert(direction.length_squared() > 0.0001, "击飞方向向量不能为空.")
+    var degrees_from_up := fposmod(rad_to_deg(direction.angle()) + 90.0, 360.0)
+    var rounded_index := int(floor(
+        (degrees_from_up + KNOCKBACK_DIRECTION_DEGREES * 0.5) \
+            / KNOCKBACK_DIRECTION_DEGREES
+    ))
+    return posmod(rounded_index, KNOCKBACK_DIRECTION_COUNT)
+
+func _knockback_motion_vector(direction_index: int) -> Vector2:
+    assert(direction_index >= 0 and direction_index < KNOCKBACK_DIRECTION_COUNT, "击飞方向下标越界: %d." % direction_index)
+    var radians := deg_to_rad(
+        float(direction_index) * KNOCKBACK_DIRECTION_DEGREES - 90.0
+    )
+    return Vector2(cos(radians), sin(radians))
+
+# 边界检测顺序保持原版的上、右、下、左. 对角线同一步同时越过两条边时,
+# 只处理优先命中的一条边, 下一次固定步进再处理另一条.
+func _knockback_collision_edge(
+    position: Vector2,
+    direction_index: int,
+    viewport_rect: Rect2
+) -> int:
+    if (direction_index < KNOCKBACK_QUARTER_TURN \
+        or direction_index > KNOCKBACK_THREE_QUARTER_TURN) \
+        and position.y <= viewport_rect.position.y:
+        return 0
+    if direction_index > 0 \
+        and direction_index < KNOCKBACK_HALF_TURN \
+        and position.x >= viewport_rect.end.x:
+        return 1
+    if direction_index > KNOCKBACK_QUARTER_TURN \
+        and direction_index < KNOCKBACK_THREE_QUARTER_TURN \
+        and position.y >= viewport_rect.end.y:
+        return 2
+    if direction_index > KNOCKBACK_HALF_TURN \
+        and position.x <= viewport_rect.position.x:
+        return 3
+    return -1
+
+func _reflected_knockback_direction(direction_index: int, collision_edge: int) -> int:
+    assert(direction_index >= 0 and direction_index < KNOCKBACK_DIRECTION_COUNT, "击飞方向下标越界: %d." % direction_index)
+    match collision_edge:
+        0, 2:
+            return posmod(KNOCKBACK_HALF_TURN - direction_index, KNOCKBACK_DIRECTION_COUNT)
+        1, 3:
+            return posmod(KNOCKBACK_DIRECTION_COUNT - direction_index, KNOCKBACK_DIRECTION_COUNT)
+        _:
+            assert(false, "击飞碰撞边界无效: %d." % collision_edge)
+            return direction_index
+
+func _knockback_position_is_outside(position: Vector2, viewport_rect: Rect2) -> bool:
+    return position.x < viewport_rect.position.x - KNOCKBACK_OUTSIDE_MARGIN \
+        or position.x > viewport_rect.end.x + KNOCKBACK_OUTSIDE_MARGIN \
+        or position.y < viewport_rect.position.y - KNOCKBACK_OUTSIDE_MARGIN \
+        or position.y > viewport_rect.end.y + KNOCKBACK_OUTSIDE_MARGIN
+
+# 八方向动画枚举本身按顺时针排列. 第一次飞向边界时顺时针转, 每次反弹后
+# 根据反弹次数奇偶切换旋转方向, 与旧客户端的方向帧轮转一致.
+func _next_knockback_pose_direction(direction: int, bounce_count: int) -> int:
+    assert(
+        direction >= GPB.AssetDirection.AssetDirection_Up \
+            and direction <= GPB.AssetDirection.AssetDirection_UpLeft,
+        "击飞动画方向无效: %d." % direction
+    )
+    var direction_step := -1 if (bounce_count & 1) == 1 else 1
+    return posmod(direction - 1 + direction_step, 8) + 1
+
+# 只替换当前Hurt动作的方向帧表并保留暂停帧位置. 不能调用play_pet/play_character,
+# 因为它们会重启动作并发出frame_entered, 可能误触仍在等待中的攻击命中回调.
+func _set_frozen_knockback_pose_direction(unit_view: Dictionary, direction: int) -> void:
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return
+
+    var direction_frame_ids: Array[int] = []
+    if bool(unit_view.get("is_pet", false)):
+        var pet_entry: ConfigPet.Entry = GCfgMgr.pet.get_by_id(int(unit_view.get("unit_id", 0)))
+        assert(pet_entry != null, "击飞宠物配置不存在: pet=%d." % int(unit_view.get("unit_id", 0)))
+        direction_frame_ids = pet_entry.get_play_info(
+            direction,
+            GPB.PetAction.PetAction_Hurt
+        ).ids
+    else:
+        var character_entry: ConfigCharacter.Entry = GCfgMgr.character.get_by_id(int(unit_view.get("unit_id", 0)))
+        assert(character_entry != null, "击飞角色配置不存在: character=%d." % int(unit_view.get("unit_id", 0)))
+        direction_frame_ids = character_entry.get_play_info(
+            direction,
+            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            GPB.CharacterAction.CharacterAction_Hurt
+        ).ids
+
+    assert(not direction_frame_ids.is_empty(), "击飞方向缺少Hurt动画帧: direction=%d." % direction)
+    var preserved_frame_index := mini(player.frame_index, direction_frame_ids.size() - 1)
+    player.frame_ids = direction_frame_ids
+    player.frame_index = preserved_frame_index
+    player.pause()
+    player.queue_redraw()
+    unit_view["direction"] = direction
+
+func _finish_attack_task(attack_context: Dictionary) -> void:
+    attack_context["pending_tasks"] = maxi(0, int(attack_context.get("pending_tasks", 0)) - 1)
+
+func _finish_attack_hitstop_task(attack_context: Dictionary) -> void:
+    attack_context["pending_hitstops"] = maxi(0, int(attack_context.get("pending_hitstops", 0)) - 1)
+    _finish_attack_task(attack_context)
+
+func _wait_for_attack_player_playback(player: FramePlayer, attack_context: Dictionary) -> void:
+    if player == null or not is_instance_valid(player) or player.loop:
+        return
+    while is_instance_valid(player):
+        if player.playing:
+            await player.playback_finished
+            return
+        if int(attack_context.get("pending_hitstops", 0)) <= 0:
+            return
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+func _wait_for_player_playback(player: FramePlayer) -> void:
+    if player == null or not is_instance_valid(player) or not player.playing or player.loop:
+        return
+    await player.playback_finished
+
+func _attack_action_sound_id(player: FramePlayer, frame_number: int) -> int:
+    var sound_frame_numbers: Array[int] = []
+    var sound_ids: Array[int] = []
+    if player is PetFramePlayer:
+        sound_frame_numbers = (player as PetFramePlayer).attack_action_sound_frame_numbers
+        sound_ids = (player as PetFramePlayer).attack_action_sound_ids
+    elif player is CharacterFramePlayer:
+        sound_frame_numbers = (player as CharacterFramePlayer).attack_action_sound_frame_numbers
+        sound_ids = (player as CharacterFramePlayer).attack_action_sound_ids
+    else:
+        return 0
+    assert(sound_ids.size() == sound_frame_numbers.size(), "攻击动作音效数量与动作音效帧数量不一致: sounds=%d frames=%d." % [sound_ids.size(), sound_frame_numbers.size()])
+    var sound_index := sound_frame_numbers.find(frame_number)
+    if sound_index < 0:
+        return 0
+    return sound_ids[sound_index]
+
+func _attack_impact_frame_numbers(player: FramePlayer) -> Array[int]:
+    var result: Array[int] = []
+    if player is PetFramePlayer:
+        result = (player as PetFramePlayer).attack_impact_frame_numbers
+    elif player is CharacterFramePlayer:
+        result = (player as CharacterFramePlayer).attack_impact_frame_numbers
+    if result.is_empty() and not player.frame_ids.is_empty():
+        result.append(player.frame_ids.size())
+    return result
+
+func _attack_impact_sound_id(player: FramePlayer, impact_index: int, impact_count: int) -> int:
+    var sound_ids: Array[int] = []
+    if player is PetFramePlayer:
+        sound_ids = (player as PetFramePlayer).attack_impact_sound_ids
+    elif player is CharacterFramePlayer:
+        sound_ids = (player as CharacterFramePlayer).attack_impact_sound_ids
+        if sound_ids.is_empty():
+            return 0
+    else:
+        return 0
+    assert(sound_ids.size() == impact_count, "攻击表现命中音效数量与命中帧数量不一致: sounds=%d impacts=%d." % [sound_ids.size(), impact_count])
+    assert(impact_index >= 0 and impact_index < sound_ids.size(), "攻击表现命中音效下标越界: index=%d count=%d." % [impact_index, sound_ids.size()])
+    return sound_ids[impact_index]
+
+func _has_audible_attack_impact(attack_context: Dictionary) -> bool:
+    for target_context in attack_context["target_contexts"] as Array[Dictionary]:
+        if not bool(target_context.get("miss", false)) and not bool(target_context.get("dodge", false)):
+            return true
+    return false
+
+func _play_attack_action_sound(sound_id: int, target_x: float) -> void:
+    _play_attack_sound_at_x(ATTACK_ACTION_SOUND_BY_ID, sound_id, "动作", target_x)
+
+func _play_attack_action_sound_for_player(player: FramePlayer, sound_id: int, target_x: float) -> void:
+    if player is CharacterFramePlayer:
+        _play_attack_sound_at_x(CHARACTER_ATTACK_ACTION_SOUND_BY_ID, sound_id, "角色动作", target_x)
+        return
+    _play_attack_action_sound(sound_id, target_x)
+
+func _play_attack_impact_sound(sound_id: int, target_x: float) -> void:
+    _play_attack_sound_at_x(ATTACK_IMPACT_SOUND_BY_ID, sound_id, "表现命中", target_x)
+
+func _play_original_hit_reaction_sound(target_x: float) -> void:
+    _play_sound_stream_at_x(
+        ORIGINAL_HIT_REACTION_SOUND_ID,
+        ORIGINAL_HIT_REACTION_SOUND,
+        "原版受击 soundId=8",
+        target_x
+    )
+
+func _play_attack_sound_at_x(
+    sound_by_id: Dictionary,
+    sound_id: int,
+    sound_label: String,
+    target_x: float
+) -> void:
+    var stream = sound_by_id.get(sound_id, null) as AudioStream
+    _play_sound_stream_at_x(sound_id, stream, "攻击%s soundId=%d" % [sound_label, sound_id], target_x)
+
+func _try_begin_original_sound_playback(sound_id: int, now_msec: int) -> bool:
+    assert(sound_id > 0, "原版音效ID必须为正整数: %d." % sound_id)
+    var cooldown_until_msec := int(_original_sound_cooldown_until_msec_by_id.get(sound_id, -1))
+    if now_msec < cooldown_until_msec:
+        return false
+    _original_sound_cooldown_until_msec_by_id[sound_id] = now_msec + ORIGINAL_SOUND_COOLDOWN_MSEC
+    return true
+
+# 战斗音效统一从客户端设置读取静音状态. 服务端只下发表现类型, 不记录也不控制声音设置.
+func _play_sound_stream(sound_id: int, stream: AudioStream, sound_label: String) -> void:
+    var setting_state := GTrayConfig.get_setting_state()
+    var login_state := setting_state["login"] as Dictionary
+    if bool(login_state["mute_sound"]):
+        return
+
+    assert(stream != null, "%s音效资源不存在." % sound_label)
+    if not _try_begin_original_sound_playback(sound_id, Time.get_ticks_msec()):
+        return
+    var sound_player := AudioStreamPlayer.new()
+    sound_player.stream = stream
+    add_child(sound_player)
+    sound_player.finished.connect(sound_player.queue_free, CONNECT_ONE_SHOT)
+    sound_player.play()
+
+func _play_sound_stream_at_x(sound_id: int, stream: AudioStream, sound_label: String, target_x: float) -> void:
+    var setting_state := GTrayConfig.get_setting_state()
+    var login_state := setting_state["login"] as Dictionary
+    if bool(login_state["mute_sound"]):
+        return
+
+    assert(stream != null, "%s音效资源不存在." % sound_label)
+    if not _try_begin_original_sound_playback(sound_id, Time.get_ticks_msec()):
+        return
+    var sound_player := AudioStreamPlayer2D.new()
+    sound_player.stream = stream
+    sound_player.max_distance = 100000.0
+    sound_player.position = Vector2(
+        float(_original_sound_pan_index(target_x)) * ORIGINAL_SOUND_PAN_PIXELS_PER_STEP,
+        get_viewport_rect().size.y * 0.5
+    )
+    add_child(sound_player)
+    sound_player.finished.connect(sound_player.queue_free, CONNECT_ONE_SHOT)
+    sound_player.play()
+
+# 普通倒地音效与死亡星星共用同一个成功节点. 击飞流程不会创建星星, 重复 token 也不会再次播放.
+func _start_death_orbit_with_sound(target_token: String, target_player: FramePlayer, target_view: Dictionary) -> void:
+    if effect_controller.start_death_orbit(
+        target_token,
+        target_player,
+        Callable(self, "_death_star_anchor").bind(target_view)
+    ):
+        _play_sound_stream(KNOCKDOWN_STAR_SOUND_ID, KNOCKDOWN_STAR_SOUND, "普通倒地")
+
+func _original_sound_pan_index(target_x: float) -> int:
+    return clampi(
+        int(target_x / ORIGINAL_SOUND_PAN_PIXELS_PER_STEP),
+        0,
+        ORIGINAL_SOUND_PAN_MAX
+    )
+
+func _attack_target_sound_x(target_context: Dictionary) -> float:
+    var target_view = target_context.get("target_view", null)
+    if target_view is Dictionary:
+        return _live_view_anchor(target_view as Dictionary).x
+    return float(target_context.get("target_x", 320.0))
+
+func _attack_source_sound_x(attack_context: Dictionary) -> float:
+    var source_view = attack_context.get("source_view", null)
+    if source_view is Dictionary:
+        return _live_view_anchor(source_view as Dictionary).x
+    var source_player = attack_context.get("source_player", null)
+    if source_player is FramePlayer:
+        return (source_player as FramePlayer).position.x
+    return 320.0
+
+func _spawn_effect_on_unit(effect_id: int, unit_view: Dictionary) -> CombatEffectPlayer:
+    _ensure_effect_controller()
+    if effect_controller == null:
+        return null
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return null
+    return effect_controller.spawn_one_shot(effect_id, _unit_visual_center(unit_view, true), player.z_index)
+
+func _battle_frame_delta_seconds() -> float:
+    var delta_seconds := get_process_delta_time()
+    if delta_seconds <= 0.0:
+        return GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
+    return delta_seconds
+
+func _wait_original_battle_updates(update_count: int) -> bool:
+    assert(update_count >= 0, "原版战斗等待更新次数不能为负数: %d." % update_count)
+    var remaining_updates := update_count
+    var update_seconds_budget := 0.0
+    while remaining_updates > 0:
+        if not is_inside_tree():
+            return false
+        await get_tree().process_frame
+        if not is_inside_tree():
+            return false
+        update_seconds_budget += _battle_frame_delta_seconds()
+        while update_seconds_budget >= GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS \
+            and remaining_updates > 0:
+            remaining_updates -= 1
+            update_seconds_budget -= GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
+    return true
+
+func _move_unit_view_to(unit_view: Dictionary, target_anchor: Vector2, direction: int, allow_dead: bool = false) -> void:
+    var player := _frame_player_from_view(unit_view)
+    if player == null or (not allow_dead and not _view_alive(unit_view)):
         return
 
     var start_anchor := _view_anchor(unit_view)
-    var distance := start_anchor.distance_to(target_anchor)
-    if distance <= 1.0:
+    if start_anchor.is_equal_approx(target_anchor):
         _set_view_anchor(unit_view, target_anchor)
         return
 
     _play_unit_walk(unit_view, direction)
-    var duration_seconds := maxf(0.05, distance / MELEE_WALK_SPEED)
+    player.z_index = int(target_anchor.y)
     var tween := create_tween()
-    tween.tween_property(player, "position", target_anchor, duration_seconds)
+    tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+    tween.tween_method(
+        Callable(self, "_render_movement_position").bind(player),
+        start_anchor,
+        target_anchor,
+        _unit_movement_duration(start_anchor, target_anchor, COMBAT_MOVEMENT_PIXELS_PER_SECOND)
+    ).set_trans(Tween.TRANS_LINEAR)
     await tween.finished
-    if not is_instance_valid(player):
+    if not is_inside_tree() or not is_instance_valid(player):
+        return
+    if not allow_dead and not _view_alive(unit_view):
         return
     _set_view_anchor(unit_view, target_anchor)
+
+func _unit_movement_duration(from_anchor: Vector2, target_anchor: Vector2, pixels_per_second: float) -> float:
+    assert(is_finite(pixels_per_second) and pixels_per_second > 0.0, "战斗单位移动速度必须为有限正数: %s." % str(pixels_per_second))
+    return from_anchor.distance_to(target_anchor) / pixels_per_second
+
+func _render_movement_position(anchor: Vector2, player: FramePlayer) -> void:
+    if not is_instance_valid(player):
+        return
+    # Tween只负责计算线性进度. 每次物理更新都转换为原版使用的整数绘制坐标,
+    # 避免渲染帧波动时直接把浮点位置交给透明窗口合成而产生边缘闪烁.
+    player.position = Vector2(floori(anchor.x), floori(anchor.y))
+
+func _melee_approach_target(source_anchor: Vector2, target_anchor: Vector2) -> Vector2:
+    var target_offset := target_anchor - source_anchor
+    var target_distance := target_offset.length()
+    if target_distance <= float(GCombatFormation.MELEE_ATTACK_STOP_DISTANCE):
+        return source_anchor
+    var approach_target := target_anchor \
+        - target_offset / target_distance * float(GCombatFormation.MELEE_ATTACK_STOP_DISTANCE)
+    return Vector2(roundf(approach_target.x), roundf(approach_target.y))
+
+func _move_unit_view_to_attack_range(source_view: Dictionary, target_view: Dictionary) -> void:
+    var source_player := _frame_player_from_view(source_view)
+    if source_player == null or not _view_alive(source_view):
+        return
+
+    debug_attack_points.clear()
+    _queue_main_window_debug_redraw()
+    var source_anchor := _view_anchor(source_view)
+    var target_anchor := _live_view_anchor(target_view)
+    var approach_target := _melee_approach_target(source_anchor, target_anchor)
+    if source_anchor.is_equal_approx(approach_target):
+        _set_view_anchor(source_view, source_anchor)
+        debug_attack_points = [source_anchor]
+        _queue_main_window_debug_redraw()
+        return
+
+    var visible_direction := _direction_between(
+        source_anchor,
+        target_anchor,
+        int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+    await _move_unit_view_to(source_view, approach_target, visible_direction)
+    if not is_inside_tree() or not is_instance_valid(source_player) or not _view_alive(source_view):
+        return
+    source_anchor = _view_anchor(source_view)
+    debug_attack_points = [source_anchor]
+    _queue_main_window_debug_redraw()
+
+func _effect_targets_token(effect, target_token: String) -> bool:
+    for target_key in effect.get_affected_unit_key_list():
+        if _unit_key_token(target_key) == target_token:
+            return true
+    for unit_delta in effect.get_unit_delta_list():
+        if unit_delta != null and _unit_key_token(unit_delta.get_unit_key()) == target_token:
+            return true
+    return false
+
+func _show_damage_number(unit_view: Dictionary, displayed_damage: int) -> Label:
+    if displayed_damage <= 0:
+        return null
+    return _show_combat_label(unit_view, str(displayed_damage), DAMAGE_NUMBER_COLOR, "DamageNumber")
+
+func _show_heal_number(unit_view: Dictionary, displayed_heal: int) -> Label:
+    if displayed_heal <= 0:
+        return null
+    return _show_combat_label(unit_view, "+%d" % displayed_heal, HEAL_NUMBER_COLOR, "HealNumber")
+
+func _show_combat_label(unit_view: Dictionary, text: String, color: Color, label_name: String) -> Label:
+    if text.is_empty():
+        return null
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return null
+    var frame_rect := player.get_current_frame_rect()
+    if frame_rect.size.x <= 0.0 or frame_rect.size.y <= 0.0:
+        return null
+
+    var label := Label.new()
+    label.name = label_name
+    label.text = text
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    label.add_theme_font_size_override("font_size", 24)
+    label.add_theme_color_override("font_color", color)
+    unit_root.add_child(label)
+    label.size = label.get_combined_minimum_size()
+    label.z_index = player.z_index + 1000
+
+    var positions := _damage_number_positions(player, frame_rect, label.size)
+    var start_position := positions[0] as Vector2
+    var peak_position := positions[1] as Vector2
+    label.position = start_position
+    damage_number_labels.append(label)
+
+    var tween := create_tween().bind_node(label)
+    tween.tween_property(label, "position", peak_position, DAMAGE_NUMBER_RISE_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+    tween.tween_property(label, "position", start_position, DAMAGE_NUMBER_FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+    tween.tween_interval(DAMAGE_NUMBER_HOLD_SECONDS)
+    tween.tween_callback(_remove_damage_number.bind(label))
+    return label
+
+func _damage_number_positions(player: FramePlayer, frame_rect: Rect2, label_size: Vector2) -> Array[Vector2]:
+    var start_position := player.position + Vector2(
+        frame_rect.get_center().x - label_size.x * 0.5,
+        frame_rect.position.y - label_size.y - 4.0
+    )
+    return [start_position, start_position - Vector2(0.0, DAMAGE_NUMBER_RISE_PIXELS)]
+
+func _remove_damage_number(label: Label) -> void:
+    damage_number_labels.erase(label)
+    if is_instance_valid(label):
+        label.queue_free()
 
 func _play_unit_stand(unit_view: Dictionary, direction: int) -> void:
     if not _view_alive(unit_view):
@@ -942,6 +2771,12 @@ func _play_unit_defense(unit_view: Dictionary, direction: int) -> void:
         false
     )
 
+func _play_unit_defense_loop(unit_view: Dictionary, direction: int) -> void:
+    _play_unit_defense(unit_view, direction)
+    var player := _frame_player_from_view(unit_view)
+    if player != null:
+        player.enable_loop()
+
 func _play_unit_hurt(unit_view: Dictionary, direction: int) -> void:
     _play_unit_animation(
         unit_view,
@@ -979,7 +2814,7 @@ func _play_unit_animation(unit_view: Dictionary, direction: int, pet_action: int
     if not should_loop:
         player.disable_loop()
     unit_view["direction"] = direction
-    player.z_index = int(anchor.y)
+    _render_view_anchor(player, anchor)
 
 func _play_faint_if_dead(unit_view: Dictionary) -> void:
     if _view_alive(unit_view):
@@ -1028,79 +2863,225 @@ func _restore_living_units_to_stand_except(excluded_token: String) -> void:
             continue
         var view := unit_view as Dictionary
         if _view_alive(view):
+            _ensure_effect_controller()
+            if effect_controller != null and effect_controller.has_status(str(token), 4):
+                continue
             _play_unit_stand(view, int(view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
 
-func _face_living_units_towards(target_anchor: Vector2, excluded_token: String) -> void:
-    for token in unit_view_by_token.keys():
-        if str(token) == excluded_token:
-            continue
-        var unit_view = unit_view_by_token[token]
-        if not (unit_view is Dictionary):
-            continue
-        var view := unit_view as Dictionary
-        if not _view_alive(view):
-            continue
-        var direction := _direction_between(_view_anchor(view), target_anchor, int(view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
-        _play_unit_stand(view, direction)
-
-func _flush_pending_round_messages() -> void:
-    if pending_prepare != null:
-        var prepare = pending_prepare
-        pending_prepare = null
-        _apply_round_prepare_now(prepare, true)
-
-    if pending_ready != null:
-        var ready = pending_ready
-        pending_ready = null
-        if int(ready.get_battle_id()) == battle_id and int(ready.get_round()) == current_round:
-            _apply_round_ready_now(ready)
-
-func _guard_tokens_for_result(result) -> Dictionary:
-    var guard_tokens: Dictionary = {}
-    for intent in result.get_intent_list():
-        if intent != null and int(intent.get_action_type()) == GPB.CombatActionType.CombatActionType_Defense:
-            guard_tokens[_unit_key_token(intent.get_unit_key())] = true
-    for event in result.get_event_list():
-        if event == null:
-            continue
-        if int(event.get_action_type()) == GPB.CombatActionType.CombatActionType_Defense:
-            for key in _event_source_key_list(event):
-                guard_tokens[_unit_key_token(key)] = true
-        for effect in event.get_effect_list():
-            if effect == null or int(effect.get_effect_kind()) != GPB.CombatEffectKind.CombatEffectKind_Guard:
+# 返回动作组内全部有序CombatEffect. CombatActionStep本身不再伪装成单个效果.
+func _step_result_list(step_or_group) -> Array:
+    if step_or_group == null:
+        return []
+    if step_or_group is Array:
+        var array_effects: Array = []
+        for item in step_or_group:
+            if item == null:
                 continue
-            for key in effect.get_source_unit_key_list():
-                guard_tokens[_unit_key_token(key)] = true
-            for key in effect.get_target_unit_key_list():
-                guard_tokens[_unit_key_token(key)] = true
-            for unit_delta in effect.get_unit_delta_list():
-                if unit_delta == null:
-                    continue
-                guard_tokens[_unit_key_token(unit_delta.get_unit_key())] = true
-    return guard_tokens
+            if item.has_method("get_detail_case"):
+                array_effects.append(item)
+            elif item.has_method("get_effect_list"):
+                array_effects.append_array(item.get_effect_list())
+        return array_effects
+    if step_or_group.has_method("get_detail_case"):
+        return [step_or_group]
+    var action_steps := _action_step_list(step_or_group)
+    var effects: Array = []
+    for action_step in action_steps:
+        if action_step != null:
+            effects.append_array(action_step.get_effect_list())
+    return effects
+
+func _action_step_list(step_or_group) -> Array:
+    if step_or_group == null:
+        return []
+    if step_or_group is Array:
+        return step_or_group
+    if step_or_group.has_method("get_action_step_list"):
+        return step_or_group.get_action_step_list()
+    if step_or_group.has_method("get_effect_list"):
+        return [step_or_group]
+    return []
+
+func _event_primary_step(event):
+    var step_list := _action_step_list(event)
+    if step_list.is_empty():
+        return null
+    return step_list[0]
+
+func _event_skill_id(event) -> int:
+    var primary_step = _event_primary_step(event)
+    if primary_step == null:
+        return 0
+    return int(primary_step.get_skill_id())
+
+func _effect_source_key_list(effect) -> Array:
+    if effect == null or effect.get_effect_source_unit_key() == null:
+        return []
+    return [effect.get_effect_source_unit_key()]
+
+func _event_has_effect_kind(event, effect_kind: int) -> bool:
+    for effect in _step_result_list(event):
+        if effect != null and int(effect.get_detail_case()) == effect_kind:
+            return true
+    return false
+
+func _event_is_cast(event) -> bool:
+    var skill_id := _event_skill_id(event)
+    if skill_id in CAST_HEAL_LARGE_SKILL_IDS \
+        or skill_id in CAST_HEAL_MEDIUM_SKILL_IDS \
+        or skill_id in CAST_CLEANSE_SKILL_IDS \
+        or skill_id in CAST_ELEMENT_REVERSE_SKILL_IDS \
+        or skill_id in CAST_REACTION_SKILL_IDS \
+        or skill_id in CAST_VARIABLE_RESULT_SKILL_IDS:
+        return true
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.DAMAGE):
+        return false
+    return _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.HEAL) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.STATUS) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.ELEMENT_REVERSE) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.FIELD_ATTRIBUTE) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.REACTION) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.ATTRIBUTE_MODIFIER) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.DODGE_BOOST) \
+        or _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.TRANSFORMATION)
+
+func _event_has_element_reverse(event) -> bool:
+    for effect in _step_result_list(event):
+        if effect != null and int(effect.get_detail_case()) == GPB.CombatEffect.DetailCase.ELEMENT_REVERSE:
+            return true
+    return false
+
+func _find_damage_effect(event, source_token: String, target_token: String):
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE:
+            continue
+        if _effect_sources_token(effect, source_token) and _effect_targets_token(effect, target_token):
+            return effect
+    return null
+
+func _find_effect_for_target(event, effect_kind: int, target_token: String):
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != effect_kind:
+            continue
+        if _effect_targets_token(effect, target_token):
+            return effect
+    return null
+
+func _damage_effect_has_outcome(effect, outcome: int) -> bool:
+    if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE:
+        return false
+    var damage = effect.get_damage()
+    return damage != null and int(damage.get_outcome()) == outcome
+
+func _damage_effect_is_death(effect) -> bool:
+    if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE:
+        return false
+    for unit_delta in effect.get_unit_delta_list():
+        if unit_delta != null and bool(unit_delta.get_alive_changed()) and not bool(unit_delta.get_alive()):
+            return true
+    return false
+
+# 服务端在一次死亡中只下发普通倒地或一种击飞. 客户端在这里把协议事实收敛成
+# 单一表现枚举, 避免后续流程同时执行Faint、死亡环绕星星和击飞.
+func _death_presentation_for_target(event, target_token: String) -> int:
+    var knockdown_effect = _find_effect_for_target(
+        event,
+        GPB.CombatEffect.DetailCase.KNOCKDOWN,
+        target_token
+    )
+    var knockback_effect = _find_effect_for_target(
+        event,
+        GPB.CombatEffect.DetailCase.KNOCKBACK,
+        target_token
+    )
+    assert(
+        knockdown_effect == null or knockback_effect == null,
+        "同一死亡目标不能同时包含倒地和击飞表现: target=%s." % target_token
+    )
+
+    if knockback_effect != null:
+        var knockback_detail = knockback_effect.get_knockback()
+        assert(knockback_detail != null, "击飞效果缺少详情: target=%s." % target_token)
+        var knockback_type := int(knockback_detail.get_knockback_type())
+        match knockback_type:
+            GPB.CombatKnockbackType.CombatKnockbackType_AccumulatedOverkill:
+                return DeathPresentation.DIRECT_KNOCKBACK
+            GPB.CombatKnockbackType.CombatKnockbackType_SingleHitOverkill:
+                return DeathPresentation.BOUNCE_KNOCKBACK
+            _:
+                assert(false, "击飞效果类型无效: target=%s type=%d." % [target_token, knockback_type])
+                return DeathPresentation.NONE
+
+    if knockdown_effect != null:
+        return DeathPresentation.KNOCKDOWN
+    return DeathPresentation.NONE
+
+func _event_has_targeted_effect(event, effect_kind: int, target_token: String) -> bool:
+    for effect in _step_result_list(event):
+        if effect != null \
+            and int(effect.get_detail_case()) == effect_kind \
+            and _effect_targets_token(effect, target_token):
+            return true
+    return false
+
+func _attack_special_reaction(event, source_token: String, target_token: String) -> String:
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.REACTION:
+            continue
+        var reaction = effect.get_reaction()
+        if reaction == null \
+            or int(reaction.get_phase()) != GPB.CombatReactionPhase.CombatReactionPhase_Triggered:
+            continue
+        match int(reaction.get_reaction_type()):
+            GPB.CombatReactionType.CombatReactionType_Vanish:
+                if _effect_targets_token(effect, target_token):
+                    return "guard"
+            GPB.CombatReactionType.CombatReactionType_Absorb:
+                if _effect_targets_token(effect, target_token):
+                    return "light"
+            GPB.CombatReactionType.CombatReactionType_Reflect:
+                if _effect_sources_token(effect, target_token) \
+                    and _effect_targets_token(effect, source_token):
+                    return "mirror"
+            GPB.CombatReactionType.CombatReactionType_Acupuncture:
+                if _effect_sources_token(effect, target_token) \
+                    and _effect_targets_token(effect, source_token):
+                    return "acupuncture"
+    return ""
+
+func _effect_sources_token(effect, source_token: String) -> bool:
+    for source_key in _effect_source_key_list(effect):
+        if _unit_key_token(source_key) == source_token:
+            return true
+    return false
 
 func _event_source_key_list(event) -> Array:
-    var key_list: Array = event.get_source_unit_key_list()
-    if key_list.is_empty():
-        for effect in event.get_effect_list():
-            if effect == null:
-                continue
-            for key in effect.get_source_unit_key_list():
-                key_list.append(key)
+    var key_list: Array = []
+    var primary_step = _event_primary_step(event)
+    if primary_step != null and primary_step.get_actor_unit_key() != null:
+        key_list.append(primary_step.get_actor_unit_key())
     return _dedupe_unit_key_list(key_list)
 
 func _event_target_key_list(event) -> Array:
-    var key_list: Array = event.get_target_unit_key_list()
+    var key_list: Array = []
+    var source_keys := _event_source_key_list(event)
+    var source_token := ""
+    if not source_keys.is_empty():
+        source_token = _unit_key_token(source_keys[0])
+    for step in _action_step_list(event):
+        if step == null:
+            continue
+        if not source_token.is_empty() \
+            and _unit_key_token(step.get_actor_unit_key()) != source_token:
+            continue
+        key_list.append_array(step.get_action_target_unit_key_list())
     if key_list.is_empty():
-        for effect in event.get_effect_list():
+        for effect in _step_result_list(event):
             if effect == null:
                 continue
-            for key in effect.get_target_unit_key_list():
-                key_list.append(key)
             for unit_delta in effect.get_unit_delta_list():
-                if unit_delta == null:
-                    continue
-                key_list.append(unit_delta.get_unit_key())
+                if unit_delta != null:
+                    key_list.append(unit_delta.get_unit_key())
     return _dedupe_unit_key_list(key_list)
 
 func _dedupe_unit_key_list(key_list: Array) -> Array:
@@ -1114,17 +3095,18 @@ func _dedupe_unit_key_list(key_list: Array) -> Array:
         result.append(key)
     return result
 
-func _is_wait_event(event) -> bool:
-    var action_type := int(event.get_action_type())
-    return action_type == GPB.CombatActionType.CombatActionType_Wait or (action_type == GPB.CombatActionType.CombatActionType_Skill and int(event.get_action_id()) == 9000001)
-
-func _apply_event_state_deltas_for_tokens(event, token_list: Array, applied_delta_keys: Dictionary) -> void:
+func _apply_event_state_deltas_for_tokens(
+    event,
+    token_list: Array,
+    applied_delta_keys: Dictionary,
+    show_damage_numbers: bool = true
+) -> void:
     var token_lookup: Dictionary = {}
     for token in token_list:
         token_lookup[str(token)] = true
 
     var effect_index := 0
-    for effect in event.get_effect_list():
+    for effect in _step_result_list(event):
         if effect == null:
             continue
         effect_index += 1
@@ -1138,11 +3120,17 @@ func _apply_event_state_deltas_for_tokens(event, token_list: Array, applied_delt
             if applied_delta_keys.has(delta_key):
                 continue
             applied_delta_keys[delta_key] = true
+            if show_damage_numbers:
+                _show_effect_damage_number(effect, token)
             _apply_unit_state_delta(unit_delta)
 
-func _apply_event_remaining_state_deltas(event, applied_delta_keys: Dictionary) -> void:
+func _apply_event_remaining_state_deltas(
+    event,
+    applied_delta_keys: Dictionary,
+    show_damage_numbers: bool = true
+) -> void:
     var effect_index := 0
-    for effect in event.get_effect_list():
+    for effect in _step_result_list(event):
         if effect == null:
             continue
         effect_index += 1
@@ -1154,10 +3142,76 @@ func _apply_event_remaining_state_deltas(event, applied_delta_keys: Dictionary) 
             if applied_delta_keys.has(delta_key):
                 continue
             applied_delta_keys[delta_key] = true
+            if show_damage_numbers:
+                _show_effect_damage_number(effect, token)
             _apply_unit_state_delta(unit_delta)
 
-func _event_delta_key(event, effect, effect_index: int, token: String) -> String:
-    return "%d:%d:%d:%s" % [int(event.get_event_id()), int(effect.get_effect_id()), effect_index, token]
+func _apply_single_effect_state_deltas(
+    event,
+    target_effect,
+    token_list: Array,
+    applied_delta_keys: Dictionary
+) -> void:
+    if event == null or target_effect == null:
+        return
+    var token_lookup: Dictionary = {}
+    for token in token_list:
+        token_lookup[str(token)] = true
+
+    var effect_index := 0
+    for effect in _step_result_list(event):
+        if effect == null:
+            continue
+        effect_index += 1
+        if effect != target_effect:
+            continue
+        for unit_delta in effect.get_unit_delta_list():
+            if unit_delta == null:
+                continue
+            var token := _unit_key_token(unit_delta.get_unit_key())
+            if not token_lookup.has(token):
+                continue
+            var delta_key := _event_delta_key(event, effect, effect_index, token)
+            if applied_delta_keys.has(delta_key):
+                continue
+            applied_delta_keys[delta_key] = true
+            _apply_unit_state_delta(unit_delta)
+        return
+
+func _show_effect_damage_number(effect, target_token: String) -> void:
+    if int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE or not _effect_targets_token(effect, target_token):
+        return
+    var damage = effect.get_damage()
+    var target_view = unit_view_by_token.get(target_token, {})
+    if damage == null or not (target_view is Dictionary):
+        return
+    var displayed_damage := int(damage.get_displayed_damage())
+    if displayed_damage > 0:
+        _show_damage_number(target_view as Dictionary, displayed_damage)
+
+func _show_damage_from_effect(effect, target_view: Dictionary) -> void:
+    if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.DAMAGE:
+        return
+    var damage = effect.get_damage()
+    if damage == null:
+        return
+    _show_damage_number(target_view, int(damage.get_displayed_damage()))
+
+func _show_heal_from_effect(effect, target_view: Dictionary, target_token: String) -> void:
+    if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.HEAL:
+        return
+    var displayed_heal := 0
+    for unit_delta in effect.get_unit_delta_list():
+        if unit_delta == null or _unit_key_token(unit_delta.get_unit_key()) != target_token:
+            continue
+        for asset_delta in unit_delta.get_asset_delta_list():
+            if int(asset_delta.get_asset_type()) != GPB.CombatAssetType.CombatAssetType_HP:
+                continue
+            displayed_heal += maxi(0, int(asset_delta.get_delta()))
+    _show_heal_number(target_view, displayed_heal)
+
+func _event_delta_key(_event, effect, effect_index: int, token: String) -> String:
+    return "%d:%d:%s" % [effect.get_instance_id(), effect_index, token]
 
 func _apply_unit_state_delta(unit_delta) -> void:
     if unit_delta == null or unit_delta.get_unit_key() == null:
@@ -1166,10 +3220,23 @@ func _apply_unit_state_delta(unit_delta) -> void:
     var token := _unit_key_token(unit_delta.get_unit_key())
     var state: Dictionary = unit_state_by_token.get(token, {})
     for asset_delta in unit_delta.get_asset_delta_list():
-        if int(asset_delta.get_asset_type()) == GPB.CombatAssetType.CombatAssetType_HP:
-            state["hp"] = int(asset_delta.get_after())
+        match int(asset_delta.get_asset_type()):
+            GPB.CombatAssetType.CombatAssetType_HP:
+                state["hp"] = int(asset_delta.get_after())
+            GPB.CombatAssetType.CombatAssetType_MP:
+                state["mp"] = int(asset_delta.get_after())
     if bool(unit_delta.get_alive_changed()):
         state["alive"] = bool(unit_delta.get_alive())
+        if not bool(state["alive"]):
+            _ensure_effect_controller()
+            if effect_controller != null:
+                # 服务端死亡结果只下发 alive=false. 石化死亡时在表现层立即解除,
+                # 避免冻结帧和石化精灵覆盖后续 Hurt/Faint, 不反推或改写服务端状态.
+                effect_controller.stop_status(token, 4)
+    if bool(unit_delta.get_escaped_changed()):
+        # escaped是服务端权威离场状态. 当前阶段仅用于禁止后续输入和目标资格,
+        # 不同步到unit_view的可见性, 因为用户已确认逃跑动画和隐藏效果留待以后处理.
+        state["escaped"] = bool(unit_delta.get_escaped())
     unit_state_by_token[token] = state
 
     if unit_view_by_token.has(token):
@@ -1178,6 +3245,62 @@ func _apply_unit_state_delta(unit_delta) -> void:
             unit_view["alive"] = bool(state["alive"])
             if bool(state["alive"]):
                 unit_view["faint_pose_locked"] = false
+    for status_delta in unit_delta.get_status_delta_list():
+        _apply_status_visual_delta(token, status_delta)
+    _refresh_unit_status_bar(token)
+
+func _apply_status_visual_delta(token: String, status_delta) -> void:
+    if status_delta == null:
+        return
+    _ensure_effect_controller()
+    if effect_controller == null:
+        return
+    var status_id := int(status_delta.get_status_type())
+    var delta_type := int(status_delta.get_delta_type())
+    var supported := CombatEffectController.STATUS_PRESENTATION.has(status_id)
+
+    if delta_type == GPB.CombatStatusDeltaType.CombatStatusDeltaType_Remove:
+        effect_controller.stop_status(token, status_id)
+        if status_id == 4 and unit_view_by_token.has(token):
+            var removed_stone_view := unit_view_by_token[token] as Dictionary
+            if _view_alive(removed_stone_view):
+                _play_unit_stand(
+                    removed_stone_view,
+                    int(removed_stone_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+                )
+        return
+
+    if delta_type not in [
+        GPB.CombatStatusDeltaType.CombatStatusDeltaType_Add,
+        GPB.CombatStatusDeltaType.CombatStatusDeltaType_Update,
+    ]:
+        return
+    if not supported:
+        if not warned_unsupported_status_ids.has(status_id):
+            warned_unsupported_status_ids[status_id] = true
+            push_warning("战斗状态缺少客户端特效映射, 已保留服务端状态但不猜测动画: status_id=%d." % status_id)
+        return
+    if not unit_view_by_token.has(token):
+        return
+
+    var unit_view := unit_view_by_token[token] as Dictionary
+    var target_player := _frame_player_from_view(unit_view)
+    if target_player == null:
+        return
+    if status_id == 4 and not effect_controller.has_status(token, status_id):
+        _play_unit_stand(
+            unit_view,
+            int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+        target_player.frame_index = 0
+        target_player.pause()
+        target_player.queue_redraw()
+    effect_controller.start_status(
+        token,
+        status_id,
+        target_player,
+        Callable(self, "_status_effect_anchor").bind(unit_view, status_id)
+    )
 
 func _sync_unit_view_alive_from_states() -> void:
     for token in unit_state_by_token.keys():
@@ -1188,7 +3311,9 @@ func _sync_unit_view_alive_from_states() -> void:
         unit_view["alive"] = bool(state.get("alive", true))
         if bool(unit_view["alive"]):
             unit_view["faint_pose_locked"] = false
-            _play_unit_stand(unit_view, int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+            _ensure_effect_controller()
+            if effect_controller == null or not effect_controller.has_status(str(token), 4):
+                _play_unit_stand(unit_view, int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
         else:
             _hold_unit_faint_pose(unit_view)
 
@@ -1203,6 +3328,39 @@ func _frame_player_from_view(unit_view: Dictionary) -> FramePlayer:
         return player
     return null
 
+func _unit_visual_center(unit_view: Dictionary, include_hit_shake: bool) -> Vector2:
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return _view_anchor(unit_view)
+    var player_position := player.position
+    if not include_hit_shake:
+        player_position -= unit_view.get("hit_shake_offset", Vector2.ZERO) as Vector2
+    return player_position + player.get_current_frame_rect().get_center()
+
+func _unit_head_anchor(unit_view: Dictionary, include_hit_shake: bool) -> Vector2:
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return _view_anchor(unit_view)
+    var player_position := player.position
+    if not include_hit_shake:
+        player_position -= unit_view.get("hit_shake_offset", Vector2.ZERO) as Vector2
+    var frame_rect := player.get_current_frame_rect()
+    return player_position + Vector2(frame_rect.get_center().x, frame_rect.position.y - 8.0)
+
+func _status_effect_anchor(unit_view: Dictionary, status_id: int) -> Vector2:
+    if status_id == 2:
+        var foot_player := _frame_player_from_view(unit_view)
+        return foot_player.position if foot_player != null else _view_anchor(unit_view)
+    if status_id == 5:
+        return _unit_visual_center(unit_view, true)
+    return _unit_head_anchor(unit_view, false)
+
+func _element_reverse_anchor(unit_view: Dictionary) -> Vector2:
+    return _unit_head_anchor(unit_view, false)
+
+func _death_star_anchor(unit_view: Dictionary) -> Vector2:
+    return _unit_head_anchor(unit_view, false) - Vector2(0.0, 4.0)
+
 func _view_alive(unit_view: Dictionary) -> bool:
     return bool(unit_view.get("alive", true))
 
@@ -1211,6 +3369,12 @@ func _view_anchor(unit_view: Dictionary) -> Vector2:
     if anchor is Vector2:
         return anchor
     return Vector2.ZERO
+
+func _live_view_anchor(unit_view: Dictionary) -> Vector2:
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return _view_anchor(unit_view)
+    return player.position - (unit_view.get("hit_shake_offset", Vector2.ZERO) as Vector2)
 
 func _home_anchor(unit_view: Dictionary) -> Vector2:
     var anchor = unit_view.get("home_anchor", Vector2.ZERO)
@@ -1223,24 +3387,20 @@ func _set_view_anchor(unit_view: Dictionary, anchor: Vector2) -> void:
     var player := _frame_player_from_view(unit_view)
     if player == null:
         return
-    player.position = anchor
+    _render_view_anchor(player, anchor)
+
+func _render_view_anchor(player: FramePlayer, anchor: Vector2) -> void:
+    # 原版只把整数坐标送入绘制, 0-255余数仅参与下一次逻辑位移.
+    player.position = Vector2(floori(anchor.x), floori(anchor.y))
     player.z_index = int(anchor.y)
 
-func _nearest_attack_anchor(source_anchor: Vector2, target_view: Dictionary) -> Vector2:
-    var camp := int(target_view.get("camp", GPB.CombatCamp.CombatCamp_Defender))
-    var position_index := int(target_view.get("position_index", 0))
-    var attack_points: Array[Vector2] = GCombatFormation.attack_points_for(camp, position_index)
-    assert(not attack_points.is_empty(), "战斗站位攻击点不能为空: camp=%d position=%d" % [camp, position_index])
+func get_debug_attack_points() -> Array[Vector2]:
+    return debug_attack_points.duplicate()
 
-    var nearest_anchor := attack_points[0]
-    var nearest_distance := source_anchor.distance_squared_to(nearest_anchor)
-    for index in range(1, attack_points.size()):
-        var candidate := attack_points[index]
-        var candidate_distance := source_anchor.distance_squared_to(candidate)
-        if candidate_distance < nearest_distance:
-            nearest_anchor = candidate
-            nearest_distance = candidate_distance
-    return nearest_anchor
+func _queue_main_window_debug_redraw() -> void:
+    var main_window := GMainWindow.main_window
+    if main_window != null and is_instance_valid(main_window):
+        main_window.queue_redraw()
 
 func _direction_between(from_anchor: Vector2, to_anchor: Vector2, fallback_direction: int) -> int:
     var offset := to_anchor - from_anchor
@@ -1285,78 +3445,204 @@ func _wait_seconds(seconds: float) -> void:
 func _append_round_result(result) -> void:
     _append_action_log("第 %d 回合结果:" % int(result.get_round()))
     var event_list: Array = result.get_event_list()
-    if not event_list.is_empty():
-        for event in event_list:
-            _append_action_log(_event_text(event))
-        return
+    for event_index in range(event_list.size()):
+        _append_action_log(_event_text(event_list[event_index], event_index + 1))
+    if result.has_settlement():
+        _append_settlement_log(result.get_settlement())
 
-    for intent in result.get_intent_list():
-        _append_action_log(_action_text(intent))
+func _append_settlement_log(settlement) -> void:
+    if settlement == null:
+        return
+    _append_action_log("战斗结束: %s." % _battle_result_text(int(settlement.get_battle_result())))
+    for reward in settlement.get_exp_reward_list():
+        if reward != null:
+            _append_action_log("%s 获得 %d EXP." % [
+                _unit_label_by_key(reward.get_unit_key()),
+                int(reward.get_exp_delta()),
+            ])
+    if settlement.has_duel_point_change():
+        var duel_point_change = settlement.get_duel_point_change()
+        if duel_point_change != null:
+            _append_action_log("%s DP %+d, 当前 %d." % [
+                _unit_label_by_key(duel_point_change.get_unit_key()),
+                int(duel_point_change.get_delta()),
+                int(duel_point_change.get_after()),
+            ])
+    for reward in settlement.get_item_reward_list():
+        if reward == null:
+            continue
+        var item_id := int(reward.get_item_id())
+        var item_entry = GCfgMgr.item_config.get_by_id(item_id)
+        var item_name := "道具 %d" % item_id if item_entry == null else str(item_entry.name)
+        _append_action_log("%s 获得 %s x%d." % [
+            _unit_label_by_key(reward.get_unit_key()),
+            item_name,
+            int(reward.get_count()),
+        ])
 
 func _apply_result_state_deltas(result) -> void:
     for event in result.get_event_list():
         if event == null:
             continue
-        for effect in event.get_effect_list():
-            if effect == null:
+        for step in event.get_action_step_list():
+            if step == null:
                 continue
-            for unit_delta in effect.get_unit_delta_list():
-                _apply_unit_state_delta(unit_delta)
+            for effect in _step_result_list(step):
+                if effect == null:
+                    continue
+                for unit_delta in effect.get_unit_delta_list():
+                    _apply_unit_state_delta(unit_delta)
 
-func _event_text(event) -> String:
+func _event_text(event, event_order: int) -> String:
     if event == null:
         return "事件 ?: 空事件."
 
-    var kind_text := _event_kind_text(int(event.get_event_kind()))
-    var prefix := "事件 %d" % int(event.get_event_id())
-    if not kind_text.is_empty():
-        prefix = "%s[%s]" % [prefix, kind_text]
-    var parent_event_id := int(event.get_parent_event_id())
-    if parent_event_id != 0:
-        prefix = "%s <- %d" % [prefix, parent_event_id]
+    var source_text := _unit_key_list_text(event.get_declared_source_unit_key_list(), "未知来源")
+    var target_text := _unit_key_list_text(event.get_declared_target_unit_key_list(), "无目标")
+    var event_kind := "合击" if event.get_declared_source_unit_key_list().size() > 1 else "动作"
+    var lines: Array[String] = [
+        "事件 %d[%s]: %s -> %s." % [event_order, event_kind, source_text, target_text],
+    ]
+    var step_list: Array = event.get_action_step_list()
+    if step_list.is_empty():
+        lines.append("  无步骤.")
+    for step_index in range(step_list.size()):
+        lines.append("  %s" % _step_text(step_list[step_index], step_index + 1))
+    return "\n".join(lines)
 
-    var text := "%s: %s" % [prefix, _event_action_text(event)]
-    var effect_list: Array = event.get_effect_list()
-    if effect_list.is_empty():
-        return text
-
-    var parts: Array[String] = []
-    for effect in effect_list:
-        parts.append(_effect_text(effect))
-    return "%s; %s" % [text, " ".join(parts)]
-
-func _event_action_text(event) -> String:
-    var source_text := _unit_key_list_text(event.get_source_unit_key_list(), "未知来源")
-    var target_text := _unit_key_list_text(event.get_target_unit_key_list(), "无目标")
-    match int(event.get_action_type()):
-        GPB.CombatActionType.CombatActionType_Attack:
-            return "%s 攻击 %s." % [source_text, target_text]
-        GPB.CombatActionType.CombatActionType_Defense:
-            return "%s 防御." % source_text
-        GPB.CombatActionType.CombatActionType_Skill:
-            return "%s 使用技能 %s -> %s." % [source_text, _skill_text(int(event.get_action_id())), target_text]
-        _:
-            return "%s 执行动作 %d -> %s." % [source_text, int(event.get_action_id()), target_text]
+func _step_text(step, step_order: int) -> String:
+    if step == null:
+        return "步骤 %d: 空步骤." % step_order
+    var cause_text := _action_cause_text(int(step.get_cause()))
+    var source_keys: Array = []
+    if step.get_actor_unit_key() != null:
+        source_keys.append(step.get_actor_unit_key())
+    var source_text := _unit_key_list_text(source_keys, "未知来源")
+    var target_text := _unit_key_list_text(step.get_action_target_unit_key_list(), "无目标")
+    var skill_id := int(step.get_skill_id())
+    var action_text: String
+    if skill_id == 0:
+        action_text = "%s 触发步骤 -> %s." % [source_text, target_text]
+    elif _event_has_effect_kind(step, GPB.CombatEffect.DetailCase.GUARD):
+        action_text = "%s 使用技能 %s." % [source_text, _skill_text(skill_id)]
+    else:
+        action_text = "%s 使用技能 %s -> %s." % [source_text, _skill_text(skill_id), target_text]
+    var prefix := "步骤 %d" % step_order
+    if not cause_text.is_empty():
+        prefix = "%s[%s]" % [prefix, cause_text]
+    var effect_parts: Array[String] = []
+    for effect in _step_result_list(step):
+        effect_parts.append(_effect_text(effect))
+    if effect_parts.is_empty():
+        return "%s: %s" % [prefix, action_text]
+    return "%s: %s %s" % [prefix, action_text, " ".join(effect_parts)]
 
 func _effect_text(effect) -> String:
-    var source_text := _unit_key_list_text(effect.get_source_unit_key_list(), "未知来源")
-    var target_text := _unit_key_list_text(effect.get_target_unit_key_list(), "无目标")
+    var source_text := _unit_key_list_text(_effect_source_key_list(effect), "未知来源")
+    var target_text := _unit_key_list_text(effect.get_affected_unit_key_list(), "无目标")
     var delta_text := _effect_delta_text(effect)
-    match int(effect.get_effect_kind()):
-        GPB.CombatEffectKind.CombatEffectKind_Damage:
+    match int(effect.get_detail_case()):
+        GPB.CombatEffect.DetailCase.DAMAGE:
+            var damage = effect.get_damage()
+            if damage != null:
+                match int(damage.get_outcome()):
+                    GPB.CombatHitOutcome.CombatHitOutcome_Miss:
+                        return "%s 未命中 %s." % [source_text, target_text]
+                    GPB.CombatHitOutcome.CombatHitOutcome_Dodge:
+                        return "%s 闪避了 %s 的攻击." % [target_text, source_text]
             return "%s 对 %s 造成伤害%s." % [source_text, target_text, delta_text]
-        GPB.CombatEffectKind.CombatEffectKind_Guard:
+        GPB.CombatEffect.DetailCase.HEAL:
+            return "%s 恢复生命%s." % [target_text, delta_text]
+        GPB.CombatEffect.DetailCase.GUARD:
             return "%s 进入防御%s." % [target_text, delta_text]
-        GPB.CombatEffectKind.CombatEffectKind_UnitAlive:
-            return "%s 状态变化%s." % [target_text, delta_text]
-        GPB.CombatEffectKind.CombatEffectKind_Miss:
-            return "%s 未命中 %s." % [source_text, target_text]
-        GPB.CombatEffectKind.CombatEffectKind_Status:
+        GPB.CombatEffect.DetailCase.STATUS:
             return "%s 状态效果%s." % [target_text, delta_text]
-        GPB.CombatEffectKind.CombatEffectKind_Text:
-            return effect.get_text()
+        GPB.CombatEffect.DetailCase.ESCAPE:
+            return "%s 逃跑%s%s." % [
+                source_text,
+                "成功" if _escape_step_succeeded(effect) else "失败",
+                delta_text,
+            ]
+        GPB.CombatEffect.DetailCase.REACTION:
+            var reaction = effect.get_reaction()
+            if reaction == null:
+                return ""
+            return "%s %s%s%s." % [
+                target_text,
+                _reaction_phase_text(int(reaction.get_phase())),
+                _reaction_type_text(int(reaction.get_reaction_type())),
+                _combat_duration_suffix(reaction.get_duration_after()),
+            ]
+        GPB.CombatEffect.DetailCase.ELEMENT_REVERSE:
+            var element_reverse = effect.get_element_reverse()
+            if element_reverse == null:
+                return ""
+            return "%s 属性反转%s." % [
+                target_text,
+                "生效" if bool(element_reverse.get_enabled()) else "解除",
+            ]
+        GPB.CombatEffect.DetailCase.FIELD_ATTRIBUTE:
+            var field_attribute = effect.get_field_attribute()
+            if field_attribute == null:
+                return ""
+            if bool(field_attribute.get_cleared()):
+                return "场地属性已清除."
+            return "场地变为%s属性, 强度 %d%s." % [
+                _element_text(int(field_attribute.get_element())),
+                int(field_attribute.get_power()),
+                _combat_duration_suffix(field_attribute.get_duration_after()),
+            ]
+        GPB.CombatEffect.DetailCase.UNIT_LEAVE:
+            var unit_leave = effect.get_unit_leave()
+            if unit_leave == null:
+                return ""
+            return "%s 离开战场, 原因: %s%s." % [
+                target_text,
+                _unit_leave_reason_text(int(unit_leave.get_reason())),
+                delta_text,
+            ]
+        GPB.CombatEffect.DetailCase.ATTRIBUTE_MODIFIER:
+            var modifier = effect.get_attribute_modifier()
+            if modifier == null:
+                return ""
+            return "%s %s%s修正 %+d%%%s." % [
+                target_text,
+                "获得" if bool(modifier.get_enabled()) else "解除",
+                _attribute_type_text(int(modifier.get_attribute_type())),
+                int(modifier.get_percent_modifier()),
+                _combat_duration_suffix(modifier.get_duration_after()),
+            ]
+        GPB.CombatEffect.DetailCase.DODGE_BOOST:
+            var dodge_boost = effect.get_dodge_boost()
+            if dodge_boost == null:
+                return ""
+            return "%s %s闪避提升, 成功阈值 0-%d%s." % [
+                target_text,
+                "获得" if bool(dodge_boost.get_enabled()) else "解除",
+                int(dodge_boost.get_success_threshold_inclusive()),
+                _combat_duration_suffix(dodge_boost.get_duration_after()),
+            ]
+        GPB.CombatEffect.DetailCase.TRANSFORMATION:
+            var transformation = effect.get_transformation()
+            if transformation == null:
+                return ""
+            return "%s %s%s变身, 攻%+d%% 防%+d%% 敏%+d%%%s." % [
+                target_text,
+                "进入" if bool(transformation.get_enabled()) else "解除",
+                _transformation_type_text(int(transformation.get_transformation_type())),
+                int(transformation.get_attack_percent_modifier()),
+                int(transformation.get_defense_percent_modifier()),
+                int(transformation.get_agility_percent_modifier()),
+                _combat_duration_suffix(transformation.get_duration_after()),
+            ]
         _:
-            return "效果 %d%s." % [int(effect.get_effect_id()), delta_text]
+            return "结果 %d%s." % [int(effect.get_detail_case()), delta_text]
+
+func _escape_step_succeeded(step) -> bool:
+    return step != null \
+        and int(step.get_detail_case()) == GPB.CombatEffect.DetailCase.ESCAPE \
+        and step.get_escape() != null \
+        and bool(step.get_escape().get_success())
 
 func _effect_delta_text(effect) -> String:
     var parts: Array[String] = []
@@ -1366,34 +3652,111 @@ func _effect_delta_text(effect) -> String:
         return ""
     return ": %s" % " ".join(parts)
 
-func _event_kind_text(event_kind: int) -> String:
-    match event_kind:
-        GPB.CombatEventKind.CombatEventKind_Action:
+func _action_cause_text(cause: int) -> String:
+    match cause:
+        GPB.CombatActionCause.CombatActionCause_Active:
             return "动作"
-        GPB.CombatEventKind.CombatEventKind_Counter:
+        GPB.CombatActionCause.CombatActionCause_Counter:
             return "反击"
-        GPB.CombatEventKind.CombatEventKind_Combo:
-            return "合击"
-        GPB.CombatEventKind.CombatEventKind_Status:
+        GPB.CombatActionCause.CombatActionCause_Status:
             return "状态"
+        GPB.CombatActionCause.CombatActionCause_Passive:
+            return "被动"
         _:
             return ""
 
-func _action_text(action) -> String:
-    if action == null:
-        return "空动作."
-
-    var unit_text := _unit_label_by_key(action.get_unit_key())
-    var target_text := _unit_label_by_key(action.get_target_key())
-    match int(action.get_action_type()):
-        GPB.CombatActionType.CombatActionType_Attack:
-            return "%s 攻击 %s." % [unit_text, target_text]
-        GPB.CombatActionType.CombatActionType_Defense:
-            return "%s 防御." % unit_text
-        GPB.CombatActionType.CombatActionType_Skill:
-            return "%s 使用技能 %s -> %s." % [unit_text, _skill_text(int(action.get_action_id())), target_text]
+func _combat_duration_suffix(duration) -> String:
+    if duration == null:
+        return ""
+    var remaining := int(duration.get_remaining())
+    match int(duration.get_unit()):
+        GPB.CombatDurationUnit.CombatDurationUnit_Action:
+            return ", 剩余 %d 次行动" % remaining
+        GPB.CombatDurationUnit.CombatDurationUnit_Round:
+            return ", 剩余 %d 回合" % remaining
+        GPB.CombatDurationUnit.CombatDurationUnit_Hit:
+            return ", 剩余 %d 次受击" % remaining
+        GPB.CombatDurationUnit.CombatDurationUnit_Permanent:
+            return ", 永久"
         _:
-            return "%s 执行动作 %d -> %s." % [unit_text, int(action.get_action_id()), target_text]
+            return ""
+
+func _attribute_type_text(attribute_type: int) -> String:
+    match attribute_type:
+        GPB.CombatAttributeType.CombatAttributeType_Attack:
+            return "攻击"
+        GPB.CombatAttributeType.CombatAttributeType_Defense:
+            return "防御"
+        GPB.CombatAttributeType.CombatAttributeType_Agility:
+            return "敏捷"
+        _:
+            return "未知属性"
+
+func _reaction_type_text(reaction_type: int) -> String:
+    match reaction_type:
+        GPB.CombatReactionType.CombatReactionType_Vanish:
+            return "伤害无效"
+        GPB.CombatReactionType.CombatReactionType_Absorb:
+            return "伤害吸收"
+        GPB.CombatReactionType.CombatReactionType_Reflect:
+            return "伤害反射"
+        GPB.CombatReactionType.CombatReactionType_Trap:
+            return "陷阱反伤"
+        GPB.CombatReactionType.CombatReactionType_Guardian:
+            return "忠犬守护"
+        GPB.CombatReactionType.CombatReactionType_Acupuncture:
+            return "针刺反伤"
+        _:
+            return "未知反应"
+
+func _reaction_phase_text(phase: int) -> String:
+    return "触发" if phase == GPB.CombatReactionPhase.CombatReactionPhase_Triggered else "获得"
+
+func _element_text(element: int) -> String:
+    match element:
+        GPB.AssetElemental.AssetElemental_Earth:
+            return "地"
+        GPB.AssetElemental.AssetElemental_Water:
+            return "水"
+        GPB.AssetElemental.AssetElemental_Fire:
+            return "火"
+        GPB.AssetElemental.AssetElemental_Wind:
+            return "风"
+        _:
+            return "无"
+
+func _transformation_type_text(transformation_type: int) -> String:
+    match transformation_type:
+        GPB.CombatTransformationType.CombatTransformationType_Fox:
+            return "狐狸"
+        GPB.CombatTransformationType.CombatTransformationType_Wolf:
+            return "狼"
+        _:
+            return "未知"
+
+func _unit_leave_reason_text(reason: int) -> String:
+    match reason:
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Escape:
+            return "逃跑"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Switch:
+            return "换宠"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Captured:
+            return "被捕获"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Defeated:
+            return "战败"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Intimidated:
+            return "被恐吓"
+        _:
+            return "未知"
+
+func _battle_result_text(result: int) -> String:
+    match result:
+        GPB.CombatBattleResult.CombatBattleResult_InitiatorWin:
+            return "发起方胜利"
+        GPB.CombatBattleResult.CombatBattleResult_DefenderWin:
+            return "防守方胜利"
+        _:
+            return "未知结果"
 
 func _unit_state_delta_text(unit_delta) -> String:
     var unit_text := _unit_label_by_key(unit_delta.get_unit_key())
@@ -1404,41 +3767,37 @@ func _unit_state_delta_text(unit_delta) -> String:
         parts.append(_status_delta_text(status_delta))
     if bool(unit_delta.get_alive_changed()):
         parts.append("存活" if bool(unit_delta.get_alive()) else "倒下")
+    if bool(unit_delta.get_escaped_changed()):
+        parts.append("已离场" if bool(unit_delta.get_escaped()) else "重新入场")
     if parts.is_empty():
         return "%s 状态变化" % unit_text
     return "%s %s" % [unit_text, ", ".join(parts)]
 
 func _asset_delta_text(asset_delta) -> String:
     var asset_type := int(asset_delta.get_asset_type())
-    var asset_name := "HP" if asset_type == GPB.CombatAssetType.CombatAssetType_HP else "属性%d" % asset_type
+    var asset_name: String
+    match asset_type:
+        GPB.CombatAssetType.CombatAssetType_HP:
+            asset_name = "HP"
+        GPB.CombatAssetType.CombatAssetType_MP:
+            asset_name = "MP"
+        _:
+            asset_name = "属性%d" % asset_type
     var delta_value := int(asset_delta.get_delta())
     var delta_sign := "+" if delta_value > 0 else ""
     return "%s %s%d, 当前 %d" % [asset_name, delta_sign, delta_value, int(asset_delta.get_after())]
 
 func _status_delta_text(status_delta) -> String:
-    var status_id := int(status_delta.get_status_id())
+    var status_id := int(status_delta.get_status_type())
     match int(status_delta.get_delta_type()):
         GPB.CombatStatusDeltaType.CombatStatusDeltaType_Add:
-            return "新增状态 %d, 层数 %d" % [status_id, int(status_delta.get_stack_after())]
+            return "新增状态 %d, 剩余 %d" % [status_id, int(status_delta.get_duration_after().get_remaining())]
         GPB.CombatStatusDeltaType.CombatStatusDeltaType_Remove:
             return "移除状态 %d" % status_id
         GPB.CombatStatusDeltaType.CombatStatusDeltaType_Update:
-            return "更新状态 %d, 层数 %d" % [status_id, int(status_delta.get_stack_after())]
+            return "更新状态 %d, 剩余 %d" % [status_id, int(status_delta.get_duration_after().get_remaining())]
         _:
             return "状态 %d 变化" % status_id
-
-func _settlement_text(settlement) -> String:
-    if settlement == null:
-        return "战斗结束."
-    match int(settlement.get_end_reason()):
-        GPB.CombatBattleEndReason.CombatBattleEndReason_InitiatorWin:
-            return "战斗胜利, 2 秒后返回."
-        GPB.CombatBattleEndReason.CombatBattleEndReason_DefenderWin:
-            return "战斗失败, 2 秒后返回."
-        GPB.CombatBattleEndReason.CombatBattleEndReason_Draw:
-            return "战斗平局, 2 秒后返回."
-        _:
-            return "战斗结束, 2 秒后返回."
 
 func _unit_key_list_text(key_list: Array, empty_text: String) -> String:
     if key_list.is_empty():
@@ -1457,6 +3816,11 @@ func _unit_label_by_key(key) -> String:
         if _unit_key_token(unit.get_key()) != token:
             continue
         if int(unit.get_pet_id()) != 0:
+            var pet_record = _local_pet_record(unit.get_key())
+            if pet_record != null:
+                var custom_nick := str(pet_record.get_nick())
+                if not custom_nick.is_empty():
+                    return custom_nick
             var pet_entry: ConfigPet.Entry = GCfgMgr.pet_config.get_by_id(int(unit.get_pet_id()))
             return pet_entry.name if pet_entry != null else "宠物%d" % int(unit.get_pet_id())
         if int(unit.get_character_id()) != 0:
@@ -1464,8 +3828,25 @@ func _unit_label_by_key(key) -> String:
             return character_entry.name if character_entry != null else "角色%d" % int(unit.get_character_id())
     return token
 
+# 玩家宠物昵称保存在账号档案而非战斗快照中. 当前客户端只解析本账号宠物;
+# 敌方怪物和未来其他账号的战斗单位无法从本地档案定位时, 由调用方回退到宠物配置名称.
+func _local_pet_record(key):
+    if key == null or GRecord.account_record == null:
+        return null
+    if int(key.get_aid()) != int(GRecord.account_record.get_aid()):
+        return null
+
+    for character_record in GRecord.account_record.get_character_record_list():
+        if character_record == null or character_record.get_base() == null or int(character_record.get_base().get_uuid()) != int(key.get_character_uuid()):
+            continue
+        for pet_record in character_record.get_pet_record_list():
+            if pet_record != null and int(pet_record.get_uuid()) == int(key.get_pet_uuid()):
+                return pet_record
+        return null
+    return null
+
 func _skill_text(skill_id: int) -> String:
-    var skill_entry: ConfigPetSkill.Entry = GCfgMgr.petskill.get_by_id(skill_id)
+    var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
     return skill_entry.show() if skill_entry != null else str(skill_id)
 
 func _unit_key_token(key) -> String:
@@ -1477,19 +3858,11 @@ func _append_action_log(text: String) -> void:
     action_log_lines.append(text)
     while action_log_lines.size() > 10:
         action_log_lines.pop_front()
-    if action_log_label != null and is_instance_valid(action_log_label):
-        action_log_label.text = "\n".join(action_log_lines)
-
-func _server_now_ms() -> int:
-    return _local_timestamp_ms() + server_time_offset_ms
-
-func _local_timestamp_ms() -> int:
-    return int(Time.get_unix_time_from_system() * 1000.0)
 
 func _return_to_game_after_finish() -> void:
-    await get_tree().create_timer(FINISH_RETURN_SECONDS).timeout
-    if not is_inside_tree() or not battle_finished:
+    await get_tree().create_timer(FINISH_SETTLE_SECONDS).timeout
+    if not is_inside_tree() or battle_settlement == null:
         return
     if GMainWindow.main_window == null or not is_instance_valid(GMainWindow.main_window):
         return
-    GMainWindow.main_window.return_to_active_game_scene()
+    GMainWindow.main_window.return_to_game_scene_for_slot(character_slot_index, character_uuid)

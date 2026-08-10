@@ -1,738 +1,1925 @@
 class_name GatewayClient
 extends Node
 
+const Proto := preload("res://proto/sa.pb.gd")
+
 # GatewayClient 负责桌面端和 gateway 的 TCP 协议会话.
 # gateway 使用 xlib 24 字节小端包头: Length, MessageID, SessionID, ResultID, Key.
-# 这里直接处理登录验证, 账号档案拉取/创建和心跳; 具体业务数据仍由 GPB 生成协议类承载.
+# SessionID 是保留字段, 当前收发固定为 0, 客户端只按消息 ID 和包体业务标识处理消息.
+# 这里统一处理账号、角色、资产、GM 命令和战斗协议收发; 具体业务数据仍由 GPB 生成协议类承载.
 signal auth_succeeded(session: Dictionary)
 signal auth_failed(message: String)
 signal gateway_disconnected(message: String)
+signal gateway_error(message_id: int, result_id: int, message: String)
 signal character_create_completed(account_record)
 signal character_create_failed(message: String)
 signal character_online_completed(character_uuid: int)
 signal character_online_failed(character_uuid: int, message: String)
 signal character_offline_completed(character_uuid: int)
 signal character_offline_failed(character_uuid: int, message: String)
-signal auto_encounter_set(enabled: bool, server_timestamp_ms: int)
-signal combat_started(battle_start)
-signal combat_round_prepared(prepare)
-signal combat_round_action_accepted(battle_id: int, round_number: int, unit_key)
-signal combat_round_ready(ready)
-signal combat_round_result(result)
+signal character_setting_set_completed(character_uuid: int, team_enabled: bool, duel_enabled: bool)
+signal character_setting_set_failed(character_uuid: int, message: String)
+signal character_attribute_add_completed(character_uuid: int, attribute_type: int)
+signal character_attribute_add_failed(character_uuid: int, message: String)
+signal character_attribute_reset_completed(character_uuid: int)
+signal character_attribute_reset_failed(character_uuid: int, message: String)
+signal pet_carry_status_set_completed(character_uuid: int, change_list: Array)
+signal pet_warehouse_deposit_completed(character_uuid: int, pet_uuid: int)
+signal pet_warehouse_withdraw_completed(character_uuid: int, pet_uuid: int)
+signal item_warehouse_deposit_completed(character_uuid: int, item_id: int, count: int, equipment_uuid: int)
+signal item_warehouse_withdraw_completed(character_uuid: int, item_id: int, count: int, equipment_uuid: int)
+signal pet_nick_set_completed(character_uuid: int, pet_uuid: int, nick: String)
+signal item_use_completed(character_uuid: int, item_id: int, target_pet_uuid: int)
+signal shop_purchase_completed(response)
+signal shop_purchase_failed(character_uuid: int, message: String, protocol_error: bool)
+signal gm_command_completed(character_uuid: int, result: Dictionary)
+signal gm_command_failed(character_uuid: int, message: String)
+signal character_mailbox_get_completed(character_uuid: int, mailbox_record)
+signal character_mailbox_get_failed(character_uuid: int, message: String)
+signal character_mail_read_completed(character_uuid: int, mail_uuid: int)
+signal character_mail_read_failed(character_uuid: int, mail_uuid: int, result_id: int, message: String)
+signal character_mail_delete_completed(character_uuid: int, mail_uuid: int)
+signal character_mail_delete_failed(character_uuid: int, mail_uuid: int, result_id: int, message: String)
+signal character_system_mail_received(character_uuid: int, mail_record)
+signal character_base_changed(character_base_record)
+signal character_pet_changed(character_uuid: int, pet_record_list: Array)
+signal character_item_changed(character_uuid: int, item_count_map: Dictionary)
+signal auto_encounter_set_failed(character_uuid: int, message: String)
+signal auto_encounter_state_changed(character_uuid: int, enabled: bool, server_timestamp_ms: int)
+signal combat_started(character_uuid: int, battle_start)
+signal combat_round_action_accepted(character_uuid: int, battle_id: String, round_number: int, unit_key)
+signal combat_round_result(character_uuid: int, result)
 
 const HEADER_SIZE := 24
 const MAX_PACKET_SIZE := 65535
 const CONNECT_TIMEOUT_SECONDS := 8.0
-const REQUEST_TIMEOUT_SECONDS := 8.0
 const HEARTBEAT_INTERVAL_SECONDS := 10.0
 
-const MSG_ACCOUNT_VERIFY_REQ := 0x000001
-const MSG_ACCOUNT_VERIFY_RES := 0x000002
-const MSG_ACCOUNT_HEARTBEAT_REQ := 0x00000A
-const MSG_ACCOUNT_HEARTBEAT_RES := 0x00000B
-const MSG_ACCOUNT_RECORD_REQ := 0x00000C
-const MSG_ACCOUNT_RECORD_RES := 0x00000D
-const MSG_CHARACTER_CREATE_REQ := 0x00000E
-const MSG_CHARACTER_CREATE_RES := 0x00000F
-const MSG_AUTO_ENCOUNTER_SET_REQ := 0x000012
-const MSG_AUTO_ENCOUNTER_SET_RES := 0x000013
-const MSG_COMBAT_BATTLE_START_NOTIFY := 0x000014
-const MSG_COMBAT_ROUND_ACTION_REQ := 0x000015
-const MSG_COMBAT_ROUND_ACTION_RES := 0x000016
-const MSG_COMBAT_ROUND_RESULT_NOTIFY := 0x000017
-const MSG_COMBAT_ROUND_PREPARE_NOTIFY := 0x000018
-const MSG_COMBAT_ROUND_READY_NOTIFY := 0x000019
-const MSG_CHARACTER_ONLINE_REQ := 0x00001A
-const MSG_CHARACTER_ONLINE_RES := 0x00001B
-const MSG_CHARACTER_OFFLINE_REQ := 0x00001C
-const MSG_CHARACTER_OFFLINE_RES := 0x00001D
+const MSG_ACCOUNT_VERIFY_REQ := Proto.MsgID.AccountVerifyReq_CMD
+const MSG_ACCOUNT_VERIFY_RES := Proto.MsgID.AccountVerifyRes_CMD
+const MSG_ACCOUNT_HEARTBEAT_REQ := Proto.MsgID.AccountHeartbeatReq_CMD
+const MSG_ACCOUNT_HEARTBEAT_RES := Proto.MsgID.AccountHeartbeatRes_CMD
+const MSG_ACCOUNT_RECORD_REQ := Proto.MsgID.AccountRecordReq_CMD
+const MSG_ACCOUNT_RECORD_RES := Proto.MsgID.AccountRecordRes_CMD
+const MSG_CHARACTER_CREATE_REQ := Proto.MsgID.CharacterCreateReq_CMD
+const MSG_CHARACTER_CREATE_RES := Proto.MsgID.CharacterCreateRes_CMD
+const MSG_AUTO_ENCOUNTER_SET_REQ := Proto.MsgID.CombatAutoEncounterSetReq_CMD
+const MSG_AUTO_ENCOUNTER_SET_RES := Proto.MsgID.CombatAutoEncounterSetRes_CMD
+const MSG_COMBAT_BATTLE_START_NOTIFY := Proto.MsgID.CombatBattleStartNotify_CMD
+const MSG_COMBAT_ROUND_ACTION_REQ := Proto.MsgID.CombatRoundActionReq_CMD
+const MSG_COMBAT_ROUND_ACTION_RES := Proto.MsgID.CombatRoundActionRes_CMD
+const MSG_COMBAT_ROUND_RESULT_NOTIFY := Proto.MsgID.CombatRoundResultNotify_CMD
+const MSG_CHARACTER_ONLINE_REQ := Proto.MsgID.CharacterOnlineReq_CMD
+const MSG_CHARACTER_ONLINE_RES := Proto.MsgID.CharacterOnlineRes_CMD
+const MSG_CHARACTER_OFFLINE_REQ := Proto.MsgID.CharacterOfflineReq_CMD
+const MSG_CHARACTER_OFFLINE_RES := Proto.MsgID.CharacterOfflineRes_CMD
+const MSG_CHARACTER_SETTING_SET_REQ := Proto.MsgID.CharacterSettingSetReq_CMD
+const MSG_CHARACTER_SETTING_SET_RES := Proto.MsgID.CharacterSettingSetRes_CMD
+const MSG_CHARACTER_ATTRIBUTE_ADD_REQ := Proto.MsgID.CharacterAttributeAddReq_CMD
+const MSG_CHARACTER_ATTRIBUTE_ADD_RES := Proto.MsgID.CharacterAttributeAddRes_CMD
+const MSG_CHARACTER_ATTRIBUTE_RESET_REQ := Proto.MsgID.CharacterAttributeResetReq_CMD
+const MSG_CHARACTER_ATTRIBUTE_RESET_RES := Proto.MsgID.CharacterAttributeResetRes_CMD
+const MSG_PET_CARRY_STATUS_SET_REQ := Proto.MsgID.PetCarryStatusSetReq_CMD
+const MSG_PET_CARRY_STATUS_SET_RES := Proto.MsgID.PetCarryStatusSetRes_CMD
+const MSG_PET_WAREHOUSE_DEPOSIT_REQ := Proto.MsgID.PetWarehouseDepositReq_CMD
+const MSG_PET_WAREHOUSE_DEPOSIT_RES := Proto.MsgID.PetWarehouseDepositRes_CMD
+const MSG_PET_WAREHOUSE_WITHDRAW_REQ := Proto.MsgID.PetWarehouseWithdrawReq_CMD
+const MSG_PET_WAREHOUSE_WITHDRAW_RES := Proto.MsgID.PetWarehouseWithdrawRes_CMD
+const MSG_PET_NICK_SET_REQ := Proto.MsgID.PetNickSetReq_CMD
+const MSG_PET_NICK_SET_RES := Proto.MsgID.PetNickSetRes_CMD
+const MSG_ITEM_WAREHOUSE_DEPOSIT_REQ := Proto.MsgID.ItemWarehouseDepositReq_CMD
+const MSG_ITEM_WAREHOUSE_DEPOSIT_RES := Proto.MsgID.ItemWarehouseDepositRes_CMD
+const MSG_ITEM_WAREHOUSE_WITHDRAW_REQ := Proto.MsgID.ItemWarehouseWithdrawReq_CMD
+const MSG_ITEM_WAREHOUSE_WITHDRAW_RES := Proto.MsgID.ItemWarehouseWithdrawRes_CMD
+const MSG_ITEM_USE_REQ := Proto.MsgID.ItemUseReq_CMD
+const MSG_ITEM_USE_RES := Proto.MsgID.ItemUseRes_CMD
+const MSG_SHOP_PURCHASE_REQ := Proto.MsgID.ShopPurchaseReq_CMD
+const MSG_SHOP_PURCHASE_RES := Proto.MsgID.ShopPurchaseRes_CMD
+const MSG_GM_COMMAND_REQ := Proto.MsgID.GMCommandReq_CMD
+const MSG_GM_COMMAND_RES := Proto.MsgID.GMCommandRes_CMD
+const MSG_CHARACTER_MAILBOX_GET_REQ := Proto.MsgID.CharacterMailboxGetReq_CMD
+const MSG_CHARACTER_MAILBOX_GET_RES := Proto.MsgID.CharacterMailboxGetRes_CMD
+const MSG_CHARACTER_MAIL_READ_REQ := Proto.MsgID.CharacterMailReadReq_CMD
+const MSG_CHARACTER_MAIL_READ_RES := Proto.MsgID.CharacterMailReadRes_CMD
+const MSG_CHARACTER_MAIL_DELETE_REQ := Proto.MsgID.CharacterMailDeleteReq_CMD
+const MSG_CHARACTER_MAIL_DELETE_RES := Proto.MsgID.CharacterMailDeleteRes_CMD
+const MSG_CHARACTER_SYSTEM_MAIL_NOTIFY := Proto.MsgID.CharacterSystemMailNotify_CMD
+const MSG_CHARACTER_BASE_CHANGED_NOTIFY := Proto.MsgID.CharacterBaseChangedNotify_CMD
+const MSG_CHARACTER_PET_CHANGED_NOTIFY := Proto.MsgID.CharacterPetChangedNotify_CMD
+const MSG_CHARACTER_ITEM_CHANGED_NOTIFY := Proto.MsgID.CharacterItemChangedNotify_CMD
+const MSG_COMBAT_FLOW_COMPLETE_REQ := Proto.MsgID.CombatFlowCompleteReq_CMD
+const MSG_COMBAT_FLOW_COMPLETE_RES := Proto.MsgID.CombatFlowCompleteRes_CMD
 
 const RESULT_SUCCESS := 0
-const RESULT_ALREADY_EXISTS := 0x0007
-
+const RESULT_NOT_FOUND := 0x0006
+const MAX_GM_COMMAND_TEXT_LENGTH := 550
 var tcp := StreamPeerTCP.new()
 var incoming := PackedByteArray()
 var login_session: Dictionary = {}
-var packet_session_id := 0
-var pending_request_message_id := 0
-var pending_since_msec := 0
+var connect_started_msec := 0
 var heartbeat_session := ""
+var heartbeat_request_pending := false
 var heartbeat_elapsed := 0.0
+var battle_character_uuids: Dictionary = {}
 var connected := false
 var verify_sent := false
 var auth_completed := false
-var online_character_uuid_set: Dictionary = {}
-var pending_character_online_uuid := 0
-var pending_character_offline_uuid := 0
+var pending_character_create_slot_index := -1
+var pending_character_setting_uuid_list: Array[int] = []
+var pending_character_attribute_request_list: Array[Dictionary] = []
+var pending_character_attribute_reset_uuid_list: Array[int] = []
+var pending_gm_character_uuid_list: Array[int] = []
+var pending_character_mailbox_get_uuid_list: Array[int] = []
+var pending_character_mail_read_request_list: Array[Dictionary] = []
+var pending_character_mail_delete_request_list: Array[Dictionary] = []
+var pending_shop_purchase_request: Dictionary = {}
 
 func verify_session(session: Dictionary) -> void:
-    close()
-    var error_message := _validate_login_session(session)
-    if not error_message.is_empty():
-        auth_failed.emit(error_message)
-        return
+	close()
+	var error_message := _validate_login_session(session)
+	if not error_message.is_empty():
+		auth_failed.emit(error_message)
+		return
 
-    login_session = session.duplicate(true)
-    var endpoint := _parse_gateway_addr(str(login_session["gatewayAddr"]))
-    if endpoint.is_empty():
-        auth_failed.emit("gateway 地址无效.")
-        return
+	login_session = session.duplicate(true)
+	var endpoint := _parse_gateway_addr(str(login_session["gatewayAddr"]))
+	if endpoint.is_empty():
+		auth_failed.emit("gateway 地址无效.")
+		return
 
-    var err := tcp.connect_to_host(str(endpoint["host"]), int(endpoint["port"]))
-    if err != OK:
-        auth_failed.emit("连接 gateway 失败: %s." % error_string(err))
-        return
+	var err := tcp.connect_to_host(str(endpoint["host"]), int(endpoint["port"]))
+	if err != OK:
+		auth_failed.emit("连接 gateway 失败: %s." % error_string(err))
+		return
 
-    pending_since_msec = Time.get_ticks_msec()
-    set_process(true)
+	connect_started_msec = Time.get_ticks_msec()
+	set_process(true)
 
 func close() -> void:
-    set_process(false)
-    if tcp.get_status() != StreamPeerTCP.STATUS_NONE:
-        tcp.disconnect_from_host()
-    incoming.clear()
-    login_session = {}
-    packet_session_id = 0
-    pending_request_message_id = 0
-    pending_since_msec = 0
-    heartbeat_session = ""
-    heartbeat_elapsed = 0.0
-    connected = false
-    verify_sent = false
-    auth_completed = false
-    online_character_uuid_set.clear()
-    pending_character_online_uuid = 0
-    pending_character_offline_uuid = 0
+	set_process(false)
+	if tcp.get_status() != StreamPeerTCP.STATUS_NONE:
+		tcp.disconnect_from_host()
+	incoming.clear()
+	login_session = {}
+	connect_started_msec = 0
+	heartbeat_session = ""
+	heartbeat_request_pending = false
+	heartbeat_elapsed = 0.0
+	battle_character_uuids.clear()
+	pending_character_create_slot_index = -1
+	pending_character_setting_uuid_list.clear()
+	pending_character_attribute_request_list.clear()
+	pending_character_attribute_reset_uuid_list.clear()
+	pending_gm_character_uuid_list.clear()
+	pending_character_mailbox_get_uuid_list.clear()
+	pending_character_mail_read_request_list.clear()
+	pending_character_mail_delete_request_list.clear()
+	pending_shop_purchase_request.clear()
+	connected = false
+	verify_sent = false
+	auth_completed = false
 
 func is_authenticated() -> bool:
-    return connected and auth_completed and not login_session.is_empty()
+	return connected and auth_completed and not login_session.is_empty()
 
-func is_character_online(character_uuid: int) -> bool:
-    return online_character_uuid_set.has(int(character_uuid))
-
-func send_auto_encounter_set(enabled: bool) -> void:
-    if not is_authenticated():
-        push_warning("gateway 尚未登录, 无法同步自动遇敌开关.")
-        return
-
-    var req = GPB.AutoEncounterSetReq.new()
-    req.set_enabled(enabled)
-    _send_request(MSG_AUTO_ENCOUNTER_SET_REQ, req.to_bytes())
+func send_auto_encounter_set(character_uuid: int, enabled: bool) -> void:
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		auto_encounter_set_failed.emit(character_uuid, "gateway 尚未登录, 无法同步自动遇敌开关.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		auto_encounter_set_failed.emit(character_uuid, "自动遇敌角色 UUID 无效.")
+		return
+	var req = GPB.CombatAutoEncounterSetReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_enabled(enabled)
+	_send_request(MSG_AUTO_ENCOUNTER_SET_REQ, req.to_bytes())
 
 func send_character_create(slot_index: int, character_id: int, character_nick: String, character_elemental: Dictionary, character_attribute: Dictionary) -> void:
-    if not is_authenticated():
-        character_create_failed.emit("gateway 尚未登录, 无法创建角色.")
-        return
-    if pending_request_message_id != 0:
-        character_create_failed.emit("gateway 正在处理其他请求, 请稍后再创建角色.")
-        return
-    var elemental_error := _validate_character_elemental(character_elemental)
-    if not elemental_error.is_empty():
-        character_create_failed.emit(elemental_error)
-        return
-    var attribute_error := _validate_character_attribute(character_attribute)
-    if not attribute_error.is_empty():
-        character_create_failed.emit(attribute_error)
-        return
+	if not is_authenticated():
+		character_create_failed.emit("gateway 尚未登录, 无法创建角色.")
+		return
+	if pending_character_create_slot_index >= 0:
+		character_create_failed.emit("已有角色创建请求正在等待服务端响应.")
+		return
+	var account_record = login_session.get("accountRecord")
+	var character_record_list: Array = [] if account_record == null else account_record.get_character_record_list()
+	if slot_index < 0 or slot_index >= character_record_list.size():
+		character_create_failed.emit("角色创建槽位无效.")
+		return
+	var current_character = character_record_list[slot_index]
+	if current_character == null or (current_character.get_base() != null and int(current_character.get_base().get_uuid()) != 0):
+		character_create_failed.emit("角色创建槽位不是有效空槽.")
+		return
+	var elemental_error := _validate_character_elemental(character_elemental)
+	if not elemental_error.is_empty():
+		character_create_failed.emit(elemental_error)
+		return
+	var attribute_error := _validate_character_attribute(character_attribute)
+	if not attribute_error.is_empty():
+		character_create_failed.emit(attribute_error)
+		return
 
-    _send_character_create_req(slot_index, character_id, character_nick, character_elemental, character_attribute)
+	pending_character_create_slot_index = slot_index
+	_send_character_create_req(slot_index, character_id, character_nick, character_elemental, character_attribute)
 
 func send_character_online(character_uuid: int) -> void:
-    character_uuid = int(character_uuid)
-    if not is_authenticated():
-        character_online_failed.emit(character_uuid, "gateway 尚未登录, 无法上线角色.")
-        return
-    if character_uuid <= 0:
-        character_online_failed.emit(character_uuid, "角色 UUID 无效.")
-        return
-    if not _has_character_uuid(character_uuid):
-        character_online_failed.emit(character_uuid, "角色不属于当前账号.")
-        return
-    if is_character_online(character_uuid):
-        character_online_failed.emit(character_uuid, "角色已在线.")
-        return
-    if pending_request_message_id != 0:
-        character_online_failed.emit(character_uuid, "gateway 正在处理其他请求, 请稍后再上线角色.")
-        return
-
-    _send_character_online_req(character_uuid)
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		character_online_failed.emit(character_uuid, "gateway 尚未登录, 无法上线角色.")
+		return
+	if character_uuid <= 0:
+		character_online_failed.emit(character_uuid, "角色 UUID 无效.")
+		return
+	if not _has_character_uuid(character_uuid):
+		character_online_failed.emit(character_uuid, "角色不属于当前账号.")
+		return
+	_send_character_online_req(character_uuid)
 
 func send_character_offline(character_uuid: int) -> void:
-    character_uuid = int(character_uuid)
-    if not is_authenticated():
-        character_offline_failed.emit(character_uuid, "gateway 尚未登录, 无法下线角色.")
-        return
-    if character_uuid <= 0:
-        character_offline_failed.emit(character_uuid, "角色 UUID 无效.")
-        return
-    if not _has_character_uuid(character_uuid):
-        character_offline_failed.emit(character_uuid, "角色不属于当前账号.")
-        return
-    if not is_character_online(character_uuid):
-        character_offline_failed.emit(character_uuid, "角色未在线.")
-        return
-    if pending_request_message_id != 0:
-        character_offline_failed.emit(character_uuid, "gateway 正在处理其他请求, 请稍后再下线角色.")
-        return
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		character_offline_failed.emit(character_uuid, "gateway 尚未登录, 无法下线角色.")
+		return
+	if character_uuid <= 0:
+		character_offline_failed.emit(character_uuid, "角色 UUID 无效.")
+		return
+	if not _has_character_uuid(character_uuid):
+		character_offline_failed.emit(character_uuid, "角色不属于当前账号.")
+		return
+	_send_character_offline_req(character_uuid)
 
-    _send_character_offline_req(character_uuid)
+func send_character_setting_set(character_uuid: int, team_enabled: bool, duel_enabled: bool) -> void:
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		character_setting_set_failed.emit(character_uuid, "gateway 尚未登录, 无法修改角色设置.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		character_setting_set_failed.emit(character_uuid, "角色设置对应的角色 UUID 无效.")
+		return
+	if pending_character_setting_uuid_list.has(character_uuid):
+		character_setting_set_failed.emit(character_uuid, "该角色已有设置请求正在等待服务端响应.")
+		return
 
-func send_combat_round_action(battle_id: int, round_number: int, unit_key, action_type: int, action_id: int, target_key) -> void:
-    if not is_authenticated():
-        push_warning("gateway 尚未登录, 无法提交战斗出手.")
-        return
+	var req = GPB.CharacterSettingSetReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_team_enabled(team_enabled)
+	req.set_duel_enabled(duel_enabled)
+	pending_character_setting_uuid_list.append(character_uuid)
+	_send_request(MSG_CHARACTER_SETTING_SET_REQ, req.to_bytes())
 
-    var req = GPB.CombatRoundActionReq.new()
-    req.set_battle_id(battle_id)
-    req.set_round(round_number)
-    _copy_combat_unit_key(unit_key, req.new_unit_key())
-    req.set_action_type(action_type)
-    req.set_action_id(action_id)
-    _copy_combat_unit_key(target_key, req.new_target_key())
-    _send_request(MSG_COMBAT_ROUND_ACTION_REQ, req.to_bytes())
+func send_character_attribute_add(character_uuid: int, attribute_type: int) -> void:
+	character_uuid = int(character_uuid)
+	attribute_type = int(attribute_type)
+	if not is_authenticated():
+		character_attribute_add_failed.emit(character_uuid, "gateway 尚未登录, 无法增加角色属性.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		character_attribute_add_failed.emit(character_uuid, "角色属性请求对应的角色 UUID 无效.")
+		return
+	if is_character_attribute_add_pending(character_uuid):
+		character_attribute_add_failed.emit(character_uuid, "该角色已有属性请求正在等待服务端响应.")
+		return
+	if attribute_type not in [
+		GPB.CharacterAttributeType.CharacterAttributeType_Vitality,
+		GPB.CharacterAttributeType.CharacterAttributeType_Strength,
+		GPB.CharacterAttributeType.CharacterAttributeType_Toughness,
+		GPB.CharacterAttributeType.CharacterAttributeType_Dexterity,
+	]:
+		character_attribute_add_failed.emit(character_uuid, "角色属性类型无效.")
+		return
+
+	var req = GPB.CharacterAttributeAddReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_attribute_type(attribute_type)
+	pending_character_attribute_request_list.append({
+		"character_uuid": character_uuid,
+		"attribute_type": attribute_type,
+	})
+	_send_request(MSG_CHARACTER_ATTRIBUTE_ADD_REQ, req.to_bytes())
+
+func is_character_attribute_add_pending(character_uuid: int) -> bool:
+	for request in pending_character_attribute_request_list:
+		if int(request.get("character_uuid", 0)) == int(character_uuid):
+			return true
+	return false
+
+func send_character_attribute_reset(character_uuid: int, character_attribute: Dictionary, available_point: int) -> void:
+	character_uuid = int(character_uuid)
+	available_point = int(available_point)
+	if not is_authenticated():
+		character_attribute_reset_failed.emit(character_uuid, "gateway 尚未登录, 无法重置角色属性.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		character_attribute_reset_failed.emit(character_uuid, "角色属性重置对应的角色 UUID 无效.")
+		return
+	if is_character_attribute_reset_pending(character_uuid):
+		character_attribute_reset_failed.emit(character_uuid, "该角色已有属性重置请求正在等待服务端响应.")
+		return
+	var vitality := int(character_attribute.get("vitality", -1))
+	var strength := int(character_attribute.get("strength", -1))
+	var toughness := int(character_attribute.get("toughness", -1))
+	var dexterity := int(character_attribute.get("dexterity", -1))
+	var allocated_point := vitality + strength + toughness + dexterity
+	var total_point := allocated_point + available_point
+	if vitality < 0 or strength < 0 or toughness < 0 or dexterity < 0 or available_point < 0:
+		character_attribute_reset_failed.emit(character_uuid, "角色属性重置点数不能为负数.")
+		return
+	if allocated_point < 20 or total_point > 1000:
+		character_attribute_reset_failed.emit(character_uuid, "角色属性重置点数不符合要求.")
+		return
+
+	var req = GPB.CharacterAttributeResetReq.new()
+	req.set_character_uuid(character_uuid)
+	var attribute = req.new_character_attribute()
+	attribute.set_vitality(vitality)
+	attribute.set_strength(strength)
+	attribute.set_toughness(toughness)
+	attribute.set_dexterity(dexterity)
+	req.set_available_point(available_point)
+	pending_character_attribute_reset_uuid_list.append(character_uuid)
+	_send_request(MSG_CHARACTER_ATTRIBUTE_RESET_REQ, req.to_bytes())
+
+func is_character_attribute_reset_pending(character_uuid: int) -> bool:
+	return pending_character_attribute_reset_uuid_list.has(int(character_uuid))
+
+# 这里只发送请求并发布结果信号, 不直接修改 GRecord 或任何具体界面.
+func send_pet_carry_status_set(character_uuid: int, pet_uuid: int, carry_status: int) -> void:
+	character_uuid = int(character_uuid)
+	pet_uuid = int(pet_uuid)
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法修改宠物状态.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物所属角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_carried_pet_uuid(character_uuid, pet_uuid):
+		_show_gateway_error("目标宠物不属于该角色的随身宠物.")
+		return
+	if not _is_pet_carry_status_valid(carry_status):
+		_show_gateway_error("目标宠物状态无效.")
+		return
+
+	var req = GPB.PetCarryStatusSetReq.new()
+	req.set_character_uuid(character_uuid)
+	var change = req.new_change()
+	change.set_pet_uuid(pet_uuid)
+	change.set_carry_status(carry_status)
+	_send_request(MSG_PET_CARRY_STATUS_SET_REQ, req.to_bytes())
+
+func send_pet_warehouse_deposit(character_uuid: int, pet_uuid: int) -> void:
+	character_uuid = int(character_uuid)
+	pet_uuid = int(pet_uuid)
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法将宠物存入仓库.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物所属角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_carried_pet_uuid(character_uuid, pet_uuid):
+		_show_gateway_error("入库宠物不属于该角色的随身宠物.")
+		return
+
+	var req = GPB.PetWarehouseDepositReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_pet_uuid(pet_uuid)
+	_send_request(MSG_PET_WAREHOUSE_DEPOSIT_REQ, req.to_bytes())
+
+func send_pet_warehouse_withdraw(character_uuid: int, pet_uuid: int) -> void:
+	character_uuid = int(character_uuid)
+	pet_uuid = int(pet_uuid)
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法从仓库取出宠物.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("接收宠物的角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_warehouse_pet_uuid(pet_uuid):
+		_show_gateway_error("取出宠物不在账号宠物仓库中.")
+		return
+
+	var req = GPB.PetWarehouseWithdrawReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_pet_uuid(pet_uuid)
+	_send_request(MSG_PET_WAREHOUSE_WITHDRAW_REQ, req.to_bytes())
+
+func send_pet_nick_set(character_uuid: int, pet_uuid: int, nick: String) -> void:
+	character_uuid = int(character_uuid)
+	pet_uuid = int(pet_uuid)
+	nick = nick.strip_edges()
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法修改宠物昵称.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物所属角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_carried_pet_uuid(character_uuid, pet_uuid):
+		_show_gateway_error("改名宠物不属于该角色的随身宠物.")
+		return
+	if nick.length() > int(GPB.Constants.Constants_Character_Name_Max_Length):
+		_show_gateway_error("宠物昵称长度超过协议上限.")
+		return
+
+	var req = GPB.PetNickSetReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_pet_uuid(pet_uuid)
+	req.set_nick(nick)
+	_send_request(MSG_PET_NICK_SET_REQ, req.to_bytes())
+
+func send_item_use(character_uuid: int, item_id: int, target_pet_uuid: int = 0) -> void:
+	character_uuid = int(character_uuid)
+	item_id = int(item_id)
+	target_pet_uuid = int(target_pet_uuid)
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法使用道具.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("道具所属角色 UUID 无效.")
+		return
+	if item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Item_End:
+		_show_gateway_error("道具资源 ID 无效.")
+		return
+	if target_pet_uuid < 0 or (target_pet_uuid > 0 and not _has_carried_pet_uuid(character_uuid, target_pet_uuid)):
+		_show_gateway_error("道具目标宠物不属于该角色.")
+		return
+
+	var req = GPB.ItemUseReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_item_id(item_id)
+	req.set_target_pet_uuid(target_pet_uuid)
+	_send_request(MSG_ITEM_USE_REQ, req.to_bytes())
+
+func send_shop_purchase(character_uuid: int, item_id: int, quantity: int, expected_unit_cost: int) -> bool:
+	character_uuid = int(character_uuid)
+	item_id = int(item_id)
+	quantity = int(quantity)
+	expected_unit_cost = int(expected_unit_cost)
+	if not is_authenticated():
+		_reject_shop_purchase_locally(character_uuid, "gateway 尚未登录, 无法购买商品.", true)
+		return false
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_reject_shop_purchase_locally(character_uuid, "购买商品的角色 UUID 无效.", true)
+		return false
+	if item_id < GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_End:
+		_reject_shop_purchase_locally(character_uuid, "购买商品不是有效武器.", true)
+		return false
+	if quantity <= 0 or quantity > int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount) or expected_unit_cost <= 0:
+		_reject_shop_purchase_locally(character_uuid, "购买数量或商品单价无效.", true)
+		return false
+	if not pending_shop_purchase_request.is_empty():
+		shop_purchase_failed.emit(character_uuid, "已有购买请求正在处理.", false)
+		return false
+
+	var req = GPB.ShopPurchaseReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_item_id(item_id)
+	req.set_quantity(quantity)
+	req.set_expected_unit_cost(expected_unit_cost)
+	pending_shop_purchase_request = {
+		"character_uuid": character_uuid,
+		"item_id": item_id,
+		"quantity": quantity,
+		"expected_unit_cost": expected_unit_cost,
+	}
+	_send_request(MSG_SHOP_PURCHASE_REQ, req.to_bytes())
+	return true
+
+func is_shop_purchase_pending(character_uuid: int = 0) -> bool:
+	if pending_shop_purchase_request.is_empty():
+		return false
+	return character_uuid <= 0 or int(pending_shop_purchase_request.get("character_uuid", 0)) == int(character_uuid)
+
+func send_item_warehouse_deposit(character_uuid: int, item_id: int = 0, count: int = 0, equipment_uuid: int = 0) -> void:
+	var req = GPB.ItemWarehouseDepositReq.new()
+	if not _fill_item_warehouse_request(req, character_uuid, item_id, count, equipment_uuid):
+		return
+	_send_request(MSG_ITEM_WAREHOUSE_DEPOSIT_REQ, req.to_bytes())
+
+func send_item_warehouse_withdraw(character_uuid: int, item_id: int = 0, count: int = 0, equipment_uuid: int = 0) -> void:
+	var req = GPB.ItemWarehouseWithdrawReq.new()
+	if not _fill_item_warehouse_request(req, character_uuid, item_id, count, equipment_uuid):
+		return
+	_send_request(MSG_ITEM_WAREHOUSE_WITHDRAW_REQ, req.to_bytes())
+
+func _fill_item_warehouse_request(req, character_uuid: int, item_id: int, count: int, equipment_uuid: int) -> bool:
+	character_uuid = int(character_uuid)
+	item_id = int(item_id)
+	count = int(count)
+	equipment_uuid = int(equipment_uuid)
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法访问物品仓库.")
+		return false
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("物品仓库请求的角色 UUID 无效.")
+		return false
+	var has_stack := item_id > 0 or count > 0
+	var has_equipment := equipment_uuid > 0
+	if has_stack == has_equipment:
+		_show_gateway_error("物品仓库请求必须且只能指定一种道具或一件装备.")
+		return false
+	req.set_character_uuid(character_uuid)
+	if has_stack:
+		if item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start or item_id >= GPB.AssetIDRange.AssetIDRange_CharacterAsset_Start or count <= 0:
+			_show_gateway_error("物品仓库请求的道具 ID 或数量无效.")
+			return false
+		var stack = req.new_stack()
+		stack.set_asset_id(item_id)
+		stack.set_count(count)
+		return true
+	if equipment_uuid <= 0:
+		_show_gateway_error("物品仓库请求的装备 UUID 无效.")
+		return false
+	req.set_equipment_uuid(equipment_uuid)
+	return true
+
+func send_gm_command_text(character_uuid: int, command_text: String) -> void:
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		gm_command_failed.emit(character_uuid, "gateway 尚未登录, 无法发送 GM 命令.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		gm_command_failed.emit(character_uuid, "GM 命令角色 UUID 无效或不属于当前账号.")
+		return
+
+	var normalized_text := command_text.strip_edges()
+	if normalized_text.is_empty():
+		gm_command_failed.emit(character_uuid, "消息不能为空.")
+		return
+	if normalized_text.length() > MAX_GM_COMMAND_TEXT_LENGTH:
+		gm_command_failed.emit(character_uuid, "GM 命令长度不能超过 %d 个字符." % MAX_GM_COMMAND_TEXT_LENGTH)
+		return
+
+	var mail_command_prefix := "gm mail add "
+	if normalized_text.to_lower().begins_with(mail_command_prefix):
+		var mail_payload := normalized_text.substr(mail_command_prefix.length())
+		var separator_index := mail_payload.find("|")
+		if separator_index < 0:
+			gm_command_failed.emit(character_uuid, "GM 邮件命令格式错误, 正确格式: gm mail add <主题>|<正文>.")
+			return
+		var title := mail_payload.substr(0, separator_index).strip_edges()
+		var content := mail_payload.substr(separator_index + 1).replace("\r\n", "\n").replace("\r", "\n")
+		if title.is_empty():
+			gm_command_failed.emit(character_uuid, "GM 邮件主题不能为空.")
+			return
+		if title.length() > int(GPB.Constants.Constants_Mail_Title_Max_Length):
+			gm_command_failed.emit(character_uuid, "GM 邮件主题不能超过 %d 个字符." % int(GPB.Constants.Constants_Mail_Title_Max_Length))
+			return
+		if _contains_disallowed_mail_control(title, false):
+			gm_command_failed.emit(character_uuid, "GM 邮件主题不能包含控制字符.")
+			return
+		if content.strip_edges().is_empty():
+			gm_command_failed.emit(character_uuid, "GM 邮件正文不能为空.")
+			return
+		if content.length() > int(GPB.Constants.Constants_Mail_Content_Max_Length):
+			gm_command_failed.emit(character_uuid, "GM 邮件正文不能超过 %d 个字符." % int(GPB.Constants.Constants_Mail_Content_Max_Length))
+			return
+		if _contains_disallowed_mail_control(content, true):
+			gm_command_failed.emit(character_uuid, "GM 邮件正文包含不允许的控制字符.")
+			return
+		var mail_req = GPB.GMCommandReq.new()
+		mail_req.set_character_uuid(character_uuid)
+		var mail_add = mail_req.new_mail_add()
+		mail_add.set_title(title)
+		mail_add.set_content(content)
+		pending_gm_character_uuid_list.append(character_uuid)
+		_send_request(MSG_GM_COMMAND_REQ, mail_req.to_bytes())
+		return
+
+	normalized_text = normalized_text.replace("\t", " ")
+	var tokens := normalized_text.split(" ", false)
+	if tokens.size() != 5 or str(tokens[0]).to_lower() != "gm" or str(tokens[2]).to_lower() != "add":
+		gm_command_failed.emit(character_uuid, "当前聊天通道仅支持 GM 命令: gm item add <道具ID> <数量>、gm pet add <宠物ID> <品阶1-5> 或 gm mail add <主题>|<正文>.")
+		return
+
+	var req = GPB.GMCommandReq.new()
+	req.set_character_uuid(character_uuid)
+	match str(tokens[1]).to_lower():
+		"item":
+			if not str(tokens[3]).is_valid_int():
+				gm_command_failed.emit(character_uuid, "GM 道具资源 ID 必须是正整数.")
+				return
+			if not str(tokens[4]).is_valid_int():
+				gm_command_failed.emit(character_uuid, "GM 道具数量必须是正整数.")
+				return
+			var item_id := int(tokens[3])
+			var count := int(tokens[4])
+			if item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Item_End:
+				gm_command_failed.emit(character_uuid, "GM 道具资源 ID 不在有效范围内.")
+				return
+			if count <= 0:
+				gm_command_failed.emit(character_uuid, "GM 道具数量必须大于 0.")
+				return
+			var item_add = req.new_item_add()
+			item_add.set_item_id(item_id)
+			item_add.set_count(count)
+		"pet":
+			if not str(tokens[3]).is_valid_int():
+				gm_command_failed.emit(character_uuid, "GM 宠物资源 ID 必须是正整数.")
+				return
+			if not str(tokens[4]).is_valid_int():
+				gm_command_failed.emit(character_uuid, "GM 宠物品阶必须是 1-5 的整数.")
+				return
+			var pet_id := int(tokens[3])
+			var pet_grade := int(tokens[4])
+			if pet_id < GPB.AssetIDRange.AssetIDRange_Pet_Start or pet_id > GPB.AssetIDRange.AssetIDRange_Pet_End:
+				gm_command_failed.emit(character_uuid, "GM 宠物资源 ID 不在有效范围内.")
+				return
+			if pet_grade <= GPB.PetGrade.PetGrade_Unknow or pet_grade >= GPB.PetGrade.PetGrade_Max:
+				gm_command_failed.emit(character_uuid, "GM 宠物品阶必须是 1-5 的整数.")
+				return
+			var pet_add = req.new_pet_add()
+			pet_add.set_pet_id(pet_id)
+			pet_add.set_pet_grade(pet_grade)
+		_:
+			gm_command_failed.emit(character_uuid, "当前聊天通道仅支持 GM 命令: gm item add <道具ID> <数量>、gm pet add <宠物ID> <品阶1-5> 或 gm mail add <主题>|<正文>.")
+			return
+	pending_gm_character_uuid_list.append(character_uuid)
+	_send_request(MSG_GM_COMMAND_REQ, req.to_bytes())
+
+func send_character_mailbox_get(character_uuid: int) -> void:
+	character_uuid = int(character_uuid)
+	if not is_authenticated():
+		character_mailbox_get_failed.emit(character_uuid, "gateway 尚未登录, 无法获取邮箱.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		character_mailbox_get_failed.emit(character_uuid, "邮箱角色 UUID 无效或不属于当前账号.")
+		return
+	if pending_character_mailbox_get_uuid_list.has(character_uuid):
+		return
+	var req = GPB.CharacterMailboxGetReq.new()
+	req.set_character_uuid(character_uuid)
+	pending_character_mailbox_get_uuid_list.append(character_uuid)
+	_send_request(MSG_CHARACTER_MAILBOX_GET_REQ, req.to_bytes())
+
+func send_character_mail_read(character_uuid: int, mail_uuid: int) -> void:
+	var request := {"character_uuid": int(character_uuid), "mail_uuid": int(mail_uuid)}
+	if not _validate_character_mail_request(request, "标记邮件已读"):
+		character_mail_read_failed.emit(int(character_uuid), int(mail_uuid), 0, "邮件或角色 UUID 无效.")
+		return
+	if _pending_character_mail_request_index(pending_character_mail_read_request_list, int(character_uuid), int(mail_uuid)) >= 0:
+		return
+	var req = GPB.CharacterMailReadReq.new()
+	req.set_character_uuid(int(character_uuid))
+	req.set_mail_uuid(int(mail_uuid))
+	pending_character_mail_read_request_list.append(request)
+	_send_request(MSG_CHARACTER_MAIL_READ_REQ, req.to_bytes())
+
+func send_character_mail_delete(character_uuid: int, mail_uuid: int) -> void:
+	var request := {"character_uuid": int(character_uuid), "mail_uuid": int(mail_uuid)}
+	if not _validate_character_mail_request(request, "删除邮件"):
+		character_mail_delete_failed.emit(int(character_uuid), int(mail_uuid), 0, "邮件或角色 UUID 无效.")
+		return
+	if _pending_character_mail_request_index(pending_character_mail_delete_request_list, int(character_uuid), int(mail_uuid)) >= 0:
+		return
+	var req = GPB.CharacterMailDeleteReq.new()
+	req.set_character_uuid(int(character_uuid))
+	req.set_mail_uuid(int(mail_uuid))
+	pending_character_mail_delete_request_list.append(request)
+	_send_request(MSG_CHARACTER_MAIL_DELETE_REQ, req.to_bytes())
+
+func send_combat_round_action(character_uuid: int, battle_id: String, round_number: int, unit_key, skill_id: int, target_unit = null) -> bool:
+	if not is_authenticated():
+		push_warning("gateway 尚未登录, 无法提交战斗出手.")
+		return false
+	character_uuid = int(character_uuid)
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		push_warning("战斗出手角色 UUID 无效: %d." % character_uuid)
+		return false
+	if unit_key == null or skill_id <= 0:
+		push_warning("战斗技能缺少出手单位或技能 ID.")
+		return false
+
+	var req = _new_combat_round_action_req(battle_id, round_number, unit_key, skill_id, target_unit)
+	_send_request(MSG_COMBAT_ROUND_ACTION_REQ, req.to_bytes())
+	return true
+
+func _new_combat_round_action_req(battle_id: String, round_number: int, unit_key, skill_id: int, target_unit = null):
+	var req = GPB.CombatRoundActionReq.new()
+	req.set_battle_id(battle_id)
+	req.set_round(round_number)
+	_copy_combat_unit_key(unit_key, req.new_unit_key())
+	req.set_skill_id(skill_id)
+	if target_unit != null:
+		_copy_combat_unit_key(target_unit, req.new_arg_target_unit())
+	return req
+
+func send_combat_flow_complete(character_uuid: int) -> void:
+	if not is_authenticated():
+		push_warning("gateway 尚未登录, 无法确认战斗流程完成.")
+		return
+	character_uuid = int(character_uuid)
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		push_warning("战斗流程完成参数无效: character=%d." % character_uuid)
+		return
+
+	var req = GPB.CombatFlowCompleteReq.new()
+	req.set_character_uuid(character_uuid)
+	_send_request(MSG_COMBAT_FLOW_COMPLETE_REQ, req.to_bytes())
 
 func _process(delta: float) -> void:
-    tcp.poll()
-    var status := tcp.get_status()
-    match status:
-        StreamPeerTCP.STATUS_CONNECTING:
-            if _timed_out(CONNECT_TIMEOUT_SECONDS):
-                _fail("连接 gateway 超时.")
-        StreamPeerTCP.STATUS_CONNECTED:
-            if not connected:
-                connected = true
-                _send_account_verify_req()
-            _read_available_packets()
-            _check_request_timeout()
-            _tick_heartbeat(delta)
-        StreamPeerTCP.STATUS_ERROR:
-            _fail("gateway 连接错误.")
-        StreamPeerTCP.STATUS_NONE:
-            if connected:
-                _disconnect("gateway 连接已断开.")
+	tcp.poll()
+	var status := tcp.get_status()
+	match status:
+		StreamPeerTCP.STATUS_CONNECTING:
+			if _connect_timed_out(CONNECT_TIMEOUT_SECONDS):
+				_fail("连接 gateway 超时.")
+		StreamPeerTCP.STATUS_CONNECTED:
+			if not connected:
+				connected = true
+				_send_account_verify_req()
+			_read_available_packets()
+			_tick_heartbeat(delta)
+		StreamPeerTCP.STATUS_ERROR:
+			_fail("gateway 连接错误.")
+		StreamPeerTCP.STATUS_NONE:
+			if connected:
+				_disconnect("gateway 连接已断开.")
 
 func _send_account_verify_req() -> void:
-    if verify_sent:
-        return
-    verify_sent = true
+	if verify_sent:
+		return
+	verify_sent = true
 
-    var req = GPB.AccountVerifyReq.new()
-    req.set_aid(int(login_session["aid"]))
-    req.set_connect_ticket(str(login_session["connectTicket"]))
-    _send_request(MSG_ACCOUNT_VERIFY_REQ, req.to_bytes())
+	var req = GPB.AccountVerifyReq.new()
+	req.set_aid(int(login_session["aid"]))
+	req.set_connect_ticket(str(login_session["connectTicket"]))
+	_send_request(MSG_ACCOUNT_VERIFY_REQ, req.to_bytes())
 
 func _send_account_record_req() -> void:
-    var req = GPB.AccountRecordReq.new()
-    _send_request(MSG_ACCOUNT_RECORD_REQ, req.to_bytes())
+	var req = GPB.AccountRecordReq.new()
+	_send_request(MSG_ACCOUNT_RECORD_REQ, req.to_bytes())
 
 func _send_character_create_req(slot_index: int = 0, character_id: int = 0, character_nick: String = "", character_elemental: Dictionary = {}, character_attribute: Dictionary = {}) -> void:
-    var req = GPB.CharacterCreateReq.new()
-    req.set_character_slot_index(slot_index)
-    req.set_character_id(character_id)
-    req.set_character_nick(character_nick)
-    var elemental = req.new_character_elemental()
-    elemental.set_earth(_character_elemental_value(character_elemental, "earth"))
-    elemental.set_water(_character_elemental_value(character_elemental, "water"))
-    elemental.set_fire(_character_elemental_value(character_elemental, "fire"))
-    elemental.set_wind(_character_elemental_value(character_elemental, "wind"))
-    var attribute = req.new_character_attribute()
-    attribute.set_vitality(_character_attribute_value(character_attribute, "vitality"))
-    attribute.set_strength(_character_attribute_value(character_attribute, "strength"))
-    attribute.set_toughness(_character_attribute_value(character_attribute, "toughness"))
-    attribute.set_dexterity(_character_attribute_value(character_attribute, "dexterity"))
-    _send_request(MSG_CHARACTER_CREATE_REQ, req.to_bytes())
+	var req = GPB.CharacterCreateReq.new()
+	req.set_character_slot_index(slot_index)
+	req.set_character_id(character_id)
+	req.set_character_nick(character_nick)
+	var elemental = req.new_character_elemental()
+	elemental.set_earth(_character_elemental_value(character_elemental, "earth"))
+	elemental.set_water(_character_elemental_value(character_elemental, "water"))
+	elemental.set_fire(_character_elemental_value(character_elemental, "fire"))
+	elemental.set_wind(_character_elemental_value(character_elemental, "wind"))
+	var attribute = req.new_character_attribute()
+	attribute.set_vitality(_character_attribute_value(character_attribute, "vitality"))
+	attribute.set_strength(_character_attribute_value(character_attribute, "strength"))
+	attribute.set_toughness(_character_attribute_value(character_attribute, "toughness"))
+	attribute.set_dexterity(_character_attribute_value(character_attribute, "dexterity"))
+	_send_request(MSG_CHARACTER_CREATE_REQ, req.to_bytes())
 
 func _validate_character_elemental(character_elemental: Dictionary) -> String:
-    var total := 0
-    var active_indexes: Array[int] = []
-    for index in range(Constants.ELEMENT_KEYS.size()):
-        var key := str(Constants.ELEMENT_KEYS[index])
-        if not character_elemental.has(key):
-            return "角色元素缺少%s属性." % _character_elemental_label(key)
-        var raw_value = character_elemental[key]
-        if not (raw_value is int or raw_value is float):
-            return "角色元素%s必须是数字." % _character_elemental_label(key)
-        var raw_number := float(raw_value)
-        if raw_number != float(int(raw_number)):
-            return "角色元素%s必须是整数." % _character_elemental_label(key)
-        if raw_number < 0.0 or raw_number > 10.0:
-            return "角色元素%s必须在 0-10." % _character_elemental_label(key)
-        var value := int(raw_number)
-        total += value
-        if value > 0:
-            active_indexes.append(index)
-    if total != 10:
-        return "地水火风总和需为 10."
-    if not _is_character_elemental_active_indexes_valid(active_indexes):
-        return "地水火风只能选择单元素或两个相邻元素."
-    return ""
+	var total := 0
+	var active_indexes: Array[int] = []
+	for index in range(Constants.ELEMENT_KEYS.size()):
+		var key := str(Constants.ELEMENT_KEYS[index])
+		if not character_elemental.has(key):
+			return "角色元素缺少%s属性." % _character_elemental_label(key)
+		var raw_value = character_elemental[key]
+		if not (raw_value is int or raw_value is float):
+			return "角色元素%s必须是数字." % _character_elemental_label(key)
+		var raw_number := float(raw_value)
+		if raw_number != float(int(raw_number)):
+			return "角色元素%s必须是整数." % _character_elemental_label(key)
+		if raw_number < 0.0 or raw_number > 10.0:
+			return "角色元素%s必须在 0-10." % _character_elemental_label(key)
+		var value := int(raw_number)
+		total += value
+		if value > 0:
+			active_indexes.append(index)
+	if total != 10:
+		return "地水火风总和需为 10."
+	if not _is_character_elemental_active_indexes_valid(active_indexes):
+		return "地水火风只能选择单元素或两个相邻元素."
+	return ""
 
 func _is_character_elemental_active_indexes_valid(active_indexes: Array[int]) -> bool:
-    if active_indexes.size() == 1:
-        return true
-    if active_indexes.size() != 2:
-        return false
+	if active_indexes.size() == 1:
+		return true
+	if active_indexes.size() != 2:
+		return false
 
-    var distance: int = absi(active_indexes[0] - active_indexes[1])
-    return distance == 1 or distance == Constants.ELEMENT_KEYS.size() - 1
+	var distance: int = absi(active_indexes[0] - active_indexes[1])
+	return distance == 1 or distance == Constants.ELEMENT_KEYS.size() - 1
 
 func _character_elemental_value(character_elemental: Dictionary, key: String) -> int:
-    return int(character_elemental.get(key, 0))
+	return int(character_elemental.get(key, 0))
 
 func _character_elemental_label(key: String) -> String:
-    return str(Constants.ELEMENT_LABEL_BY_ENUM.get(int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unknow)), key))
+	return str(Constants.ELEMENT_LABEL_BY_ENUM.get(int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unknow)), key))
 
 func _validate_character_attribute(character_attribute: Dictionary) -> String:
-    var total := 0
-    for raw_key in Constants.CHARACTER_ATTRIBUTE_KEYS:
-        var key := str(raw_key)
-        if not character_attribute.has(key):
-            return "角色状态缺少%s." % _character_attribute_label(key)
-        var raw_value = character_attribute[key]
-        if not (raw_value is int or raw_value is float):
-            return "角色状态%s必须是数字." % _character_attribute_label(key)
-        var raw_number := float(raw_value)
-        if raw_number != float(int(raw_number)):
-            return "角色状态%s必须是整数." % _character_attribute_label(key)
-        if raw_number < 0.0 or raw_number > 20.0:
-            return "角色状态%s必须在 0-20." % _character_attribute_label(key)
-        total += int(raw_number)
+	var total := 0
+	for raw_key in Constants.CHARACTER_ATTRIBUTE_KEYS:
+		var key := str(raw_key)
+		if not character_attribute.has(key):
+			return "角色状态缺少%s." % _character_attribute_label(key)
+		var raw_value = character_attribute[key]
+		if not (raw_value is int or raw_value is float):
+			return "角色状态%s必须是数字." % _character_attribute_label(key)
+		var raw_number := float(raw_value)
+		if raw_number != float(int(raw_number)):
+			return "角色状态%s必须是整数." % _character_attribute_label(key)
+		if raw_number < 0.0 or raw_number > 20.0:
+			return "角色状态%s必须在 0-20." % _character_attribute_label(key)
+		total += int(raw_number)
 
-    if total != 20:
-        return "体力腕力耐力速度总和需为 20."
-    return ""
+	if total != 20:
+		return "体力腕力耐力速度总和需为 20."
+	return ""
 
 func _character_attribute_value(character_attribute: Dictionary, key: String) -> int:
-    return int(character_attribute.get(key, 0))
+	return int(character_attribute.get(key, 0))
 
 func _character_attribute_label(key: String) -> String:
-    return str(Constants.CHARACTER_ATTRIBUTE_LABEL_BY_KEY.get(key, key))
+	return str(Constants.CHARACTER_ATTRIBUTE_LABEL_BY_KEY.get(key, key))
 
 func _send_heartbeat_req() -> void:
-    if heartbeat_session.is_empty() or pending_request_message_id != 0:
-        return
+	if heartbeat_session.is_empty() or heartbeat_request_pending:
+		return
 
-    var req = GPB.AccountHeartbeatReq.new()
-    req.set_last_heartbeat_session(heartbeat_session)
-    _send_request(MSG_ACCOUNT_HEARTBEAT_REQ, req.to_bytes())
+	var req = GPB.AccountHeartbeatReq.new()
+	req.set_last_heartbeat_session(heartbeat_session)
+	heartbeat_request_pending = true
+	_send_request(MSG_ACCOUNT_HEARTBEAT_REQ, req.to_bytes())
 
 func _send_character_online_req(character_uuid: int) -> void:
-    pending_character_online_uuid = int(character_uuid)
-    var req = GPB.CharacterOnlineReq.new()
-    req.set_character_uuid(character_uuid)
-    _send_request(MSG_CHARACTER_ONLINE_REQ, req.to_bytes())
+	var req = GPB.CharacterOnlineReq.new()
+	req.set_character_uuid(character_uuid)
+	_send_request(MSG_CHARACTER_ONLINE_REQ, req.to_bytes())
 
 func _send_character_offline_req(character_uuid: int) -> void:
-    pending_character_offline_uuid = int(character_uuid)
-    var req = GPB.CharacterOfflineReq.new()
-    req.set_character_uuid(character_uuid)
-    _send_request(MSG_CHARACTER_OFFLINE_REQ, req.to_bytes())
+	var req = GPB.CharacterOfflineReq.new()
+	req.set_character_uuid(character_uuid)
+	_send_request(MSG_CHARACTER_OFFLINE_REQ, req.to_bytes())
 
 func _send_request(message_id: int, body: PackedByteArray) -> void:
-    var session_id := _next_packet_session_id()
-    var packet := _pack_packet(message_id, session_id, 0, int(login_session["aid"]), body)
-    var err := tcp.put_data(packet)
-    if err != OK:
-        _fail("发送 gateway 请求失败: %s." % error_string(err))
-        return
+	var packet := _pack_packet(message_id, 0, int(login_session["aid"]), body)
+	var err := tcp.put_data(packet)
+	if err != OK:
+		_fail("发送 gateway 请求失败: %s." % error_string(err))
+		return
 
-    if message_id != MSG_ACCOUNT_HEARTBEAT_REQ:
-        pending_request_message_id = message_id
-        pending_since_msec = Time.get_ticks_msec()
 
 func _read_available_packets() -> void:
-    var available := tcp.get_available_bytes()
-    if available <= 0:
-        return
+	var available := tcp.get_available_bytes()
+	if available <= 0:
+		return
 
-    var result := tcp.get_partial_data(available)
-    var err := int(result[0])
-    if err != OK:
-        _fail("读取 gateway 数据失败: %s." % error_string(err))
-        return
+	var result := tcp.get_partial_data(available)
+	var err := int(result[0])
+	if err != OK:
+		_fail("读取 gateway 数据失败: %s." % error_string(err))
+		return
 
-    incoming.append_array(result[1] as PackedByteArray)
-    _consume_packets()
+	incoming.append_array(result[1] as PackedByteArray)
+	_consume_packets()
 
 func _consume_packets() -> void:
-    while incoming.size() >= HEADER_SIZE:
-        var packet_length := _read_u32_le(incoming, 0)
-        if packet_length < HEADER_SIZE or packet_length > MAX_PACKET_SIZE:
-            _fail("gateway 包长度非法: %d." % packet_length)
-            return
-        if incoming.size() < packet_length:
-            return
+	while incoming.size() >= HEADER_SIZE:
+		var packet_length := _read_u32_le(incoming, 0)
+		if packet_length < HEADER_SIZE or packet_length > MAX_PACKET_SIZE:
+			_fail("gateway 包长度非法: %d." % packet_length)
+			return
+		if incoming.size() < packet_length:
+			return
 
-        var message_id := _read_u32_le(incoming, 4)
-        var session_id := _read_u32_le(incoming, 8)
-        var result_id := _read_u32_le(incoming, 12)
-        var key := _read_u64_le(incoming, 16)
-        var body := incoming.slice(HEADER_SIZE, packet_length)
-        incoming = incoming.slice(packet_length)
-        _handle_packet(message_id, session_id, result_id, key, body)
+		var message_id := _read_u32_le(incoming, 4)
+		var result_id := _read_u32_le(incoming, 12)
+		var body := incoming.slice(HEADER_SIZE, packet_length)
+		incoming = incoming.slice(packet_length)
+		_handle_packet(message_id, result_id, body)
 
-func _handle_packet(message_id: int, session_id: int, result_id: int, _key: int, body: PackedByteArray) -> void:
-    if session_id == 0:
-        _handle_server_push(message_id, result_id, body)
-        return
+func _handle_packet(message_id: int, result_id: int, body: PackedByteArray) -> void:
+	if result_id != RESULT_SUCCESS:
+		var message := "请求失败, messageID=0x%X, resultID=%d." % [message_id, result_id]
+		var show_error_popup := true
+		if message_id == MSG_PET_CARRY_STATUS_SET_RES:
+			message = "修改宠物状态失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_PET_WAREHOUSE_DEPOSIT_RES:
+			message = "宠物入库失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_PET_WAREHOUSE_WITHDRAW_RES:
+			message = "宠物取出失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_PET_NICK_SET_RES:
+			message = "修改宠物昵称失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_ITEM_USE_RES:
+			message = "使用道具失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_ITEM_WAREHOUSE_DEPOSIT_RES:
+			message = "物品存入仓库失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_ITEM_WAREHOUSE_WITHDRAW_RES:
+			message = "物品从仓库取出失败, 服务端拒绝请求(resultID=%d)." % result_id
+		elif message_id == MSG_SHOP_PURCHASE_RES:
+			var request := _take_pending_shop_purchase_request()
+			var character_uuid := int(request.get("character_uuid", 0))
+			message = "购买失败, 服务端拒绝请求(resultID=%d)." % result_id
+			shop_purchase_failed.emit(character_uuid, message, false)
+			show_error_popup = false
+		elif message_id == MSG_CHARACTER_CREATE_RES:
+			pending_character_create_slot_index = -1
+			message = "创建角色失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_create_failed.emit(message)
+		elif message_id == MSG_CHARACTER_SETTING_SET_RES:
+			var character_uuid := _take_pending_character_setting_uuid()
+			message = "修改角色设置失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_setting_set_failed.emit(character_uuid, message)
+		elif message_id == MSG_CHARACTER_ATTRIBUTE_ADD_RES:
+			var request := _take_pending_character_attribute_request()
+			message = "增加角色属性失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_attribute_add_failed.emit(int(request.get("character_uuid", 0)), message)
+		elif message_id == MSG_CHARACTER_ATTRIBUTE_RESET_RES:
+			var character_uuid := _take_pending_character_attribute_reset_uuid()
+			message = "重置角色属性失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_attribute_reset_failed.emit(character_uuid, message)
+		elif message_id == MSG_GM_COMMAND_RES:
+			message = "GM 命令执行失败, 服务端拒绝请求(resultID=%d)." % result_id
+			gm_command_failed.emit(_take_pending_gm_character_uuid(), message)
+		elif message_id == MSG_CHARACTER_MAILBOX_GET_RES:
+			var character_uuid := _take_pending_character_mailbox_get_uuid()
+			message = "获取邮箱失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_mailbox_get_failed.emit(character_uuid, message)
+		elif message_id == MSG_CHARACTER_MAIL_READ_RES:
+			var request := _take_pending_character_mail_request(pending_character_mail_read_request_list)
+			message = "邮件已不存在." if result_id == RESULT_NOT_FOUND else "标记邮件已读失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_mail_read_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), result_id, message)
+		elif message_id == MSG_CHARACTER_MAIL_DELETE_RES:
+			var request := _take_pending_character_mail_request(pending_character_mail_delete_request_list)
+			message = "邮件已不存在." if result_id == RESULT_NOT_FOUND else "删除邮件失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_mail_delete_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), result_id, message)
+		gateway_error.emit(message_id, result_id, message)
+		if show_error_popup:
+			_show_gateway_error(message)
+		return
+	match message_id:
+		MSG_ACCOUNT_VERIFY_RES:
+			_handle_account_verify_res(body)
+		MSG_ACCOUNT_RECORD_RES:
+			_handle_account_record_res(body)
+		MSG_CHARACTER_CREATE_RES:
+			_handle_character_create_res(body)
+		MSG_ACCOUNT_HEARTBEAT_RES:
+			_handle_account_heartbeat_res(body)
+		MSG_AUTO_ENCOUNTER_SET_RES:
+			_handle_auto_encounter_set_res(body)
+		MSG_COMBAT_BATTLE_START_NOTIFY:
+			_handle_combat_battle_start_notify(body)
+		MSG_COMBAT_ROUND_ACTION_RES:
+			_handle_combat_round_action_res(body)
+		MSG_COMBAT_ROUND_RESULT_NOTIFY:
+			_handle_combat_round_result_notify(body)
+		MSG_COMBAT_FLOW_COMPLETE_RES:
+			_handle_combat_flow_complete_res(body)
+		MSG_CHARACTER_ONLINE_RES:
+			_handle_character_online_res(body)
+		MSG_CHARACTER_OFFLINE_RES:
+			_handle_character_offline_res(body)
+		MSG_CHARACTER_SETTING_SET_RES:
+			_handle_character_setting_set_res(body)
+		MSG_CHARACTER_ATTRIBUTE_ADD_RES:
+			_handle_character_attribute_add_res(body)
+		MSG_CHARACTER_ATTRIBUTE_RESET_RES:
+			_handle_character_attribute_reset_res(body)
+		MSG_PET_CARRY_STATUS_SET_RES:
+			_handle_pet_carry_status_set_res(body)
+		MSG_PET_WAREHOUSE_DEPOSIT_RES:
+			_handle_pet_warehouse_deposit_res(body)
+		MSG_PET_WAREHOUSE_WITHDRAW_RES:
+			_handle_pet_warehouse_withdraw_res(body)
+		MSG_PET_NICK_SET_RES:
+			_handle_pet_nick_set_res(body)
+		MSG_ITEM_WAREHOUSE_DEPOSIT_RES:
+			_handle_item_warehouse_deposit_res(body)
+		MSG_ITEM_WAREHOUSE_WITHDRAW_RES:
+			_handle_item_warehouse_withdraw_res(body)
+		MSG_ITEM_USE_RES:
+			_handle_item_use_res(body)
+		MSG_SHOP_PURCHASE_RES:
+			_handle_shop_purchase_res(body)
+		MSG_GM_COMMAND_RES:
+			_handle_gm_command_res(body)
+		MSG_CHARACTER_MAILBOX_GET_RES:
+			_handle_character_mailbox_get_res(body)
+		MSG_CHARACTER_MAIL_READ_RES:
+			_handle_character_mail_read_res(body)
+		MSG_CHARACTER_MAIL_DELETE_RES:
+			_handle_character_mail_delete_res(body)
+		MSG_CHARACTER_SYSTEM_MAIL_NOTIFY:
+			_handle_character_system_mail_notify(body)
+		MSG_CHARACTER_BASE_CHANGED_NOTIFY:
+			_handle_character_base_changed_notify(body)
+		MSG_CHARACTER_PET_CHANGED_NOTIFY:
+			_handle_character_pet_changed_notify(body)
+		MSG_CHARACTER_ITEM_CHANGED_NOTIFY:
+			_handle_character_item_changed_notify(body)
+		_:
+			push_warning("忽略未知 gateway 消息: 0x%X." % message_id)
 
-    match message_id:
-        MSG_ACCOUNT_VERIFY_RES:
-            _handle_account_verify_res(result_id, body)
-        MSG_ACCOUNT_RECORD_RES:
-            _handle_account_record_res(result_id, body)
-        MSG_CHARACTER_CREATE_RES:
-            _handle_character_create_res(result_id, body)
-        MSG_ACCOUNT_HEARTBEAT_RES:
-            _handle_account_heartbeat_res(result_id, body)
-        MSG_AUTO_ENCOUNTER_SET_RES:
-            _handle_auto_encounter_set_res(result_id, body)
-        MSG_COMBAT_ROUND_ACTION_RES:
-            _handle_combat_round_action_res(result_id, body)
-        MSG_CHARACTER_ONLINE_RES:
-            _handle_character_online_res(result_id)
-        MSG_CHARACTER_OFFLINE_RES:
-            _handle_character_offline_res(result_id)
-        _:
-            push_warning("忽略未知 gateway 消息: 0x%X." % message_id)
+func _handle_account_verify_res(body: PackedByteArray) -> void:
+	var res = GPB.AccountVerifyRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_fail("解析 gateway 登录响应失败.")
+		return
 
-func _handle_server_push(message_id: int, result_id: int, body: PackedByteArray) -> void:
-    if result_id != RESULT_SUCCESS:
-        push_warning("gateway 推送失败消息: 0x%X, resultID=%d." % [message_id, result_id])
-        return
+	heartbeat_session = res.get_heartbeat_session()
+	if heartbeat_session.is_empty():
+		_fail("gateway 登录响应缺少 heartbeatSession.")
+		return
 
-    match message_id:
-        MSG_COMBAT_BATTLE_START_NOTIFY:
-            _handle_combat_battle_start_notify(body)
-        MSG_COMBAT_ROUND_PREPARE_NOTIFY:
-            _handle_combat_round_prepare_notify(body)
-        MSG_COMBAT_ROUND_READY_NOTIFY:
-            _handle_combat_round_ready_notify(body)
-        MSG_COMBAT_ROUND_RESULT_NOTIFY:
-            _handle_combat_round_result_notify(body)
-        _:
-            push_warning("忽略未知 gateway 推送: 0x%X." % message_id)
+	var server_timestamp_ms := int(res.get_server_timestamp_ms())
+	if server_timestamp_ms <= 0:
+		_fail("gateway 登录响应缺少 serverTimestampMs.")
+		return
 
-func _handle_account_verify_res(result_id: int, body: PackedByteArray) -> void:
-    pending_request_message_id = 0
-    if result_id != RESULT_SUCCESS:
-        _fail("gateway 登录验证失败, resultID=%d." % result_id)
-        return
+	login_session["serverTimestampMs"] = server_timestamp_ms
+	login_session["heartbeatSession"] = heartbeat_session
+	_send_account_record_req()
 
-    var res = GPB.AccountVerifyRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        _fail("解析 gateway 登录响应失败.")
-        return
+func _handle_account_record_res(body: PackedByteArray) -> void:
+	var res = GPB.AccountRecordRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_fail("解析账号档案失败.")
+		return
 
-    heartbeat_session = res.get_heartbeat_session()
-    if heartbeat_session.is_empty():
-        _fail("gateway 登录响应缺少 heartbeatSession.")
-        return
+	var account_record = res.get_account_record()
+	if account_record == null:
+		_fail("账号档案为空.")
+		return
 
-    var server_timestamp_ms := int(res.get_server_timestamp_ms())
-    if server_timestamp_ms <= 0:
-        _fail("gateway 登录响应缺少 serverTimestampMs.")
-        return
+	var record_error := _validate_account_record(account_record)
+	if not record_error.is_empty():
+		_fail(record_error)
+		return
 
-    login_session["serverTimestampMs"] = server_timestamp_ms
-    login_session["heartbeatSession"] = heartbeat_session
-    _send_account_record_req()
+	_complete_auth(account_record)
 
-func _handle_account_record_res(result_id: int, body: PackedByteArray) -> void:
-    pending_request_message_id = 0
-    if result_id != RESULT_SUCCESS:
-        _fail("拉取账号档案失败, resultID=%d." % result_id)
-        return
+func _handle_character_create_res(body: PackedByteArray) -> void:
+	var slot_index := pending_character_create_slot_index
+	pending_character_create_slot_index = -1
+	if slot_index < 0:
+		character_create_failed.emit("收到没有对应请求的创建角色响应.")
+		return
+	var res = GPB.CharacterCreateRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_create_failed.emit("解析创建角色响应失败.")
+		return
 
-    var res = GPB.AccountRecordRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        _fail("解析账号档案失败.")
-        return
+	var character_record = res.get_character_record()
+	var character_record_error := _validate_created_character_record(character_record)
+	if not character_record_error.is_empty():
+		character_create_failed.emit(character_record_error)
+		return
 
-    var account_record = res.get_account_record()
-    if account_record == null:
-        _fail("账号档案为空.")
-        return
+	if not auth_completed:
+		_fail("未完成登录时收到创建角色响应.")
+		return
 
-    var record_error := _validate_account_record(account_record)
-    if not record_error.is_empty():
-        _fail(record_error)
-        return
+	var account_record = login_session.get("accountRecord")
+	var character_record_list: Array = [] if account_record == null else account_record.get_character_record_list()
+	if slot_index >= character_record_list.size():
+		character_create_failed.emit("创建角色响应对应的本地槽位无效.")
+		return
+	var current_character = character_record_list[slot_index]
+	if current_character == null or (current_character.get_base() != null and int(current_character.get_base().get_uuid()) != 0):
+		character_create_failed.emit("创建角色响应对应的本地槽位已被占用.")
+		return
+	var verified_character = GPB.CharacterRecord.new()
+	if verified_character.from_bytes(character_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+		character_create_failed.emit("创建角色响应无法序列化.")
+		return
+	for existing_character in character_record_list:
+		if existing_character != null and existing_character.get_base() != null and int(existing_character.get_base().get_uuid()) == int(verified_character.get_base().get_uuid()):
+			character_create_failed.emit("创建角色响应包含重复角色 UUID.")
+			return
+	character_record_list[slot_index] = verified_character
+	login_session["accountRecord"] = account_record
+	character_create_completed.emit(account_record)
 
-    _complete_auth(account_record)
+func _validate_created_character_record(character_record) -> String:
+	if character_record == null or character_record.get_base() == null:
+		return "创建角色响应缺少角色基础档案."
+	var base_record = character_record.get_base()
+	if int(base_record.get_uuid()) <= 0:
+		return "创建角色响应的角色 UUID 无效."
+	var character_id := int(base_record.get_asset_id())
+	if character_id < GPB.AssetIDRange.AssetIDRange_Character_Start or character_id > GPB.AssetIDRange.AssetIDRange_Character_End:
+		return "创建角色响应的角色资源 ID 无效."
+	if int(base_record.get_create_timestamp_ms()) <= 0:
+		return "创建角色响应缺少角色创建时间."
+	if character_record.get_item_bag() == null or character_record.get_equipment() == null:
+		return "创建角色响应缺少背包或穿戴结构."
+	var pet_record_list: Array = character_record.get_pet_record_list()
+	if pet_record_list.size() > int(GPB.PetRecordLimit.PetRecordLimit_MaxCarryCount):
+		return "创建角色响应的随身宠物超过容量上限."
+	var pet_uuid_set: Dictionary = {}
+	for pet_record in pet_record_list:
+		if pet_record == null or int(pet_record.get_uuid()) <= 0 or pet_uuid_set.has(int(pet_record.get_uuid())):
+			return "创建角色响应包含非法或重复宠物 UUID."
+		pet_uuid_set[int(pet_record.get_uuid())] = true
+	return ""
 
-func _handle_character_create_res(result_id: int, body: PackedByteArray) -> void:
-    pending_request_message_id = 0
-    if result_id == RESULT_ALREADY_EXISTS:
-        if auth_completed:
-            character_create_failed.emit("角色槽位已被占用.")
-            return
-        _send_account_record_req()
-        return
-    if result_id != RESULT_SUCCESS:
-        if auth_completed:
-            character_create_failed.emit("创建角色失败, resultID=%d." % result_id)
-            return
-        _fail("创建账号档案失败, resultID=%d." % result_id)
-        return
+func _handle_account_heartbeat_res(body: PackedByteArray) -> void:
+	var res = GPB.AccountHeartbeatRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_fail("解析 gateway 心跳响应失败.")
+		return
 
-    var res = GPB.CharacterCreateRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        _fail("解析创建角色响应失败.")
-        return
+	heartbeat_session = res.get_next_heartbeat_session()
+	heartbeat_request_pending = false
+	login_session["heartbeatSession"] = heartbeat_session
+	login_session["serverTimestampMs"] = int(res.get_server_timestamp_ms())
+	heartbeat_elapsed = 0.0
 
-    var account_record = res.get_account_record()
-    if account_record == null or int(account_record.get_account_record_create_timestamp_ms()) <= 0:
-        if auth_completed:
-            character_create_failed.emit("创建后的账号档案无效.")
-            return
-        _fail("创建后的账号档案无效.")
-        return
+func _handle_character_online_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterOnlineRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析角色上线响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	if character_uuid <= 0:
+		push_warning("角色上线响应缺少角色 UUID.")
+		return
+	character_online_completed.emit(character_uuid)
 
-    var record_error := _validate_account_record(account_record)
-    if not record_error.is_empty():
-        if auth_completed:
-            character_create_failed.emit(record_error)
-            return
-        _fail(record_error)
-        return
+func _handle_character_offline_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterOfflineRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析角色下线响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	if character_uuid <= 0:
+		push_warning("角色下线响应缺少角色 UUID.")
+		return
+	character_offline_completed.emit(character_uuid)
 
-    if auth_completed:
-        login_session["accountRecord"] = account_record
-        character_create_completed.emit(account_record)
-        return
+func _handle_character_setting_set_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterSettingSetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_setting_set_failed.emit(_take_pending_character_setting_uuid(), "解析角色设置响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var pending_index := pending_character_setting_uuid_list.find(character_uuid)
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or pending_index < 0:
+		character_setting_set_failed.emit(_take_pending_character_setting_uuid(), "角色设置响应缺少有效角色或对应请求.")
+		return
+	pending_character_setting_uuid_list.remove_at(pending_index)
+	character_setting_set_completed.emit(character_uuid, res.get_team_enabled(), res.get_duel_enabled())
 
-    _complete_auth(account_record)
+func _handle_character_attribute_add_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterAttributeAddRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		var request := _take_pending_character_attribute_request()
+		character_attribute_add_failed.emit(int(request.get("character_uuid", 0)), "解析角色属性响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var attribute_type := int(res.get_attribute_type())
+	var pending_index := _pending_character_attribute_request_index(character_uuid, attribute_type)
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or pending_index < 0:
+		var request := _take_pending_character_attribute_request()
+		character_attribute_add_failed.emit(int(request.get("character_uuid", 0)), "角色属性响应缺少有效角色或对应请求.")
+		return
+	pending_character_attribute_request_list.remove_at(pending_index)
+	character_attribute_add_completed.emit(character_uuid, attribute_type)
 
-func _handle_account_heartbeat_res(result_id: int, body: PackedByteArray) -> void:
-    if result_id != RESULT_SUCCESS:
-        _fail("gateway 心跳失败, resultID=%d." % result_id)
-        return
+func _handle_character_attribute_reset_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterAttributeResetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_attribute_reset_failed.emit(_take_pending_character_attribute_reset_uuid(), "解析角色属性重置响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var pending_index := pending_character_attribute_reset_uuid_list.find(character_uuid)
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or pending_index < 0:
+		character_attribute_reset_failed.emit(_take_pending_character_attribute_reset_uuid(), "角色属性重置响应缺少有效角色或对应请求.")
+		return
+	pending_character_attribute_reset_uuid_list.remove_at(pending_index)
+	character_attribute_reset_completed.emit(character_uuid)
 
-    var res = GPB.AccountHeartbeatRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        _fail("解析 gateway 心跳响应失败.")
-        return
+func _handle_pet_carry_status_set_res(body: PackedByteArray) -> void:
+	var res = GPB.PetCarryStatusSetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析宠物状态修改响应失败.")
+		return
 
-    heartbeat_session = res.get_next_heartbeat_session()
-    login_session["heartbeatSession"] = heartbeat_session
-    login_session["serverTimestampMs"] = int(res.get_server_timestamp_ms())
-    heartbeat_elapsed = 0.0
+	var character_uuid := int(res.get_character_uuid())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物状态修改响应的角色 UUID 无效.")
+		return
 
-func _handle_character_online_res(result_id: int) -> void:
-    pending_request_message_id = 0
-    var character_uuid := pending_character_online_uuid
-    pending_character_online_uuid = 0
-    if result_id != RESULT_SUCCESS:
-        character_online_failed.emit(character_uuid, "角色上线失败, resultID=%d." % result_id)
-        return
+	var change_list: Array = []
+	var seen_pet_uuids: Dictionary = {}
+	for change in res.get_change_list():
+		if change == null:
+			_show_gateway_error("宠物状态修改响应包含空变更.")
+			return
+		var pet_uuid := int(change.get_pet_uuid())
+		var carry_status := int(change.get_carry_status())
+		if pet_uuid <= 0 or seen_pet_uuids.has(pet_uuid) or not _is_pet_carry_status_valid(carry_status):
+			_show_gateway_error("宠物状态修改响应包含非法或重复的状态变更.")
+			return
+		seen_pet_uuids[pet_uuid] = true
+		change_list.append({
+			"pet_uuid": pet_uuid,
+			"carry_status": carry_status,
+		})
 
-    online_character_uuid_set[character_uuid] = true
-    character_online_completed.emit(character_uuid)
+	pet_carry_status_set_completed.emit(character_uuid, change_list)
 
-func _handle_character_offline_res(result_id: int) -> void:
-    pending_request_message_id = 0
-    var character_uuid := pending_character_offline_uuid
-    pending_character_offline_uuid = 0
-    if result_id != RESULT_SUCCESS:
-        character_offline_failed.emit(character_uuid, "角色下线失败, resultID=%d." % result_id)
-        return
+func _handle_pet_warehouse_deposit_res(body: PackedByteArray) -> void:
+	var res = GPB.PetWarehouseDepositRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析宠物入库响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var pet_uuid := int(res.get_pet_uuid())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物入库响应的角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_carried_pet_uuid(character_uuid, pet_uuid):
+		_show_gateway_error("宠物入库响应的宠物 UUID 无效.")
+		return
+	pet_warehouse_deposit_completed.emit(character_uuid, pet_uuid)
 
-    online_character_uuid_set.erase(character_uuid)
-    character_offline_completed.emit(character_uuid)
+func _handle_pet_warehouse_withdraw_res(body: PackedByteArray) -> void:
+	var res = GPB.PetWarehouseWithdrawRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析宠物取出响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var pet_uuid := int(res.get_pet_uuid())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物取出响应的角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_warehouse_pet_uuid(pet_uuid):
+		_show_gateway_error("宠物取出响应的宠物 UUID 无效.")
+		return
+	pet_warehouse_withdraw_completed.emit(character_uuid, pet_uuid)
 
-func _handle_auto_encounter_set_res(result_id: int, body: PackedByteArray) -> void:
-    pending_request_message_id = 0
-    if result_id != RESULT_SUCCESS:
-        push_warning("设置自动遇敌失败, resultID=%d." % result_id)
-        return
+func _handle_pet_nick_set_res(body: PackedByteArray) -> void:
+	var res = GPB.PetNickSetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析宠物昵称修改响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var pet_uuid := int(res.get_pet_uuid())
+	var nick := str(res.get_nick())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("宠物昵称修改响应的角色 UUID 无效.")
+		return
+	if pet_uuid <= 0 or not _has_carried_pet_uuid(character_uuid, pet_uuid):
+		_show_gateway_error("宠物昵称修改响应的随身宠物 UUID 无效.")
+		return
+	if nick != nick.strip_edges() or nick.length() > int(GPB.Constants.Constants_Character_Name_Max_Length):
+		_show_gateway_error("宠物昵称修改响应包含非法昵称.")
+		return
+	pet_nick_set_completed.emit(character_uuid, pet_uuid, nick)
 
-    var res = GPB.AutoEncounterSetRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析自动遇敌响应失败.")
-        return
+func _handle_item_warehouse_deposit_res(body: PackedByteArray) -> void:
+	var res = GPB.ItemWarehouseDepositRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析物品入库响应失败.")
+		return
+	var change := _item_warehouse_response_change(res)
+	if change.is_empty():
+		return
+	item_warehouse_deposit_completed.emit(
+		int(res.get_character_uuid()),
+		int(change["item_id"]),
+		int(change["count"]),
+		int(change["equipment_uuid"])
+	)
 
-    auto_encounter_set.emit(bool(res.get_enabled()), int(res.get_server_timestamp_ms()))
+func _handle_item_warehouse_withdraw_res(body: PackedByteArray) -> void:
+	var res = GPB.ItemWarehouseWithdrawRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析物品取出响应失败.")
+		return
+	var change := _item_warehouse_response_change(res)
+	if change.is_empty():
+		return
+	item_warehouse_withdraw_completed.emit(
+		int(res.get_character_uuid()),
+		int(change["item_id"]),
+		int(change["count"]),
+		int(change["equipment_uuid"])
+	)
+
+func _item_warehouse_response_change(res) -> Dictionary:
+	var character_uuid := int(res.get_character_uuid())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("物品仓库响应的角色 UUID 无效.")
+		return {}
+	if res.has_stack():
+		var stack = res.get_stack()
+		if stack == null:
+			_show_gateway_error("物品仓库响应缺少道具变化.")
+			return {}
+		var item_id := int(stack.get_asset_id())
+		var count := int(stack.get_count())
+		if item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Item_End or count <= 0:
+			_show_gateway_error("物品仓库响应包含非法道具变化.")
+			return {}
+		return {"item_id": item_id, "count": count, "equipment_uuid": 0}
+	if res.has_equipment_uuid():
+		var equipment_uuid := int(res.get_equipment_uuid())
+		if equipment_uuid <= 0:
+			_show_gateway_error("物品仓库响应包含非法装备 UUID.")
+			return {}
+		return {"item_id": 0, "count": 0, "equipment_uuid": equipment_uuid}
+	_show_gateway_error("物品仓库响应缺少变化内容.")
+	return {}
+
+func _handle_item_use_res(body: PackedByteArray) -> void:
+	var res = GPB.ItemUseRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析道具使用响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var item_id := int(res.get_item_id())
+	var target_pet_uuid := int(res.get_target_pet_uuid())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		_show_gateway_error("道具使用响应的角色 UUID 无效.")
+		return
+	if item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Item_End:
+		_show_gateway_error("道具使用响应的道具 ID 无效.")
+		return
+	item_use_completed.emit(character_uuid, item_id, target_pet_uuid)
+
+func _handle_shop_purchase_res(body: PackedByteArray) -> void:
+	var request := _take_pending_shop_purchase_request()
+	if request.is_empty():
+		_fail_shop_purchase_response({}, "收到没有对应请求的商店购买响应.")
+		return
+	var res = GPB.ShopPurchaseRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_fail_shop_purchase_response(request, "解析商店购买响应失败.")
+		return
+
+	var character_uuid := int(res.get_character_uuid())
+	var item_id := int(res.get_item_id())
+	var quantity := int(res.get_quantity())
+	var unit_cost := int(res.get_unit_cost())
+	var total_cost := int(res.get_total_cost())
+	var affected_item = res.get_affected_item()
+	var affected_item_id := 0 if affected_item == null else int(affected_item.get_asset_id())
+	var affected_item_count := -1 if affected_item == null else int(affected_item.get_count())
+	var used_uuid := int(res.get_used_uuid())
+	if (
+		character_uuid != int(request.get("character_uuid", 0))
+		or item_id != int(request.get("item_id", 0))
+		or quantity != int(request.get("quantity", 0))
+		or unit_cost != int(request.get("expected_unit_cost", 0))
+		or not _has_character_uuid(character_uuid)
+	):
+		_fail_shop_purchase_response(request, "商店购买响应与请求不一致.")
+		return
+	if quantity <= 0 or unit_cost <= 0 or total_cost != unit_cost * quantity or used_uuid <= 0:
+		_fail_shop_purchase_response(request, "商店购买响应包含非法价格或账号状态.")
+		return
+	if affected_item_id != GPB.AssetID.AssetID_Stone or affected_item_count < 0:
+		_fail_shop_purchase_response(request, "商店购买响应包含非法支付道具.")
+		return
+	var equipment_record_list: Array = res.get_equipment_record_list()
+	if equipment_record_list.size() != quantity:
+		_fail_shop_purchase_response(request, "商店购买响应的装备数量不一致.")
+		return
+	var first_equipment_uuid := used_uuid - quantity + 1
+	if first_equipment_uuid <= 0:
+		_fail_shop_purchase_response(request, "商店购买响应的装备 UUID 范围无效.")
+		return
+	for index in range(equipment_record_list.size()):
+		var equipment_record = equipment_record_list[index]
+		if (
+			equipment_record == null
+			or int(equipment_record.get_uuid()) != first_equipment_uuid + index
+			or int(equipment_record.get_asset_id()) != item_id
+		):
+			_fail_shop_purchase_response(request, "商店购买响应包含非法装备实例.")
+			return
+	shop_purchase_completed.emit(res)
+
+func _reject_shop_purchase_locally(character_uuid: int, message: String, protocol_error: bool) -> void:
+	shop_purchase_failed.emit(character_uuid, message, protocol_error)
+	if protocol_error:
+		_show_gateway_error(message)
+
+func _fail_shop_purchase_response(request: Dictionary, message: String) -> void:
+	shop_purchase_failed.emit(int(request.get("character_uuid", 0)), message, true)
+	_show_gateway_error(message)
+
+func _handle_gm_command_res(body: PackedByteArray) -> void:
+	var pending_character_uuid := _take_pending_gm_character_uuid()
+	var res = GPB.GMCommandRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		gm_command_failed.emit(pending_character_uuid, "解析 GM 命令响应失败.")
+		return
+
+	var character_uuid := int(res.get_character_uuid())
+	if pending_character_uuid <= 0:
+		gm_command_failed.emit(character_uuid, "收到没有对应请求的 GM 命令响应.")
+		return
+	if character_uuid != pending_character_uuid or not _has_character_uuid(character_uuid):
+		gm_command_failed.emit(pending_character_uuid, "GM 命令响应的角色 UUID 与请求不一致.")
+		return
+	match int(res.get_result_case()):
+		int(GPB.GMCommandRes.ResultCase.ITEM_ADD):
+			if not res.has_item_add():
+				gm_command_failed.emit(character_uuid, "GM 道具增加响应缺少执行结果.")
+				return
+			var item_add = res.get_item_add()
+			var item_id := int(item_add.get_item_id())
+			var added_count := int(item_add.get_added_count())
+			if (
+				item_id < GPB.AssetIDRange.AssetIDRange_Item_Item_Start
+				or item_id > GPB.AssetIDRange.AssetIDRange_Item_Item_End
+				or added_count <= 0
+			):
+				gm_command_failed.emit(character_uuid, "GM 道具增加响应包含非法结果.")
+				return
+			gm_command_completed.emit(character_uuid, {
+				"command": "item_add",
+				"item_id": item_id,
+				"added_count": added_count,
+			})
+		int(GPB.GMCommandRes.ResultCase.PET_ADD):
+			if not res.has_pet_add():
+				gm_command_failed.emit(character_uuid, "GM 宠物增加响应缺少执行结果.")
+				return
+			var pet_add = res.get_pet_add()
+			var pet_uuid := int(pet_add.get_pet_uuid())
+			var pet_id := int(pet_add.get_pet_id())
+			var pet_grade := int(pet_add.get_pet_grade())
+			if (
+				pet_uuid <= 0
+				or pet_id < GPB.AssetIDRange.AssetIDRange_Pet_Start
+				or pet_id > GPB.AssetIDRange.AssetIDRange_Pet_End
+				or pet_grade <= GPB.PetGrade.PetGrade_Unknow
+				or pet_grade >= GPB.PetGrade.PetGrade_Max
+			):
+				gm_command_failed.emit(character_uuid, "GM 宠物增加响应包含非法结果.")
+				return
+			gm_command_completed.emit(character_uuid, {
+				"command": "pet_add",
+				"pet_uuid": pet_uuid,
+				"pet_id": pet_id,
+				"pet_grade": pet_grade,
+			})
+		int(GPB.GMCommandRes.ResultCase.MAIL_ADD):
+			if not res.has_mail_add():
+				gm_command_failed.emit(character_uuid, "GM 系统邮件响应缺少执行结果.")
+				return
+			var mail_uuid := int(res.get_mail_add().get_mail_uuid())
+			if mail_uuid <= 0:
+				gm_command_failed.emit(character_uuid, "GM 系统邮件响应包含非法邮件 UUID.")
+				return
+			gm_command_completed.emit(character_uuid, {
+				"command": "mail_add",
+				"mail_uuid": mail_uuid,
+			})
+		_:
+			gm_command_failed.emit(character_uuid, "GM 命令响应缺少支持的执行结果.")
+
+func _handle_character_mailbox_get_res(body: PackedByteArray) -> void:
+	var pending_character_uuid := _take_pending_character_mailbox_get_uuid()
+	var res = GPB.CharacterMailboxGetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_mailbox_get_failed.emit(pending_character_uuid, "解析邮箱响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	if pending_character_uuid <= 0 or character_uuid != pending_character_uuid or not _has_character_uuid(character_uuid):
+		character_mailbox_get_failed.emit(pending_character_uuid, "邮箱响应的角色 UUID 与请求不一致.")
+		return
+	var mailbox_record = res.get_mailbox_record()
+	if mailbox_record == null or not _is_mailbox_record_valid(mailbox_record):
+		character_mailbox_get_failed.emit(character_uuid, "邮箱响应包含非法邮件数据.")
+		return
+	character_mailbox_get_completed.emit(character_uuid, mailbox_record)
+
+func _handle_character_mail_read_res(body: PackedByteArray) -> void:
+	var request := _take_pending_character_mail_request(pending_character_mail_read_request_list)
+	var res = GPB.CharacterMailReadRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_mail_read_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), 0, "解析邮件已读响应失败.")
+		return
+	if not _is_character_mail_response_matching(res, request):
+		character_mail_read_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), 0, "邮件已读响应与请求不一致.")
+		return
+	character_mail_read_completed.emit(int(res.get_character_uuid()), int(res.get_mail_uuid()))
+
+func _handle_character_mail_delete_res(body: PackedByteArray) -> void:
+	var request := _take_pending_character_mail_request(pending_character_mail_delete_request_list)
+	var res = GPB.CharacterMailDeleteRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		character_mail_delete_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), 0, "解析邮件删除响应失败.")
+		return
+	if not _is_character_mail_response_matching(res, request):
+		character_mail_delete_failed.emit(int(request.get("character_uuid", 0)), int(request.get("mail_uuid", 0)), 0, "邮件删除响应与请求不一致.")
+		return
+	character_mail_delete_completed.emit(int(res.get_character_uuid()), int(res.get_mail_uuid()))
+
+func _handle_character_system_mail_notify(body: PackedByteArray) -> void:
+	var notify = GPB.CharacterSystemMailNotify.new()
+	if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析系统邮件通知失败.")
+		return
+	var character_uuid := int(notify.get_character_uuid())
+	var mail_record = notify.get_mail_record()
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or not _is_mail_record_valid(mail_record):
+		_show_gateway_error("系统邮件通知包含非法角色或邮件数据.")
+		return
+	character_system_mail_received.emit(character_uuid, mail_record)
+
+func _handle_character_base_changed_notify(body: PackedByteArray) -> void:
+	var notify = GPB.CharacterBaseChangedNotify.new()
+	if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析角色基础变化通知失败.")
+		return
+	var character_base_record = notify.get_character_base_record()
+	if character_base_record == null or int(character_base_record.get_uuid()) <= 0 or not _has_character_uuid(int(character_base_record.get_uuid())):
+		_show_gateway_error("角色基础变化通知缺少有效角色.")
+		return
+	character_base_changed.emit(character_base_record)
+
+func _handle_character_pet_changed_notify(body: PackedByteArray) -> void:
+	var notify = GPB.CharacterPetChangedNotify.new()
+	if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析角色宠物变化通知失败.")
+		return
+	var character_uuid := int(notify.get_character_uuid())
+	var pet_record_list := Array(notify.get_pet_record_list())
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or pet_record_list.is_empty():
+		_show_gateway_error("角色宠物变化通知缺少有效角色或宠物.")
+		return
+	character_pet_changed.emit(character_uuid, pet_record_list)
+
+func _handle_character_item_changed_notify(body: PackedByteArray) -> void:
+	var notify = GPB.CharacterItemChangedNotify.new()
+	if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		_show_gateway_error("解析角色道具变化通知失败.")
+		return
+	var character_uuid := int(notify.get_character_uuid())
+	var item_count_map: Dictionary = notify.get_item_count_map()
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or item_count_map.is_empty():
+		_show_gateway_error("角色道具变化通知缺少有效角色或道具.")
+		return
+	character_item_changed.emit(character_uuid, item_count_map)
+
+func _handle_auto_encounter_set_res(body: PackedByteArray) -> void:
+	var res = GPB.CombatAutoEncounterSetRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析自动遇敌状态响应失败.")
+		return
+
+	var character_uuid := int(res.get_character_uuid())
+	if character_uuid <= 0:
+		push_warning("自动遇敌状态响应缺少角色 UUID.")
+		return
+	auto_encounter_state_changed.emit(character_uuid, bool(res.get_enabled()), int(res.get_server_timestamp_ms()))
 
 func _handle_combat_battle_start_notify(body: PackedByteArray) -> void:
-    var notify = GPB.CombatBattleStartNotify.new()
-    if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析战斗开始通知失败.")
-        return
+	var notify = GPB.CombatBattleStartNotify.new()
+	if notify.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析战斗开始通知失败.")
+		return
 
-    var battle_start = notify.get_battle_start()
-    if battle_start == null:
-        push_warning("战斗开始通知缺少开战快照.")
-        return
+	var battle_start = notify
+	if battle_start.get_battle_id().is_empty():
+		push_warning("战斗开始通知缺少战斗 ID.")
+		return
+	var battle_id := str(battle_start.get_battle_id())
+	var local_character_uuids := _local_battle_character_uuids(battle_start)
+	if local_character_uuids.is_empty():
+		push_warning("战斗开始通知不包含当前账号角色: battle=%s." % battle_id)
+		return
+	var known_character_uuids: Array = battle_character_uuids.get(battle_id, [])
+	for character_uuid in local_character_uuids:
+		if known_character_uuids.has(character_uuid):
+			continue
+		known_character_uuids.append(character_uuid)
+		combat_started.emit(int(character_uuid), battle_start)
+	battle_character_uuids[battle_id] = known_character_uuids
 
-    combat_started.emit(battle_start)
+func _handle_combat_round_action_res(body: PackedByteArray) -> void:
+	var res = GPB.CombatRoundActionRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析战斗出手响应失败.")
+		return
 
-func _handle_combat_round_action_res(result_id: int, body: PackedByteArray) -> void:
-    pending_request_message_id = 0
-    if result_id != RESULT_SUCCESS:
-        push_warning("提交战斗出手失败, resultID=%d." % result_id)
-        return
+	var character_uuids: Array = battle_character_uuids.get(str(res.get_battle_id()), [])
+	if character_uuids.is_empty():
+		push_warning("战斗出手响应无法定位本地战斗: battle=%s." % str(res.get_battle_id()))
+		return
+	for character_uuid in character_uuids:
+		combat_round_action_accepted.emit(int(character_uuid), res.get_battle_id(), int(res.get_round()), res.get_unit_key())
 
-    var res = GPB.CombatRoundActionRes.new()
-    if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析战斗出手响应失败.")
-        return
-
-    combat_round_action_accepted.emit(int(res.get_battle_id()), int(res.get_round()), res.get_unit_key())
-
-func _handle_combat_round_prepare_notify(body: PackedByteArray) -> void:
-    var prepare = GPB.CombatRoundPrepareNotify.new()
-    if prepare.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析战斗回合准备失败.")
-        return
-
-    combat_round_prepared.emit(prepare)
-
-func _handle_combat_round_ready_notify(body: PackedByteArray) -> void:
-    var ready = GPB.CombatRoundReadyNotify.new()
-    if ready.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析战斗回合就绪失败.")
-        return
-
-    combat_round_ready.emit(ready)
+func _handle_combat_flow_complete_res(body: PackedByteArray) -> void:
+	var res = GPB.CombatFlowCompleteRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析战斗流程完成响应失败.")
+		return
+	if int(res.get_character_uuid()) <= 0:
+		push_warning("战斗流程完成响应缺少角色 UUID.")
 
 func _handle_combat_round_result_notify(body: PackedByteArray) -> void:
-    var result = GPB.CombatRoundResultNotify.new()
-    if result.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
-        push_warning("解析战斗回合结果失败.")
-        return
+	var result = GPB.CombatRoundResultNotify.new()
+	if result.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		push_warning("解析战斗回合结果失败.")
+		return
 
-    combat_round_result.emit(result)
+	var battle_id := str(result.get_battle_id())
+	var character_uuids: Array = battle_character_uuids.get(battle_id, [])
+	if character_uuids.is_empty():
+		push_warning("战斗回合结果无法定位本地战斗: battle=%s." % battle_id)
+		return
+	for character_uuid in character_uuids:
+		combat_round_result.emit(int(character_uuid), result)
+	if result.has_settlement():
+		battle_character_uuids.erase(battle_id)
+
+func _local_battle_character_uuids(battle_start) -> Array:
+	var character_uuids: Array = []
+	var aid := int(login_session.get("aid", 0))
+	for unit in battle_start.get_unit_list():
+		if unit == null or unit.get_key() == null:
+			continue
+		var key = unit.get_key()
+		var character_uuid := int(key.get_character_uuid())
+		if int(key.get_aid()) != aid or character_uuid <= 0 or int(key.get_pet_uuid()) != 0:
+			continue
+		if not character_uuids.has(character_uuid):
+			character_uuids.append(character_uuid)
+	return character_uuids
 
 func _complete_auth(account_record) -> void:
-    auth_completed = true
-    pending_request_message_id = 0
-    login_session["gatewayVerified"] = true
-    login_session["accountRecord"] = account_record
-    auth_succeeded.emit(login_session.duplicate(true))
+	auth_completed = true
+	login_session["gatewayVerified"] = true
+	login_session["accountRecord"] = account_record
+	auth_succeeded.emit(login_session.duplicate(true))
 
 func _tick_heartbeat(delta: float) -> void:
-    if not auth_completed:
-        return
+	if not auth_completed:
+		return
 
-    heartbeat_elapsed += delta
-    if heartbeat_elapsed < HEARTBEAT_INTERVAL_SECONDS:
-        return
+	heartbeat_elapsed += delta
+	if heartbeat_elapsed < HEARTBEAT_INTERVAL_SECONDS:
+		return
 
-    heartbeat_elapsed = 0.0
-    _send_heartbeat_req()
+	heartbeat_elapsed = 0.0
+	_send_heartbeat_req()
 
-func _check_request_timeout() -> void:
-    if pending_request_message_id == 0:
-        return
-    if _timed_out(REQUEST_TIMEOUT_SECONDS):
-        _fail("gateway 请求超时.")
+func _connect_timed_out(timeout_seconds: float) -> bool:
+	return float(Time.get_ticks_msec() - connect_started_msec) / 1000.0 >= timeout_seconds
 
-func _timed_out(timeout_seconds: float) -> bool:
-    return float(Time.get_ticks_msec() - pending_since_msec) / 1000.0 >= timeout_seconds
+func _show_gateway_error(message: String) -> void:
+	push_warning(message)
+	if GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window) and GMainWindow.main_window.has_method("show_floating_message"):
+		GMainWindow.main_window.call("show_floating_message", message)
 
 func _fail(message: String) -> void:
-    close()
-    auth_failed.emit(message)
+	var was_authenticated := auth_completed
+	close()
+	if was_authenticated:
+		gateway_disconnected.emit(message)
+	else:
+		auth_failed.emit(message)
 
 func _disconnect(message: String) -> void:
-    close()
-    gateway_disconnected.emit(message)
+	var was_authenticated := auth_completed
+	close()
+	if was_authenticated:
+		gateway_disconnected.emit(message)
+	else:
+		auth_failed.emit(message)
 
 func _validate_login_session(session: Dictionary) -> String:
-    for key in ["connectTicket", "gatewayAddr"]:
-        if not session.has(key) or not (session[key] is String) or str(session[key]).is_empty():
-            return "登录 session 缺少字段: %s." % key
-    if not session.has("aid") or not (session["aid"] is int or session["aid"] is float) or int(session["aid"]) <= 0:
-        return "登录 session aid 无效."
-    return ""
+	for key in ["connectTicket", "gatewayAddr"]:
+		if not session.has(key) or not (session[key] is String) or str(session[key]).is_empty():
+			return "登录 session 缺少字段: %s." % key
+	if not session.has("aid") or not (session["aid"] is int or session["aid"] is float) or int(session["aid"]) <= 0:
+		return "登录 session aid 无效."
+	return ""
 
 func _validate_account_record(account_record) -> String:
-    if account_record == null:
-        return "账号档案为空."
-    if int(account_record.get_aid()) != int(login_session["aid"]):
-        return "账号档案 aid 与登录 session 不一致."
-    var character_list: Array = account_record.get_character_record_list()
-    for slot in range(character_list.size()):
-        var character_record = character_list[slot]
-        if character_record == null:
-            return "账号档案包含空角色槽位."
-        if int(character_record.get_uuid()) == 0:
-            continue
-        if not Share.is_character_id(int(character_record.get_asset_id())):
-            return "账号档案角色资源 ID 无效, 请清理旧 cache 后重新创建账号."
-    return ""
+	if account_record == null:
+		return "账号档案为空."
+	if int(account_record.get_aid()) != int(login_session["aid"]):
+		return "账号档案 aid 与登录 session 不一致."
+	if int(account_record.get_create_timestamp_ms()) <= 0:
+		return "账号档案创建时间无效."
+	var character_list: Array = account_record.get_character_record_list()
+	if character_list.size() != int(GPB.AccountRecordLimit.AccountRecordLimit_MaxCharacterSlotCount):
+		return "账号档案角色槽位数量无效, 请清理旧 cache 后重新创建账号."
+	for slot in range(character_list.size()):
+		var character_record = character_list[slot]
+		if character_record == null:
+			return "账号档案包含空角色槽位."
+		var base_record = character_record.get_base()
+		if base_record == null:
+			continue
+		if int(base_record.get_uuid()) <= 0:
+			return "账号档案角色 UUID 无效, 请清理旧 cache 后重新创建账号."
+		if not Share.is_character_id(int(base_record.get_asset_id())):
+			return "账号档案角色资源 ID 无效, 请清理旧 cache 后重新创建账号."
+	return ""
 
 func _has_character_uuid(character_uuid: int) -> bool:
-    var account_record = login_session.get("accountRecord")
-    if account_record == null:
-        return false
-    var character_list: Array = account_record.get_character_record_list()
-    for character_record in character_list:
-        if character_record != null and int(character_record.get_uuid()) == int(character_uuid):
-            return true
-    return false
+	var account_record = login_session.get("accountRecord")
+	if account_record == null:
+		return false
+	var character_list: Array = account_record.get_character_record_list()
+	for character_record in character_list:
+		if character_record != null and character_record.get_base() != null and int(character_record.get_base().get_uuid()) == int(character_uuid):
+			return true
+	return false
+
+func _has_carried_pet_uuid(character_uuid: int, pet_uuid: int) -> bool:
+	var account_record = login_session.get("accountRecord")
+	if account_record == null:
+		return false
+	for character_record in account_record.get_character_record_list():
+		if character_record == null or character_record.get_base() == null or int(character_record.get_base().get_uuid()) != character_uuid:
+			continue
+		for pet_record in character_record.get_pet_record_list():
+			if pet_record != null and int(pet_record.get_uuid()) == pet_uuid:
+				return true
+		return false
+	return false
+
+func _has_warehouse_pet_uuid(pet_uuid: int) -> bool:
+	var account_record = login_session.get("accountRecord")
+	if account_record == null or pet_uuid <= 0:
+		return false
+	return account_record.get_pet_warehouse_record_map().has(pet_uuid)
+
+func _is_pet_carry_status_valid(carry_status: int) -> bool:
+	return carry_status in [
+		GPB.PetCarryStatus.PetCarryStatus_Rest,
+		GPB.PetCarryStatus.PetCarryStatus_Battle,
+		GPB.PetCarryStatus.PetCarryStatus_Wait,
+		GPB.PetCarryStatus.PetCarryStatus_Mount,
+	]
+
+func _take_pending_gm_character_uuid() -> int:
+	if pending_gm_character_uuid_list.is_empty():
+		return 0
+	return int(pending_gm_character_uuid_list.pop_front())
+
+func _take_pending_character_mailbox_get_uuid() -> int:
+	if pending_character_mailbox_get_uuid_list.is_empty():
+		return 0
+	return int(pending_character_mailbox_get_uuid_list.pop_front())
+
+func _take_pending_character_mail_request(request_list: Array[Dictionary]) -> Dictionary:
+	if request_list.is_empty():
+		return {}
+	return request_list.pop_front()
+
+func _pending_character_mail_request_index(request_list: Array[Dictionary], character_uuid: int, mail_uuid: int) -> int:
+	for index in range(request_list.size()):
+		var request := request_list[index]
+		if int(request.get("character_uuid", 0)) == character_uuid and int(request.get("mail_uuid", 0)) == mail_uuid:
+			return index
+	return -1
+
+func _validate_character_mail_request(request: Dictionary, operation: String) -> bool:
+	if not is_authenticated():
+		_show_gateway_error("gateway 尚未登录, 无法%s." % operation)
+		return false
+	var character_uuid := int(request.get("character_uuid", 0))
+	var mail_uuid := int(request.get("mail_uuid", 0))
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid) or mail_uuid <= 0:
+		_show_gateway_error("%s请求的角色或邮件 UUID 无效." % operation)
+		return false
+	return true
+
+func _is_character_mail_response_matching(res, request: Dictionary) -> bool:
+	if request.is_empty():
+		return false
+	var character_uuid := int(res.get_character_uuid())
+	var mail_uuid := int(res.get_mail_uuid())
+	return (
+		character_uuid > 0
+		and mail_uuid > 0
+		and character_uuid == int(request.get("character_uuid", 0))
+		and mail_uuid == int(request.get("mail_uuid", 0))
+		and _has_character_uuid(character_uuid)
+	)
+
+func _is_mailbox_record_valid(mailbox_record) -> bool:
+	var used_uuid := int(mailbox_record.get_used_uuid())
+	if used_uuid < 0:
+		return false
+	var mail_record_map: Dictionary = mailbox_record.get_mail_record_map()
+	if mail_record_map.size() > int(GPB.Constants.Constants_Mail_System_Inbox_Max_Count):
+		return false
+	var largest_mail_uuid := 0
+	for raw_mail_uuid in mail_record_map.keys():
+		var mail_uuid := int(raw_mail_uuid)
+		var mail_record = mail_record_map.get(raw_mail_uuid)
+		if mail_uuid <= 0 or not _is_mail_record_valid(mail_record, mail_uuid):
+			return false
+		largest_mail_uuid = maxi(largest_mail_uuid, mail_uuid)
+	return used_uuid >= largest_mail_uuid
+
+func _is_mail_record_valid(mail_record, expected_mail_uuid: int = 0) -> bool:
+	if mail_record == null:
+		return false
+	var mail_uuid := int(mail_record.get_uuid())
+	var title := str(mail_record.get_title())
+	var content := str(mail_record.get_content())
+	var create_timestamp_ms := int(mail_record.get_create_timestamp_ms())
+	var expire_timestamp_ms := int(mail_record.get_expire_timestamp_ms())
+	if mail_uuid <= 0 or (expected_mail_uuid > 0 and mail_uuid != expected_mail_uuid):
+		return false
+	if title.is_empty() or title != title.strip_edges() or title.length() > int(GPB.Constants.Constants_Mail_Title_Max_Length):
+		return false
+	if content.strip_edges().is_empty() or content.length() > int(GPB.Constants.Constants_Mail_Content_Max_Length):
+		return false
+	if create_timestamp_ms <= 0 or expire_timestamp_ms <= create_timestamp_ms:
+		return false
+	return not _contains_disallowed_mail_control(title, false) and not _contains_disallowed_mail_control(content, true)
+
+func _contains_disallowed_mail_control(text: String, allow_line_breaks_and_tabs: bool) -> bool:
+	for index in range(text.length()):
+		var codepoint := text.unicode_at(index)
+		var is_control := codepoint < 0x20 or (codepoint >= 0x7F and codepoint <= 0x9F)
+		if not is_control:
+			continue
+		if allow_line_breaks_and_tabs and codepoint in [0x09, 0x0A]:
+			continue
+		return true
+	return false
+
+func _take_pending_character_setting_uuid() -> int:
+	if pending_character_setting_uuid_list.is_empty():
+		return 0
+	return int(pending_character_setting_uuid_list.pop_front())
+
+func _take_pending_character_attribute_request() -> Dictionary:
+	if pending_character_attribute_request_list.is_empty():
+		return {}
+	return pending_character_attribute_request_list.pop_front()
+
+func _take_pending_character_attribute_reset_uuid() -> int:
+	if pending_character_attribute_reset_uuid_list.is_empty():
+		return 0
+	return int(pending_character_attribute_reset_uuid_list.pop_front())
+
+func _take_pending_shop_purchase_request() -> Dictionary:
+	var request := pending_shop_purchase_request
+	pending_shop_purchase_request = {}
+	return request
+
+func _pending_character_attribute_request_index(character_uuid: int, attribute_type: int) -> int:
+	for index in range(pending_character_attribute_request_list.size()):
+		var request := pending_character_attribute_request_list[index]
+		if int(request.get("character_uuid", 0)) == character_uuid and int(request.get("attribute_type", 0)) == attribute_type:
+			return index
+	return -1
 
 func _parse_gateway_addr(gateway_addr: String) -> Dictionary:
-    var value := gateway_addr.strip_edges()
-    if value.begins_with("tcp://"):
-        value = value.substr(6)
+	var value := gateway_addr.strip_edges()
+	if value.begins_with("tcp://"):
+		value = value.substr(6)
 
-    var separator_index := value.rfind(":")
-    if separator_index <= 0 or separator_index >= value.length() - 1:
-        return {}
+	var separator_index := value.rfind(":")
+	if separator_index <= 0 or separator_index >= value.length() - 1:
+		return {}
 
-    var host := value.substr(0, separator_index)
-    var port := int(value.substr(separator_index + 1))
-    if port <= 0 or port > 65535:
-        return {}
+	var host := value.substr(0, separator_index)
+	var port := int(value.substr(separator_index + 1))
+	if port <= 0 or port > 65535:
+		return {}
 
-    return {
-        "host": host,
-        "port": port,
-    }
+	return {
+		"host": host,
+		"port": port,
+	}
 
-func _next_packet_session_id() -> int:
-    packet_session_id += 1
-    if packet_session_id <= 0:
-        packet_session_id = 1
-    return packet_session_id
-
-func _pack_packet(message_id: int, session_id: int, result_id: int, key: int, body: PackedByteArray) -> PackedByteArray:
-    var packet := PackedByteArray()
-    packet.resize(HEADER_SIZE + body.size())
-    _write_u32_le(packet, 0, packet.size())
-    _write_u32_le(packet, 4, message_id)
-    _write_u32_le(packet, 8, session_id)
-    _write_u32_le(packet, 12, result_id)
-    _write_u64_le(packet, 16, key)
-    for index in range(body.size()):
-        packet[HEADER_SIZE + index] = body[index]
-    return packet
+func _pack_packet(message_id: int, result_id: int, key: int, body: PackedByteArray) -> PackedByteArray:
+	var packet := PackedByteArray()
+	packet.resize(HEADER_SIZE + body.size())
+	_write_u32_le(packet, 0, packet.size())
+	_write_u32_le(packet, 4, message_id)
+	_write_u32_le(packet, 8, 0)
+	_write_u32_le(packet, 12, result_id)
+	_write_u64_le(packet, 16, key)
+	for index in range(body.size()):
+		packet[HEADER_SIZE + index] = body[index]
+	return packet
 
 func _write_u32_le(buffer: PackedByteArray, offset: int, value: int) -> void:
-    for index in range(4):
-        buffer[offset + index] = (value >> (index * 8)) & 0xFF
+	for index in range(4):
+		buffer[offset + index] = (value >> (index * 8)) & 0xFF
 
 func _write_u64_le(buffer: PackedByteArray, offset: int, value: int) -> void:
-    for index in range(8):
-        buffer[offset + index] = (value >> (index * 8)) & 0xFF
+	for index in range(8):
+		buffer[offset + index] = (value >> (index * 8)) & 0xFF
 
 func _read_u32_le(buffer: PackedByteArray, offset: int) -> int:
-    var value := 0
-    for index in range(4):
-        value |= int(buffer[offset + index]) << (index * 8)
-    return value
-
-func _read_u64_le(buffer: PackedByteArray, offset: int) -> int:
-    var value := 0
-    for index in range(8):
-        value |= int(buffer[offset + index]) << (index * 8)
-    return value
+	var value := 0
+	for index in range(4):
+		value |= int(buffer[offset + index]) << (index * 8)
+	return value
 
 func _copy_combat_unit_key(source, target) -> void:
-    assert(source != null, "战斗单位 key 不能为空.")
-    assert(target != null, "战斗单位目标 key 不能为空.")
-    target.set_aid(int(source.get_aid()))
-    target.set_character_uuid(int(source.get_character_uuid()))
-    target.set_pet_uuid(int(source.get_pet_uuid()))
+	assert(source != null, "战斗单位 key 不能为空.")
+	assert(target != null, "战斗单位目标 key 不能为空.")
+	target.set_aid(int(source.get_aid()))
+	target.set_character_uuid(int(source.get_character_uuid()))
+	target.set_pet_uuid(int(source.get_pet_uuid()))

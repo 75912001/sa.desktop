@@ -6,6 +6,15 @@ extends FramePlayer
 # 角色和宠物的配置维度不同: 角色播放 key 包含 direction, weapon, action.
 # 因此角色入口单独放在这里, 避免底层 FramePlayer 继续知道武器类型或角色动作枚举.
 
+# 当前动作配置的 1-based 攻击表现命中帧; 非攻击动作为空.
+var attack_impact_frame_numbers: Array[int] = []
+var attack_impact_sound_ids: Array[int] = []
+# 当前动作配置的 1-based 攻击动作声音帧及对应音效ID; 非攻击动作为空.
+var attack_action_sound_frame_numbers: Array[int] = []
+var attack_action_sound_ids: Array[int] = []
+# 当前实际角色 sprite 的战斗占位半径, 每次播放时随武器对应 sprite 刷新.
+var combat_radius: int
+
 # 按角色 ID 直接播放一个动作.
 # target_anchor_position 使用父节点或窗口内容坐标系, 表示角色锚点要落到的位置.
 func play_character(character_id: int, weapon: int, direction: int, action: int, target_anchor_position: Vector2) -> bool:
@@ -18,16 +27,25 @@ func play_character(character_id: int, weapon: int, direction: int, action: int,
     # get_by_id() 负责按需懒加载图集, 播放器只消费已经组装好的 Entry.
     var entry := GCfgMgr.character.get_by_id(character_id)
     assert(entry != null, "角色配置不存在: character=%d" % character_id)
+    var sprite_id := int(entry.sprite_id_by_weapon.get(weapon, -1))
+    var sprite_entry := GCfgMgr.character_sprite.get_by_id(sprite_id)
+    assert(sprite_entry != null, "角色动画配置不存在: character=%d weapon=%d sprite=%d" % [character_id, weapon, sprite_id])
+    combat_radius = sprite_entry.combat_radius
 
     # 配置加载阶段已经保证合法角色具备完整动作帧表; 角色帧表 key 是 direction + weapon + action.
     var play_info := entry.get_play_info(direction, weapon, action)
+    # 所有角色动作直接使用配置 FPS, 保证普通展示和战斗共享同一动作速度.
+    attack_action_sound_frame_numbers = play_info.attack_action_sound_frame_numbers.duplicate()
+    attack_action_sound_ids = play_info.attack_action_sound_ids.duplicate()
+    attack_impact_frame_numbers = play_info.attack_impact_frame_numbers.duplicate()
+    attack_impact_sound_ids = play_info.attack_impact_sound_ids.duplicate()
 
     # FramePlayer 的局部原点就是动画锚点, 战斗站位可以直接写到节点 position.
     play(
         entry.atlas,
         entry.frame_by_id,
         play_info.ids,
-        Constants.ANIMATION_DEFAULT_SPEED,
+        play_info.frames_per_second,
         Constants.ANIMATION_DEFAULT_LOOP
     )
     position = target_anchor_position

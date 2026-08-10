@@ -14,11 +14,15 @@ const Proto := preload("res://proto/sa.pb.gd")
 # 配置文件路径由 ConfigManager 统一读取.
 # 这些 YAML 是运行时配置源数据, 必须保持标准空格缩进; 读取阶段不修正 tab 缩进.
 # `res://` 表示 Godot 项目根目录, 所以下面的路径对应项目内的 config 目录.
+const CONFIG_SKILL_PATH := "res://config/skill.yaml"
 const CONFIG_PET_PATH := "res://config/pet.yaml"
-const CONFIG_PET_SKILL_PATH := "res://config/pet.skill.yaml"
+const CONFIG_PET_SPRITE_PATH := "res://config/pet.sprite.yaml"
 const CONFIG_CHARACTER_PATH := "res://config/character.yaml"
-const CONFIG_ENEMY_GROUP_PATH := "res://config/enemy.group.yaml"
+const CONFIG_CHARACTER_SPRITE_PATH := "res://config/character.sprite.yaml"
+const CONFIG_COMMON_SPRITE_PATH := "res://config/common.sprite.yaml"
 const CONFIG_EXP_PATH := "res://config/exp.yaml"
+const CONFIG_INFORMATION_PATH := "res://config/information.yaml"
+const CONFIG_ITEM_PATH := "res://config/item.yaml"
 
 # 配置文件分为两类:
 # - `config/tray.yaml.tpl` 是入库模板, 保存完整注释, 字段契约和首启配置.
@@ -58,8 +62,8 @@ const WINDOW_MAX_OPACITY := 1.0
 const GAME_SCENE := "res://scenes/game.tscn"
 const COMBAT_SCENE := "res://scenes/combat.tscn"
 
-# 当前主窗口统一使用 800x600.
-const WINDOW_SIZE := Vector2i(800, 600)
+# 当前主窗口统一使用原版客户端的 640x480 逻辑尺寸.
+const WINDOW_SIZE := Vector2i(640, 480)
 
 # 调试红边只用于测试透明窗口边界.
 # 它画在 MainWindow 根节点上, 不创建 Control 节点, 因此不会拦截游戏页的鼠标输入.
@@ -113,10 +117,6 @@ const CHARACTER_ATTRIBUTE_LABEL_BY_KEY := {
     "dexterity": "速度",
 }
 
-# pet.yaml 单宠物 attribute 段只允许这些来自 pet_growth_8_0.csv 的原始字段.
-# 字段名直接对应配置源命名, 不接受大小写变体或临时别名, 避免配置拼写错误被静默吞掉.
-const PET_ATTRIBUTE_KEYS := ["poisonResist", "paralysisResist", "sleepResist", "stoneResist", "drunkResist", "confusionResist", "critical", "counter"]
-
 # 宠物动作帧表中的动作 key 到运行期枚举的映射.
 const PET_ACTION_BY_KEY := {
     "attack": Proto.PetAction.PetAction_Attack,
@@ -125,23 +125,32 @@ const PET_ACTION_BY_KEY := {
     "defense": Proto.PetAction.PetAction_Defense,
     "stand": Proto.PetAction.PetAction_Stand,
     "walk": Proto.PetAction.PetAction_Walk,
-    "attackShort": Proto.PetAction.PetAction_AttackShort,
 }
 
 # 宠物资源目录由 AssetsConfig, 宠物动画构建器和测试页共用.
-# 每个宠物仍使用同 ID 的 PNG 和 .tpsheet, 宠物每帧 offset 直接内联在 `.tpsheet` sprite 的 `offset: [x, y]` 字段中.
-# AssetsConfig 会根据宠物 ID 在 ASSET_PET_DIR 下查找 `{id}.png` 和 `{id}.tpsheet`.
+# 每个宠物使用同基名的 PNG 和 .tpsheet, 文件名格式为 `{系别}.{宠物名}.{sprite_id}`, 每帧 offset 内联在 `.tpsheet` 中.
+# AssetsConfig 会扫描 ASSET_PET_DIR 并按唯一宠物名称把图集绑定到 ConfigPet.Entry.
 const ASSET_PET_DIR := "res://assets/pet"
 
 # 角色资源目录由 AssetsConfig, 角色播放缓存和测试页共用.
-# 每个角色使用同 ID 的 PNG 和 .tpsheet, 角色每帧 offset 直接内联在 `.tpsheet` sprite 的 `offset: [x, y]` 字段中.
-# AssetsConfig 会根据角色 ID 在 ASSET_CHARACTER_DIR 下查找 `{id}.png` 和 `{id}.tpsheet`.
+# 每个角色使用同基名的 PNG 和 .tpsheet, 文件名格式为 `{角色名}.{角色ID}`, 每帧 offset 直接内联在 `.tpsheet` sprite 的 `offset: [x, y]` 字段中.
+# AssetsConfig 会扫描 ASSET_CHARACTER_DIR, 并按角色 ID 建立资源索引.
 const ASSET_CHARACTER_DIR := "res://assets/character"
 
-# 动画播放默认参数.
-# 普通动作使用默认速度, walk 动作单独使用更快的行走速度; 默认循环表示基础动画播完后回到第一帧.
+# 通用精灵资源目录支持多组同基名 TexturePacker 图集, 例如战场、战场.技能和状态.
+# YAML 的 atlas 字段使用相对 assets 的 `common/...` 无扩展名路径, 每帧 region 和 offset 以对应 `.tpsheet` 为准.
+const ASSET_ROOT_DIR := "res://assets"
+const ASSET_COMMON_DIR := "res://assets/common"
+
+# 道具图集使用相对 assets 的 `item/...` 无扩展名路径, 由 item.yaml 的非零 sprite 条目引用.
+const ASSET_ITEM_DIR := "res://assets/item"
+
+# 宠物图鉴复用 assets/common 扫描得到的 TexturePacker 帧表, pet.yaml 的 bestiary 字段直接引用其中的 frameid.
+const ASSET_BESTIARY_PET_RESOURCE_BASE := "common/宠物.图鉴"
+
+# FramePlayer 直接使用时采用默认速度; 角色和宠物播放器使用各自动作配置的 FPS.
+# 默认循环表示基础动画播完后回到第一帧.
 const ANIMATION_DEFAULT_SPEED := 8.0
-const ANIMATION_WALK_SPEED := 10.0
 const ANIMATION_DEFAULT_LOOP := true
 
 # 辅助线颜色只在 `guides_visible` 打开时绘制.
@@ -185,7 +194,6 @@ const PET_ACTION_VALUES := [
     Proto.PetAction.PetAction_Defense,
     Proto.PetAction.PetAction_Stand,
     Proto.PetAction.PetAction_Walk,
-    Proto.PetAction.PetAction_AttackShort,
 ]
 
 # 运行时内部使用的角色动作枚举顺序.

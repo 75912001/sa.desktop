@@ -10,7 +10,7 @@ extends Node
 # data 保存已经完成必填校验和归一化的运行期结构:
 # - data["window"] 是运行期窗口状态, 位置和调试边框修改后会同步写回 `tray.yaml`.
 # - data["menu"] 是托盘菜单样式, 读取时会把颜色字符串转换成 Color, 写回时再转回 HTML 字符串.
-# - data["setting"] 是托盘设置窗口和选项窗口共享的 UI 状态; setting.window.scale, setting.window.opacity,
+# - data["setting"] 是托盘设置窗口和角色级本地战斗策略共享的状态; setting.window.scale, setting.window.opacity,
 #   login.server_url, login.email, login.password, login.auto_login, login.hide_stoneage 和 login.click_through
 #   同时作为登录或主窗口行为持久化字段.
 # get/set 方法都通过 _ensure_config_loaded() 懒加载, 写回成功后继续复用这份缓存.
@@ -21,11 +21,11 @@ func _ready() -> void:
 
 # 加载配置并校验必需字段.
 # 如果运行期配置文件不存在, 先从模板复制生成一份完整配置.
-# 这个函数不执行窗口副作用, 只做文件初始化, MiniYAML 读取, 必填校验和字段归一化.
+# 这个函数不执行窗口副作用, 只做文件初始化, Godot YAML 插件读取, 必填校验和字段归一化.
 func load_config() -> Dictionary:
     _ensure_config_file()
 
-    # 项目已经通过 YAML Autoload 接入 MiniYAML, ConfigManager.load_yaml() 统一封装了解析错误和根节点类型校验.
+    # Godot YAML GDExtension 注册全局 YAML 类, ConfigManager.load_yaml() 统一封装解析错误和根节点类型校验.
     # tray 配置也走同一入口, 避免维护一套只覆盖部分 YAML 语法的手写解析器.
     data = ConfigManager.load_yaml(Constants.CONFIG_TRAY_PATH)
 
@@ -69,8 +69,8 @@ func load_config() -> Dictionary:
     menu["colors"] = normalized_colors
     data["menu"] = menu
 
-    # setting 是设置窗口和选项窗口共享的本地 UI 状态.
-    # 它和 window/menu 共用同一个运行期配置文件, 但不参与真实业务场景或外部自动化.
+# setting 是设置窗口和角色级本地战斗策略共享的状态.
+# 它和 window/menu 共用同一个运行期配置文件; 角色战斗策略会直接驱动对应角色的自动战斗出手.
     var setting := _normalize_setting_state(
         Share._required_dictionary(data, "setting", "setting")
     )
@@ -193,6 +193,37 @@ func get_setting_state() -> Dictionary:
 func set_setting_state(state: Dictionary) -> bool:
     _ensure_config_loaded()
     data["setting"] = _normalize_setting_state(state)
+    return _save_config()
+
+# 角色级快速战斗和详细策略按服务器角色 UUID 保存, 避免多个角色共享同一套本地战斗行为.
+func get_character_quick_encounter(character_uuid: int) -> bool:
+    _ensure_config_loaded()
+    var character_state := _character_combat_state(character_uuid, false)
+    if character_state.is_empty():
+        return bool(_character_combat_default()["quick_encounter"])
+    return bool(character_state["quick_encounter"])
+
+func set_character_quick_encounter(character_uuid: int, enabled: bool) -> bool:
+    _ensure_config_loaded()
+    var character_state := _character_combat_state(character_uuid, true)
+    character_state["quick_encounter"] = enabled
+    return _save_config()
+
+func get_character_battle_setting(character_uuid: int) -> Dictionary:
+    _ensure_config_loaded()
+    var character_state := _character_combat_state(character_uuid, false)
+    if character_state.is_empty():
+        return (_character_combat_default()["strategy"] as Dictionary).duplicate(true)
+    return (character_state["strategy"] as Dictionary).duplicate(true)
+
+func set_character_battle_setting_value(character_uuid: int, key: String, value) -> bool:
+    _ensure_config_loaded()
+    var strategy_default := _default_battle_character_setting()
+    assert(strategy_default.has(key), "角色战斗设置字段不存在: %s" % key)
+    var character_state := _character_combat_state(character_uuid, true)
+    var strategy := (character_state["strategy"] as Dictionary).duplicate(true)
+    strategy[key] = value
+    character_state["strategy"] = _normalize_dictionary_by_default_shape(strategy, strategy_default, "setting.combat.characters.strategy")
     return _save_config()
 
 # 确保本地运行期托盘配置存在且结构完整.
@@ -332,7 +363,8 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
             should_write = true
 
         if should_write:
-            _write_raw_config(config_data)
+            if not _write_raw_config(config_data):
+                return
         return
 
     if config_data.has("battle_dialog"):
@@ -346,7 +378,8 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
         _erase_legacy_window_scale(config_data)
         _erase_legacy_window_opacity(config_data)
         _erase_legacy_window_click_through(config_data)
-        _write_raw_config(config_data)
+        if not _write_raw_config(config_data):
+            return
         return
 
     var template_setting_state := _template_setting_state(template_data)
@@ -357,7 +390,8 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
     _erase_legacy_window_scale(config_data)
     _erase_legacy_window_opacity(config_data)
     _erase_legacy_window_click_through(config_data)
-    _write_raw_config(config_data)
+    if not _write_raw_config(config_data):
+        return
 
 # 旧版本把缩放保存在 window.scale.
 # 新版本把它归入 setting.window.scale, 让设置窗口成为缩放控件和持久化状态的唯一入口.
@@ -522,7 +556,7 @@ func _data_menu() -> Dictionary:
     return data["menu"] as Dictionary
 
 # 读取 setting 段时统一返回普通 Dictionary.
-# 该段只表示托盘设置/选项窗口控件状态, 不参与 ConfigManager 的游戏配置生命周期.
+# 该段保存托盘设置窗口控件状态和角色级本地战斗策略, 不参与 ConfigManager 的游戏配置生命周期.
 func _data_setting() -> Dictionary:
     assert(data.get("setting") is Dictionary, "托盘配置 setting 必须是字典.")
     return data["setting"] as Dictionary
@@ -540,8 +574,8 @@ func _data_setting_login() -> Dictionary:
     return setting["login"] as Dictionary
 
 # 整体覆盖写回运行期 tray.yaml.
-# 写回使用 MiniYAML dump, 因此不会保留运行期文件里的注释; 注释只维护在 tray.yaml.tpl.
-# 写入前先把 Color 转回 HTML 字符串, 避免 MiniYAML 把 Godot Color 对象序列化成不适合手工维护的结构.
+# 写回使用 Godot YAML stringify, 因此不会保留运行期文件里的注释; 注释只维护在 tray.yaml.tpl.
+# 写入前先把 Color 转回 HTML 字符串, 避免 YAML 插件把 Godot Color 对象序列化成不适合手工维护的结构.
 func _save_config() -> bool:
     var window := _data_window()
     var menu := _data_menu()
@@ -571,16 +605,23 @@ func _save_config() -> bool:
     output["menu"] = output_menu
     output["setting"] = setting.duplicate(true)
 
-    _write_raw_config(output)
-    return true
+    return _write_raw_config(output)
 
 # 写入已经准备好的配置字典.
-# 该 helper 用在常规保存和旧配置补 setting 段两个路径, 保证运行期文件始终由同一套 YAML dump 输出.
-func _write_raw_config(output: Dictionary) -> void:
+# 该 helper 用在常规保存和旧配置补 setting 段两个路径, 保证运行期文件始终由同一套 YAML stringify 输出.
+func _write_raw_config(output: Dictionary) -> bool:
+    var stringify_result = YAML.stringify(output)
+    if stringify_result.has_error():
+        push_error("托盘配置序列化失败: %s, 错误: %s" % [Constants.CONFIG_TRAY_PATH, stringify_result.get_error()])
+        return false
+
     var file := FileAccess.open(Constants.CONFIG_TRAY_PATH, FileAccess.WRITE)
-    assert(file != null, "无法写入托盘配置: %s" % Constants.CONFIG_TRAY_PATH)
-    file.store_string(YAML.dump(output))
+    if file == null:
+        push_error("无法写入托盘配置: %s, 错误: %s" % [Constants.CONFIG_TRAY_PATH, error_string(FileAccess.get_open_error())])
+        return false
+    file.store_string(str(stringify_result.get_data()))
     file.close()
+    return true
 
 func _ensure_config_loaded() -> void:
     if data.is_empty():
@@ -603,6 +644,9 @@ func _normalize_setting_state(state: Dictionary) -> Dictionary:
     window_setting["scale"] = clampf(float(window_setting["scale"]), Constants.WINDOW_MIN_SCALE, Constants.WINDOW_MAX_SCALE)
     window_setting["opacity"] = clampf(float(window_setting["opacity"]), Constants.WINDOW_MIN_OPACITY, Constants.WINDOW_MAX_OPACITY)
     normalized["window"] = window_setting
+    var combat := normalized["combat"] as Dictionary
+    combat["characters"] = _normalize_character_combat_states(combat["characters"] as Array)
+    normalized["combat"] = combat
     return normalized
 
 func _upgrade_setting_state(state: Dictionary) -> Dictionary:
@@ -612,9 +656,6 @@ func _upgrade_setting_state(state: Dictionary) -> Dictionary:
     return _normalize_setting_state(filled)
 
 func _apply_setting_legacy_aliases(state: Dictionary) -> void:
-    if state.get("mode") == "副控":
-        state["mode"] = "主控"
-
     var legacy_battle_data = state.get("battle")
     if legacy_battle_data is Dictionary:
         if not state.has("combat"):
@@ -630,14 +671,36 @@ func _apply_setting_legacy_aliases(state: Dictionary) -> void:
         return
 
     var combat := combat_data as Dictionary
-    if not combat.has("auto_combat") and combat.has("auto_battle"):
-        combat["auto_combat"] = combat["auto_battle"]
-
-    if not combat.has("quick_combat"):
-        if combat.has("quick_battle"):
-            combat["quick_combat"] = combat["quick_battle"]
+    var legacy_quick_encounter = combat.get("quick_encounter")
+    if legacy_quick_encounter == null:
+        if combat.has("quick_combat"):
+            legacy_quick_encounter = combat["quick_combat"]
+        elif combat.has("quick_battle"):
+            legacy_quick_encounter = combat["quick_battle"]
         elif combat.has("auto_challenge"):
-            combat["quick_combat"] = combat["auto_challenge"]
+            legacy_quick_encounter = combat["auto_challenge"]
+    var default_data = combat.get("default")
+    var character_default: Dictionary = default_data as Dictionary if default_data is Dictionary else {}
+    if not character_default.has("quick_encounter") and legacy_quick_encounter != null:
+        character_default["quick_encounter"] = legacy_quick_encounter
+    if not character_default.has("strategy") and combat.get("character") is Dictionary:
+        character_default["strategy"] = (combat["character"] as Dictionary).duplicate(true)
+    combat["default"] = character_default
+    state["combat"] = combat
+
+func _normalize_character_combat_states(states: Array) -> Array:
+    var normalized: Array = []
+    var seen_uuid: Dictionary = {}
+    var default_state := _default_character_combat_state()
+    for index in range(states.size()):
+        assert(states[index] is Dictionary, "角色战斗设置条目必须是字典: setting.combat.characters[%d]" % index)
+        var state := _normalize_dictionary_by_default_shape(states[index] as Dictionary, default_state, "setting.combat.characters[%d]" % index)
+        var character_uuid := int(state["uuid"])
+        assert(character_uuid > 0, "角色战斗设置 UUID 必须大于 0: setting.combat.characters[%d].uuid" % index)
+        assert(not seen_uuid.has(character_uuid), "角色战斗设置 UUID 重复: %d" % character_uuid)
+        seen_uuid[character_uuid] = true
+        normalized.append(state)
+    return normalized
 
 func _fill_missing_defaults(state: Dictionary, defaults: Dictionary, path: String) -> Dictionary:
     var filled: Dictionary = {}
@@ -742,11 +805,10 @@ func _normalize_array_by_default_shape(state_value: Array, default_value: Array,
 
     return normalized
 
-# setting 的默认值对应设置窗口和选项窗口首次打开时的 UI 状态.
+# setting 的默认值对应设置窗口首次打开时的 UI 状态.
 # 这里返回新字典, 避免调用方修改默认结构时影响后续 schema 校验.
 func _default_setting_state() -> Dictionary:
     return {
-        "mode": "主控",
         "window": {
             "scale": 1.0,
             "opacity": 1.0,
@@ -760,22 +822,25 @@ func _default_setting_state() -> Dictionary:
             "hide_stoneage": false,
             "click_through": false,
         },
-        "general": {},
         "combat": {
-            "auto_combat": false,
-            "quick_combat": false,
-            "auto_encounter": false,
-            "detail_info": false,
-            "auto_capture": false,
-            "escape_on_encounter": false,
-            "auto_escape": false,
-            "lock_pet": false,
-            "specified_attack": false,
-            "specified_escape": false,
-            "switch_pet": "1:无",
-            "ground_lock": false,
             "show_exp": true,
-            "character": {
+            "default": {
+                "quick_encounter": false,
+                "strategy": _default_battle_character_setting(),
+            },
+            "characters": [],
+        },
+    }
+
+func _default_character_combat_state() -> Dictionary:
+    return {
+        "uuid": 0,
+        "quick_encounter": false,
+        "strategy": _default_battle_character_setting(),
+    }
+
+func _default_battle_character_setting() -> Dictionary:
+    return {
                 "first_action_enabled": false,
                 "first_action_type": "攻击",
                 "first_spirit_target": "帽子精灵",
@@ -809,17 +874,33 @@ func _default_setting_state() -> Dictionary:
                 "smart_mp_heal_enabled": true,
                 "smart_mp_heal_amount": 20,
                 "low_mp_item_enabled": true,
-            },
-        },
-        "status": {
-            "current_coord": "",
-            "cash": "",
-            "game_time": "",
-        },
-        "bottom": {
-            "team": false,
-            "duel": false,
-            "trade": false,
-            "card": false,
-        },
     }
+
+func _character_combat_default() -> Dictionary:
+    var setting := _data_setting()
+    var combat := setting["combat"] as Dictionary
+    return combat["default"] as Dictionary
+
+func _character_combat_state(character_uuid: int, create: bool) -> Dictionary:
+    assert(character_uuid > 0, "角色战斗设置 UUID 必须大于 0.")
+    var setting := _data_setting()
+    var combat := setting["combat"] as Dictionary
+    var characters := combat["characters"] as Array
+    for character_data in characters:
+        var character_state := character_data as Dictionary
+        if int(character_state["uuid"]) == character_uuid:
+            return character_state
+    if not create:
+        return {}
+
+    var default_state := _character_combat_default()
+    var character_state := {
+        "uuid": character_uuid,
+        "quick_encounter": bool(default_state["quick_encounter"]),
+        "strategy": (default_state["strategy"] as Dictionary).duplicate(true),
+    }
+    characters.append(character_state)
+    combat["characters"] = characters
+    setting["combat"] = combat
+    data["setting"] = setting
+    return character_state

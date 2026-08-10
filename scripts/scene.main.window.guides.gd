@@ -18,6 +18,12 @@ func draw_guides(target: CanvasItem, window_size: Vector2) -> void:
 
     _draw_window_camp_guide_labels(target, window_size)
 
+# 红点表示当前可见战斗最近一次接近动作实际参与选择的 8 个攻击停点.
+func draw_attack_points(target: CanvasItem, points: Array[Vector2], window_size: Vector2) -> void:
+    for point in points:
+        if _point_in_window(point, window_size):
+            target.draw_circle(point, Constants.WINDOW_GUIDE_POINT_RADIUS, Constants.DEBUG_BORDER_COLOR)
+
 # 通过法线方向上的 1/18 到 17/18 等距位置生成 17 条平行线.
 # 第 9 条线经过窗口中心, 对应当前方向的主对角线; 其它 16 条线把窗口分成 18 条对角带.
 func _window_parallel_line_segments(normal: Vector2, window_size: Vector2) -> Array[Dictionary]:
@@ -83,36 +89,14 @@ func _has_close_point(points: Array[Vector2], point: Vector2) -> bool:
 func _draw_window_camp_guide_labels(target: CanvasItem, window_size: Vector2) -> void:
     var font := ThemeDB.fallback_font
     var font_size := Constants.WINDOW_GUIDE_TEXT_FONT_SIZE
-    _draw_window_camp_points(target, font, font_size, _window_initiator_guide_points(), window_size)
-    _draw_window_camp_points(target, font, font_size, _window_receiver_guide_points(), window_size)
+    _draw_window_camp_points(target, font, font_size, _window_camp_guide_points(GPB.CombatCamp.CombatCamp_Initiator), window_size)
+    _draw_window_camp_points(target, font, font_size, _window_camp_guide_points(GPB.CombatCamp.CombatCamp_Defender), window_size)
 
-func _window_initiator_guide_points() -> Array[Vector2]:
-    return [
-        Vector2(560.0, 420.0),
-        Vector2(480.0, 480.0),
-        Vector2(640.0, 360.0),
-        Vector2(400.0, 540.0),
-        Vector2(720.0, 300.0),
-        Vector2(480.0, 360.0),
-        Vector2(400.0, 420.0),
-        Vector2(560.0, 300.0),
-        Vector2(320.0, 480.0),
-        Vector2(640.0, 240.0),
-    ]
-
-func _window_receiver_guide_points() -> Array[Vector2]:
-    return [
-        Vector2(240.0, 180.0),
-        Vector2(160.0, 240.0),
-        Vector2(320.0, 120.0),
-        Vector2(80.0, 300.0),
-        Vector2(400.0, 60.0),
-        Vector2(320.0, 240.0),
-        Vector2(240.0, 300.0),
-        Vector2(400.0, 180.0),
-        Vector2(160.0, 360.0),
-        Vector2(480.0, 120.0),
-    ]
+func _window_camp_guide_points(camp: int) -> Array[Vector2]:
+    var points: Array[Vector2] = []
+    for position_index in range(GPB.CombatCampPosition.CombatCampPosition_Count):
+        points.append(GCombatFormation.position_for(camp, position_index))
+    return points
 
 func _draw_window_camp_points(target: CanvasItem, font: Font, font_size: int, points: Array[Vector2], window_size: Vector2) -> void:
     for index in range(points.size()):
