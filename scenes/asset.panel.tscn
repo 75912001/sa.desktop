@@ -1,7 +1,16 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/tray/setting/asset.panel.gd" id="1_panel"]
 [ext_resource type="Script" path="res://scripts/tray/setting/element.icon.row.gd" id="2_element"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r1c1.png" id="3_equipment_r1c1"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r1c2.png" id="4_equipment_r1c2"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r1c3.png" id="5_equipment_r1c3"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r2c1.png" id="6_equipment_r2c1"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r2c2.png" id="7_equipment_r2c2"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r2c3.png" id="8_equipment_r2c3"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r3c1.png" id="9_equipment_r3c1"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r3c2.png" id="10_equipment_r3c2"]
+[ext_resource type="Texture2D" path="res://assets/ui/角色装备/grid9_r3c3.png" id="11_equipment_r3c3"]
 
 [node name="AssetPanel" type="Control"]
 layout_mode = 3
@@ -236,6 +245,96 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2_element")
 
+[node name="CharacterEquipmentGrid" type="GridContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 3
+
+[node name="CharacterEquipmentSlotR1C1" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("3_equipment_r1c1")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR1C2" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("4_equipment_r1c2")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR1C3" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("5_equipment_r1c3")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR2C1" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("6_equipment_r2c1")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR2C2" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("7_equipment_r2c2")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR2C3" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("8_equipment_r2c3")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR3C1" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("9_equipment_r3c1")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR3C2" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("10_equipment_r3c2")
+expand_mode = 1
+stretch_mode = 3
+
+[node name="CharacterEquipmentSlotR3C3" type="TextureRect" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox/CharacterEquipmentGrid"]
+custom_minimum_size = Vector2(50, 48)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("11_equipment_r3c3")
+expand_mode = 1
+stretch_mode = 3
+
 [node name="MiniGrid" type="GridContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/TopRow/SummaryVBox/PetInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -297,38 +396,52 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="CharacterStatsGrid" type="GridContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent"]
+[node name="CharacterLowerRow" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/h_separation = 6
+theme_override_constants/separation = 9
+
+[node name="CharacterStatsColumn" type="VBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CharacterStatsGrid" type="GridContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 5
 
-[node name="CharacterDurabilityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_durability_text"]]
+[node name="CharacterDurabilityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_durability_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "耐久"
 
-[node name="CharacterDurabilityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_durability_text"]]
+[node name="CharacterDurabilityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_durability_text"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterVitalityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_durability_text"]]
+[node name="CharacterVitalityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_durability_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "体力"
 
-[node name="CharacterVitalityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_durability_text"]]
+[node name="CharacterVitalityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_durability_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
@@ -336,11 +449,12 @@ theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterVitalityAddSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-custom_minimum_size = Vector2(26, 22)
+[node name="CharacterVitalityAddSlot" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(40, 22)
 layout_mode = 2
+alignment = 2
 
-[node name="CharacterVitalityAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid/CharacterVitalityAddSlot"]
+[node name="CharacterVitalityAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterVitalityAddSlot"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(26, 16)
@@ -350,29 +464,29 @@ size_flags_vertical = 4
 focus_mode = 0
 ignore_texture_size = true
 
-[node name="CharacterAttackLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_attack_text"]]
+[node name="CharacterAttackLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_attack_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "攻击"
 
-[node name="CharacterAttackValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_attack_text"]]
+[node name="CharacterAttackValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_attack_text"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterStrengthLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_attack_text"]]
+[node name="CharacterStrengthLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_attack_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "腕力"
 
-[node name="CharacterStrengthValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_attack_text"]]
+[node name="CharacterStrengthValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_attack_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
@@ -380,11 +494,12 @@ theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterStrengthAddSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-custom_minimum_size = Vector2(26, 22)
+[node name="CharacterStrengthAddSlot" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(40, 22)
 layout_mode = 2
+alignment = 2
 
-[node name="CharacterStrengthAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid/CharacterStrengthAddSlot"]
+[node name="CharacterStrengthAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterStrengthAddSlot"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(26, 16)
@@ -394,29 +509,29 @@ size_flags_vertical = 4
 focus_mode = 0
 ignore_texture_size = true
 
-[node name="CharacterDefenseLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_defense_text"]]
+[node name="CharacterDefenseLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_defense_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "防御"
 
-[node name="CharacterDefenseValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_defense_text"]]
+[node name="CharacterDefenseValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_defense_text"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterToughnessLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_defense_text"]]
+[node name="CharacterToughnessLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_defense_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "耐力"
 
-[node name="CharacterToughnessValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_defense_text"]]
+[node name="CharacterToughnessValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_defense_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
@@ -424,11 +539,12 @@ theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterToughnessAddSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-custom_minimum_size = Vector2(26, 22)
+[node name="CharacterToughnessAddSlot" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(40, 22)
 layout_mode = 2
+alignment = 2
 
-[node name="CharacterToughnessAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid/CharacterToughnessAddSlot"]
+[node name="CharacterToughnessAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterToughnessAddSlot"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(26, 16)
@@ -438,29 +554,29 @@ size_flags_vertical = 4
 focus_mode = 0
 ignore_texture_size = true
 
-[node name="CharacterAgilityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_agility_text"]]
+[node name="CharacterAgilityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_agility_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "敏捷"
 
-[node name="CharacterAgilityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_agility_text"]]
+[node name="CharacterAgilityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_agility_text"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterDexterityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_agility_text"]]
+[node name="CharacterDexterityLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_agility_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "速度"
 
-[node name="CharacterDexterityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_agility_text"]]
+[node name="CharacterDexterityValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_agility_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
@@ -468,11 +584,12 @@ theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterDexterityAddSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-custom_minimum_size = Vector2(26, 22)
+[node name="CharacterDexterityAddSlot" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(40, 22)
 layout_mode = 2
+alignment = 2
 
-[node name="CharacterDexterityAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid/CharacterDexterityAddSlot"]
+[node name="CharacterDexterityAddButton" type="TextureButton" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterDexterityAddSlot"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(26, 16)
@@ -482,35 +599,30 @@ size_flags_vertical = 4
 focus_mode = 0
 ignore_texture_size = true
 
-[node name="CharacterCharmLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_charm_text"]]
+[node name="CharacterCharmLabel" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_charm_text"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "魅力"
 
-[node name="CharacterCharmValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid" groups=["character_charm_text"]]
+[node name="CharacterCharmValue" type="Label" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid" groups=["character_charm_text"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
-[node name="CharacterCharmAddButton" type="Button" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(22, 22)
+[node name="CharacterCharmBaseSpacer" type="Control" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(28, 22)
 layout_mode = 2
-focus_mode = 0
-disabled = true
-text = "✚"
-tooltip_text = "魅力增加功能待后续开发."
 
-[node name="CharacterCharmResetSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
+[node name="CharacterCharmResetSlot" type="CenterContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
 custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
 
-[node name="CharacterAttributeResetButton" type="Button" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid/CharacterCharmResetSlot"]
+[node name="CharacterAttributeResetButton" type="Button" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterCharmResetSlot"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 22)
 layout_mode = 2
@@ -518,9 +630,30 @@ focus_mode = 0
 text = "重置"
 tooltip_text = "角色需在线且不在战斗中才能重置属性."
 
-[node name="CharacterCharmAddSlotSpacer" type="Control" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterStatsGrid"]
-custom_minimum_size = Vector2(26, 22)
+[node name="CharacterCharmAddSlot" type="HBoxContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid"]
+custom_minimum_size = Vector2(40, 22)
 layout_mode = 2
+alignment = 2
+
+[node name="CharacterCharmAddButton" type="Button" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow/CharacterStatsColumn/CharacterStatsGrid/CharacterCharmAddSlot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+text = "✚"
+tooltip_text = "魅力增加功能待后续开发."
+
+[node name="CharacterItemBagGrid" type="GridContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent/CharacterLowerRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 6
 
 [node name="GrowthMatrixPanel" type="PanelContainer" parent="OuterMargin/AssetTabs/PetPage/ContentRow/DetailPanel/DetailMargin/DetailStack/DetailContent"]
 unique_name_in_owner = true
