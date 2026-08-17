@@ -20,6 +20,11 @@ MAP_LAYER_COUNT = 3
 ADRN_RECORD_SIZE = 80
 ATLAS_PADDING = 2
 ATLAS_BORDER = 1
+MAP_PARTS_START = 10000
+MAPSET_GENERATED_OBJECTS = (2, 1, 0, 3, 4)
+CLIENT_PRIORITY_TYPE_3_IMAGE_NUMBERS = frozenset(
+    (*range(10132, 10137), *range(12802, 12812))
+)
 OFFSET_PATTERN = re.compile(
     r"^\s*(\d+)\s*:\s*\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]\s*$"
 )
@@ -41,6 +46,18 @@ class AdrnFrame:
     offset_y: int
     width: int
     height: int
+    footprint_x: int = 1
+    footprint_y: int = 1
+    hit_flag: int = 0
+    priority_type: int = 0
+
+
+@dataclass(frozen=True)
+class MapsetEntry:
+    collision_width: int
+    collision_height: int
+    walkable: int
+    has_height: int
 
 
 @dataclass(frozen=True)
@@ -93,33 +110,55 @@ def parse_client_map(path: Path) -> ClientMap:
     )
 
 
-def parse_adrn(path: Path) -> dict[int, AdrnFrame]:
+def iter_adrn_records(path: Path):
     data = path.read_bytes()
     if len(data) % ADRN_RECORD_SIZE != 0:
         raise ValueError(
             f"ADRN 长度不是 {ADRN_RECORD_SIZE} 的整数倍: {len(data)}, path={path}"
         )
 
-    frames_by_image_number: dict[int, AdrnFrame] = {}
     for record_offset in range(0, len(data), ADRN_RECORD_SIZE):
         frame_id = struct.unpack_from("<I", data, record_offset)[0]
         offset_x = struct.unpack_from("<i", data, record_offset + 12)[0]
         offset_y = struct.unpack_from("<i", data, record_offset + 16)[0]
         width = struct.unpack_from("<I", data, record_offset + 20)[0]
         height = struct.unpack_from("<I", data, record_offset + 24)[0]
+        footprint_x = data[record_offset + 28]
+        footprint_y = data[record_offset + 29]
+        raw_hit = struct.unpack_from("<H", data, record_offset + 30)[0]
         image_number = struct.unpack_from("<I", data, record_offset + 76)[0]
-        if image_number == 0:
-            continue
-
-        # 原版客户端顺序读取 ADRN, 相同图号由最后一条记录覆盖前面的索引.
-        frames_by_image_number[image_number] = AdrnFrame(
+        priority_type = raw_hit // 100
+        if image_number in CLIENT_PRIORITY_TYPE_3_IMAGE_NUMBERS:
+            priority_type = 3
+        yield image_number, AdrnFrame(
             frame_id=frame_id,
             offset_x=offset_x,
             offset_y=offset_y,
             width=width,
             height=height,
+            footprint_x=footprint_x,
+            footprint_y=footprint_y,
+            hit_flag=raw_hit % 100,
+            priority_type=priority_type,
         )
+
+
+def parse_adrn(path: Path) -> dict[int, AdrnFrame]:
+    frames_by_image_number: dict[int, AdrnFrame] = {}
+    for image_number, metadata in iter_adrn_records(path):
+        if image_number == 0:
+            continue
+
+        # 原版客户端顺序读取 ADRN, 相同图号由最后一条记录覆盖前面的索引.
+        frames_by_image_number[image_number] = metadata
     return frames_by_image_number
+
+
+def parse_adrn_by_frame_id(path: Path) -> dict[int, AdrnFrame]:
+    frames_by_id: dict[int, AdrnFrame] = {}
+    for _image_number, metadata in iter_adrn_records(path):
+        frames_by_id[metadata.frame_id] = metadata
+    return frames_by_id
 
 
 def parse_offsets(path: Path, required_frame_ids: set[int]) -> dict[int, tuple[int, int]]:
@@ -378,8 +417,8 @@ def write_atlases(
     return sheet_names
 
 
-def parse_mapset(path: Path) -> dict[int, int]:
-    walkable_by_image: dict[int, int] = {}
+def parse_mapset(path: Path) -> dict[int, MapsetEntry]:
+    properties_by_image: dict[int, MapsetEntry] = {}
     with path.open("r", encoding="utf-8", errors="replace") as mapset_file:
         for line_number, raw_line in enumerate(mapset_file, start=1):
             line = raw_line.strip()
@@ -389,17 +428,92 @@ def parse_mapset(path: Path) -> dict[int, int]:
             if len(fields) < 4:
                 raise ValueError(f"mapset 行字段不足: path={path}, line={line_number}")
             image_number = int(fields[0])
+            collision_width = int(fields[1])
+            collision_height = int(fields[2])
+            walkable = int(fields[3])
+            has_height = int(fields[4])
+            if collision_width < 0 or collision_height < 0:
+                raise ValueError(
+                    f"mapset 碰撞尺寸非法: path={path}, line={line_number}"
+                )
+            if walkable not in (0, 1, 2) or has_height not in (0, 1):
+                raise ValueError(
+                    f"mapset 通行或高度属性非法: path={path}, line={line_number}"
+                )
             # 服务端 MAP_readMapConfFile() 从每行第4列开始读取 MAP_WALKABLE 等属性.
             # 前3列分别是图号和编辑器元数据, 不能把第2列误当成可行走标记.
-            walkable_by_image[image_number] = int(fields[3])
-    return walkable_by_image
+            properties_by_image[image_number] = MapsetEntry(
+                collision_width=collision_width,
+                collision_height=collision_height,
+                walkable=walkable,
+                has_height=has_height,
+            )
+    return properties_by_image
 
 
-def build_walkable_data(game_map: ClientMap, walkable_by_image: dict[int, int]) -> bytes:
+def expand_map_object_footprints(
+    game_map: ClientMap,
+    properties_by_image: dict[int, MapsetEntry],
+) -> tuple[int, ...]:
+    objects = list(game_map.objects)
+    for cell_index, image_number in enumerate(game_map.objects):
+        if image_number <= MAP_PARTS_START:
+            continue
+        properties = properties_by_image.get(image_number)
+        if properties is None:
+            continue
+        property_index = properties.walkable * 2 + properties.has_height
+        generated_object = (
+            MAPSET_GENERATED_OBJECTS[property_index]
+            if property_index < len(MAPSET_GENERATED_OBJECTS)
+            else 0
+        )
+        if generated_object == 0:
+            continue
+
+        anchor_x = cell_index % game_map.width
+        anchor_y = cell_index // game_map.width
+        if (
+            anchor_x + properties.collision_width >= game_map.width
+            or anchor_y - properties.collision_height < 0
+        ):
+            continue
+
+        # 原版编辑器先把每行X轴镜像到内存, PutPart()再向内存坐标左上展开.
+        # 换回DAT/Godot坐标后实际向X正方向、Y负方向展开, 并只填充空白物件格.
+        for map_y in range(
+            anchor_y,
+            anchor_y - properties.collision_height,
+            -1,
+        ):
+            if map_y <= 0:
+                break
+            for map_x in range(
+                anchor_x,
+                anchor_x + properties.collision_width,
+            ):
+                if map_x == anchor_x and map_y == anchor_y:
+                    continue
+                target_index = map_y * game_map.width + map_x
+                if objects[target_index] > 0:
+                    continue
+                objects[target_index] = generated_object
+    return tuple(objects)
+
+
+def build_walkable_data(
+    game_map: ClientMap,
+    properties_by_image: dict[int, MapsetEntry],
+) -> bytes:
     result = bytearray()
-    for tile, obj in zip(game_map.tiles, game_map.objects):
-        tile_walkable = walkable_by_image.get(tile, 0)
-        object_walkable = walkable_by_image.get(obj, 0)
+    expanded_objects = expand_map_object_footprints(game_map, properties_by_image)
+    for tile, obj in zip(game_map.tiles, expanded_objects):
+        tile_properties = properties_by_image.get(tile)
+        object_properties = properties_by_image.get(obj)
+        tile_walkable = tile_properties.walkable if tile_properties is not None else 0
+        object_walkable = (
+            object_properties.walkable if object_properties is not None else 0
+        )
         # 对齐服务端 MAP_walkAbleFromPoint(): 物件0阻挡, 1继续检查地面,
         # 2无条件放行; 未配置值和其他值都明确视为阻挡.
         if object_walkable == 2:

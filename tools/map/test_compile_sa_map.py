@@ -63,11 +63,11 @@ class CompileSaMapTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "mapset.txt"
             path.write_text(
-                "10 99 99 1 0\n"
-                "11 99 99 0 0\n"
-                "20 99 99 1 0\n"
-                "21 99 99 0 0\n"
-                "22 99 99 2 0\n",
+                "10 1 1 1 0\n"
+                "11 1 1 0 0\n"
+                "20 1 1 1 0\n"
+                "21 1 1 0 0\n"
+                "22 1 1 2 0\n",
                 encoding="utf-8",
             )
             properties = compile_sa_map.parse_mapset(path)
@@ -79,7 +79,54 @@ class CompileSaMapTest(unittest.TestCase):
             objects=(20, 21, 22),
             behaviors=(0, 0, 0),
         )
+        entry = properties[10]
+        self.assertEqual(
+            (1, 1, 1, 0),
+            (
+                entry.collision_width,
+                entry.collision_height,
+                entry.walkable,
+                entry.has_height,
+            ),
+        )
         self.assertEqual(bytes([1, 0, 1]), compile_sa_map.build_walkable_data(game_map, properties))
+
+    def test_mapset_collision_footprint_expands_right_and_up(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "mapset.txt"
+            path.write_text(
+                "0 1 1 1 0\n"
+                "100 1 1 1 0\n"
+                "12825 3 2 0 0\n",
+                encoding="utf-8",
+            )
+            properties = compile_sa_map.parse_mapset(path)
+
+        objects = [0] * 28
+        objects[2 * 7 + 3] = 12825
+        game_map = compile_sa_map.ClientMap(
+            width=7,
+            height=4,
+            tiles=(100,) * 28,
+            objects=tuple(objects),
+            behaviors=(0,) * 28,
+        )
+        expanded_objects = compile_sa_map.expand_map_object_footprints(
+            game_map, properties
+        )
+        expected_marker_cells = {
+            1 * 7 + 3,
+            1 * 7 + 4,
+            1 * 7 + 5,
+            2 * 7 + 4,
+            2 * 7 + 5,
+        }
+        self.assertEqual(
+            expected_marker_cells,
+            {index for index, value in enumerate(expanded_objects) if value == 2},
+        )
+        self.assertEqual(12825, expanded_objects[2 * 7 + 3])
+        self.assertEqual(6, compile_sa_map.build_walkable_data(game_map, properties).count(0))
 
     def test_mapwarp_exports_incoming_and_outgoing_edges(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
