@@ -23,6 +23,9 @@ signal character_attribute_add_completed(character_uuid: int, attribute_type: in
 signal character_attribute_add_failed(character_uuid: int, message: String)
 signal character_attribute_reset_completed(character_uuid: int)
 signal character_attribute_reset_failed(character_uuid: int, message: String)
+signal character_equipment_replace_completed(response)
+signal character_equipment_replace_failed(character_uuid: int, message: String)
+signal character_effective_attribute_received(effective_attribute)
 signal pet_carry_status_set_completed(character_uuid: int, change_list: Array)
 signal pet_warehouse_deposit_completed(character_uuid: int, pet_uuid: int)
 signal pet_warehouse_withdraw_completed(character_uuid: int, pet_uuid: int)
@@ -79,6 +82,8 @@ const MSG_CHARACTER_ATTRIBUTE_ADD_REQ := Proto.MsgID.CharacterAttributeAddReq_CM
 const MSG_CHARACTER_ATTRIBUTE_ADD_RES := Proto.MsgID.CharacterAttributeAddRes_CMD
 const MSG_CHARACTER_ATTRIBUTE_RESET_REQ := Proto.MsgID.CharacterAttributeResetReq_CMD
 const MSG_CHARACTER_ATTRIBUTE_RESET_RES := Proto.MsgID.CharacterAttributeResetRes_CMD
+const MSG_CHARACTER_EQUIPMENT_REPLACE_REQ := Proto.MsgID.CharacterEquipmentReplaceReq_CMD
+const MSG_CHARACTER_EQUIPMENT_REPLACE_RES := Proto.MsgID.CharacterEquipmentReplaceRes_CMD
 const MSG_PET_CARRY_STATUS_SET_REQ := Proto.MsgID.PetCarryStatusSetReq_CMD
 const MSG_PET_CARRY_STATUS_SET_RES := Proto.MsgID.PetCarryStatusSetRes_CMD
 const MSG_PET_WAREHOUSE_DEPOSIT_REQ := Proto.MsgID.PetWarehouseDepositReq_CMD
@@ -128,6 +133,7 @@ var pending_character_create_slot_index := -1
 var pending_character_setting_uuid_list: Array[int] = []
 var pending_character_attribute_request_list: Array[Dictionary] = []
 var pending_character_attribute_reset_uuid_list: Array[int] = []
+var pending_character_equipment_replace_request_list: Array[Dictionary] = []
 var pending_gm_character_uuid_list: Array[int] = []
 var pending_character_mailbox_get_uuid_list: Array[int] = []
 var pending_character_mail_read_request_list: Array[Dictionary] = []
@@ -170,6 +176,7 @@ func close() -> void:
 	pending_character_setting_uuid_list.clear()
 	pending_character_attribute_request_list.clear()
 	pending_character_attribute_reset_uuid_list.clear()
+	pending_character_equipment_replace_request_list.clear()
 	pending_gm_character_uuid_list.clear()
 	pending_character_mailbox_get_uuid_list.clear()
 	pending_character_mail_read_request_list.clear()
@@ -342,6 +349,32 @@ func send_character_attribute_reset(character_uuid: int, character_attribute: Di
 
 func is_character_attribute_reset_pending(character_uuid: int) -> bool:
 	return pending_character_attribute_reset_uuid_list.has(int(character_uuid))
+
+func send_character_equipment_replace(character_uuid: int, equipment_type: int, equipment_uuid: int) -> void:
+	character_uuid = int(character_uuid)
+	equipment_type = int(equipment_type)
+	equipment_uuid = int(equipment_uuid)
+	if not is_authenticated():
+		character_equipment_replace_failed.emit(character_uuid, "gateway 尚未登录, 无法更换角色装备.")
+		return
+	if character_uuid <= 0 or not _has_character_uuid(character_uuid):
+		character_equipment_replace_failed.emit(character_uuid, "换装请求对应的角色 UUID 无效.")
+		return
+	if equipment_type != GPB.EquipmentType.EquipmentType_Weapon or equipment_uuid < 0:
+		character_equipment_replace_failed.emit(character_uuid, "换装请求的装备位置或装备 UUID 无效.")
+		return
+	# GatewayClient 的登录会话不会随每次购买和换装维护第二份权威背包; 这里只校验请求结构, 成员关系交给服务端判断.
+
+	var req = GPB.CharacterEquipmentReplaceReq.new()
+	req.set_character_uuid(character_uuid)
+	req.set_equipment_type(equipment_type)
+	req.set_equipment_uuid(equipment_uuid)
+	pending_character_equipment_replace_request_list.append({
+		"character_uuid": character_uuid,
+		"equipment_type": equipment_type,
+		"equipment_uuid": equipment_uuid,
+	})
+	_send_request(MSG_CHARACTER_EQUIPMENT_REPLACE_REQ, req.to_bytes())
 
 # 这里只发送请求并发布结果信号, 不直接修改 GRecord 或任何具体界面.
 func send_pet_carry_status_set(character_uuid: int, pet_uuid: int, carry_status: int) -> void:
@@ -928,6 +961,11 @@ func _handle_packet(message_id: int, result_id: int, body: PackedByteArray) -> v
 			var character_uuid := _take_pending_character_attribute_reset_uuid()
 			message = "重置角色属性失败, 服务端拒绝请求(resultID=%d)." % result_id
 			character_attribute_reset_failed.emit(character_uuid, message)
+		elif message_id == MSG_CHARACTER_EQUIPMENT_REPLACE_RES:
+			var request := _take_pending_character_equipment_replace_request()
+			message = "更换角色装备失败, 服务端拒绝请求(resultID=%d)." % result_id
+			character_equipment_replace_failed.emit(int(request.get("character_uuid", 0)), message)
+			show_error_popup = false
 		elif message_id == MSG_GM_COMMAND_RES:
 			message = "GM 命令执行失败, 服务端拒绝请求(resultID=%d)." % result_id
 			gm_command_failed.emit(_take_pending_gm_character_uuid(), message)
@@ -976,6 +1014,8 @@ func _handle_packet(message_id: int, result_id: int, body: PackedByteArray) -> v
 			_handle_character_attribute_add_res(body)
 		MSG_CHARACTER_ATTRIBUTE_RESET_RES:
 			_handle_character_attribute_reset_res(body)
+		MSG_CHARACTER_EQUIPMENT_REPLACE_RES:
+			_handle_character_equipment_replace_res(body)
 		MSG_PET_CARRY_STATUS_SET_RES:
 			_handle_pet_carry_status_set_res(body)
 		MSG_PET_WAREHOUSE_DEPOSIT_RES:
@@ -1046,8 +1086,13 @@ func _handle_account_record_res(body: PackedByteArray) -> void:
 	if not record_error.is_empty():
 		_fail(record_error)
 		return
+	var effective_attribute_list: Array = res.get_character_effective_attribute_list()
+	var effective_error := _validate_account_character_effective_attributes(account_record, effective_attribute_list)
+	if not effective_error.is_empty():
+		_fail(effective_error)
+		return
 
-	_complete_auth(account_record)
+	_complete_auth(account_record, effective_attribute_list)
 
 func _handle_character_create_res(body: PackedByteArray) -> void:
 	var slot_index := pending_character_create_slot_index
@@ -1132,9 +1177,11 @@ func _handle_character_online_res(body: PackedByteArray) -> void:
 		push_warning("解析角色上线响应失败.")
 		return
 	var character_uuid := int(res.get_character_uuid())
-	if character_uuid <= 0:
-		push_warning("角色上线响应缺少角色 UUID.")
+	var effective_attribute = res.get_effective_attribute()
+	if character_uuid <= 0 or effective_attribute == null or int(effective_attribute.get_character_uuid()) != character_uuid:
+		push_warning("角色上线响应缺少角色 UUID 或有效属性.")
 		return
+	character_effective_attribute_received.emit(effective_attribute)
 	character_online_completed.emit(character_uuid)
 
 func _handle_character_offline_res(body: PackedByteArray) -> void:
@@ -1189,6 +1236,31 @@ func _handle_character_attribute_reset_res(body: PackedByteArray) -> void:
 		return
 	pending_character_attribute_reset_uuid_list.remove_at(pending_index)
 	character_attribute_reset_completed.emit(character_uuid)
+
+func _handle_character_equipment_replace_res(body: PackedByteArray) -> void:
+	var res = GPB.CharacterEquipmentReplaceRes.new()
+	if res.from_bytes(body) != GPB.PB_ERR.NO_ERRORS:
+		var request := _take_pending_character_equipment_replace_request()
+		character_equipment_replace_failed.emit(int(request.get("character_uuid", 0)), "解析角色换装响应失败.")
+		return
+	var character_uuid := int(res.get_character_uuid())
+	var equipment_type := int(res.get_equipment_type())
+	var pending_index := _pending_character_equipment_replace_request_index(character_uuid, equipment_type)
+	if (
+		character_uuid <= 0
+		or not _has_character_uuid(character_uuid)
+		or equipment_type != GPB.EquipmentType.EquipmentType_Weapon
+		or pending_index < 0
+		or res.get_item_bag() == null
+		or res.get_equipment() == null
+		or res.get_effective_attribute() == null
+		or int(res.get_effective_attribute().get_character_uuid()) != character_uuid
+	):
+		var request := _take_pending_character_equipment_replace_request()
+		character_equipment_replace_failed.emit(int(request.get("character_uuid", 0)), "角色换装响应缺少有效状态或对应请求.")
+		return
+	pending_character_equipment_replace_request_list.remove_at(pending_index)
+	character_equipment_replace_completed.emit(res)
 
 func _handle_pet_carry_status_set_res(body: PackedByteArray) -> void:
 	var res = GPB.PetCarryStatusSetRes.new()
@@ -1530,10 +1602,18 @@ func _handle_character_base_changed_notify(body: PackedByteArray) -> void:
 		_show_gateway_error("解析角色基础变化通知失败.")
 		return
 	var character_base_record = notify.get_character_base_record()
-	if character_base_record == null or int(character_base_record.get_uuid()) <= 0 or not _has_character_uuid(int(character_base_record.get_uuid())):
-		_show_gateway_error("角色基础变化通知缺少有效角色.")
+	var effective_attribute = notify.get_effective_attribute()
+	if (
+		character_base_record == null
+		or int(character_base_record.get_uuid()) <= 0
+		or not _has_character_uuid(int(character_base_record.get_uuid()))
+		or effective_attribute == null
+		or int(effective_attribute.get_character_uuid()) != int(character_base_record.get_uuid())
+	):
+		_show_gateway_error("角色基础变化通知缺少有效角色或有效属性.")
 		return
 	character_base_changed.emit(character_base_record)
+	character_effective_attribute_received.emit(effective_attribute)
 
 func _handle_character_pet_changed_notify(body: PackedByteArray) -> void:
 	var notify = GPB.CharacterPetChangedNotify.new()
@@ -1645,10 +1725,11 @@ func _local_battle_character_uuids(battle_start) -> Array:
 			character_uuids.append(character_uuid)
 	return character_uuids
 
-func _complete_auth(account_record) -> void:
+func _complete_auth(account_record, effective_attribute_list: Array) -> void:
 	auth_completed = true
 	login_session["gatewayVerified"] = true
 	login_session["accountRecord"] = account_record
+	login_session["characterEffectiveAttributeList"] = effective_attribute_list
 	auth_succeeded.emit(login_session.duplicate(true))
 
 func _tick_heartbeat(delta: float) -> void:
@@ -1715,6 +1796,21 @@ func _validate_account_record(account_record) -> String:
 			return "账号档案角色 UUID 无效, 请清理旧 cache 后重新创建账号."
 		if not Share.is_character_id(int(base_record.get_asset_id())):
 			return "账号档案角色资源 ID 无效, 请清理旧 cache 后重新创建账号."
+	return ""
+
+func _validate_account_character_effective_attributes(account_record, effective_attribute_list: Array) -> String:
+	var expected_character_uuid_set: Dictionary = {}
+	for character_record in account_record.get_character_record_list():
+		if character_record != null and character_record.get_base() != null and int(character_record.get_base().get_uuid()) > 0:
+			expected_character_uuid_set[int(character_record.get_base().get_uuid())] = true
+	if effective_attribute_list.size() != expected_character_uuid_set.size():
+		return "账号档案的角色有效属性数量不一致."
+	var seen_character_uuid_set: Dictionary = {}
+	for effective_attribute in effective_attribute_list:
+		var character_uuid := 0 if effective_attribute == null else int(effective_attribute.get_character_uuid())
+		if character_uuid <= 0 or not expected_character_uuid_set.has(character_uuid) or seen_character_uuid_set.has(character_uuid):
+			return "账号档案包含未知、空白或重复的角色有效属性."
+		seen_character_uuid_set[character_uuid] = true
 	return ""
 
 func _has_character_uuid(character_uuid: int) -> bool:
@@ -1859,6 +1955,18 @@ func _take_pending_character_attribute_reset_uuid() -> int:
 	if pending_character_attribute_reset_uuid_list.is_empty():
 		return 0
 	return int(pending_character_attribute_reset_uuid_list.pop_front())
+
+func _take_pending_character_equipment_replace_request() -> Dictionary:
+	if pending_character_equipment_replace_request_list.is_empty():
+		return {}
+	return pending_character_equipment_replace_request_list.pop_front()
+
+func _pending_character_equipment_replace_request_index(character_uuid: int, equipment_type: int) -> int:
+	for index in range(pending_character_equipment_replace_request_list.size()):
+		var request := pending_character_equipment_replace_request_list[index]
+		if int(request.get("character_uuid", 0)) == character_uuid and int(request.get("equipment_type", 0)) == equipment_type:
+			return index
+	return -1
 
 func _take_pending_shop_purchase_request() -> Dictionary:
 	var request := pending_shop_purchase_request
