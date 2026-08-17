@@ -1,0 +1,115 @@
+class_name SaMapLayerV2
+extends Node2D
+
+var map_data: SaMapDataV2
+var npc_visuals: Array[SaMapNpcVisualV2] = []
+var actor_visual: FramePlayer
+var visual_entries: Array[Dictionary] = []
+var actor_coordinate := Vector2.ZERO
+
+func initialize(
+    data: SaMapDataV2,
+    map_npc_visuals: Array[SaMapNpcVisualV2] = [],
+    map_actor_visual: FramePlayer = null
+) -> void:
+    assert(data != null, "v2 地图绘制层缺少地图数据.")
+    map_data = data
+    npc_visuals = map_npc_visuals
+    actor_visual = map_actor_visual
+    if actor_visual != null and not actor_visual.frame_entered.is_connected(_on_actor_frame_entered):
+        actor_visual.frame_entered.connect(_on_actor_frame_entered)
+    queue_redraw()
+
+func set_actor_coordinate(coordinate: Vector2) -> void:
+    assert(map_data != null, "v2 地图绘制层尚未初始化.")
+    assert(
+        coordinate.x >= 0.0 and coordinate.x <= float(map_data.width - 1)
+        and coordinate.y >= 0.0 and coordinate.y <= float(map_data.height - 1),
+        "v2 世界绘制人物坐标越界: %s" % str(coordinate)
+    )
+    actor_coordinate = coordinate
+    queue_redraw()
+
+func count_visible_commands(visible_rect: Rect2) -> int:
+    assert(map_data != null, "v2 地图绘制层尚未初始化.")
+    var count := 0
+    for command in map_data.draw_commands:
+        if not bool(command["is_building"]) and (command["rect"] as Rect2).intersects(visible_rect):
+            count += 1
+    return count + get_ordered_world_entries(visible_rect, false).size()
+
+func get_ordered_world_entries(visible_rect: Rect2, load_textures: bool) -> Array[Dictionary]:
+    assert(map_data != null, "v2 地图绘制层尚未初始化.")
+    var dynamic_entries: Array[Dictionary] = []
+    var actor_entry := _make_actor_entry()
+    if not actor_entry.is_empty() and ((actor_entry["command"] as Dictionary)["rect"] as Rect2).intersects(visible_rect):
+        dynamic_entries.append(actor_entry)
+    for npc_visual in npc_visuals:
+        if not npc_visual.visible:
+            continue
+        var npc_command := npc_visual.get_draw_command(load_textures)
+        if not (npc_command["rect"] as Rect2).intersects(visible_rect):
+            continue
+        var npc_coordinate := Vector2(npc_visual.coordinate)
+        dynamic_entries.append({
+            "kind": "npc",
+            "map_coordinate": npc_coordinate,
+            "screen_anchor": map_data.map_anchor_continuous(npc_coordinate),
+            "source_order": npc_visual.source_order,
+            "command": npc_command,
+        })
+
+    var building_commands: Array[Dictionary] = []
+    for command in map_data.draw_commands:
+        if not bool(command["is_building"]):
+            continue
+        if (command["rect"] as Rect2).intersects(visible_rect):
+            building_commands.append(command)
+    visual_entries = map_data.build_original_world_entries(dynamic_entries, building_commands)
+    return visual_entries
+
+func _draw() -> void:
+    if map_data == null:
+        return
+    var viewport_rect := get_viewport_rect()
+    var local_top_left := to_local(viewport_rect.position)
+    var local_bottom_right := to_local(viewport_rect.end)
+    var visible_rect := Rect2(local_top_left, local_bottom_right - local_top_left)
+    for command in map_data.draw_commands:
+        if not bool(command["is_building"]):
+            _draw_command_if_visible(command, visible_rect)
+    for entry in get_ordered_world_entries(visible_rect, true):
+        _draw_command_if_visible(entry["command"] as Dictionary, visible_rect)
+func _make_actor_entry() -> Dictionary:
+    if actor_visual == null:
+        return {}
+    var frame_data := actor_visual.get_current_frame_draw_data()
+    if frame_data.is_empty():
+        return {}
+    var actor_anchor := map_data.map_anchor_continuous(actor_coordinate)
+    var region := frame_data["region"] as Rect2
+    var actor_command := {
+        "frame_id": int(frame_data["frame_id"]),
+        "texture": frame_data["texture"],
+        "region": region,
+        "rect": Rect2(actor_anchor + (frame_data["top_left_from_anchor"] as Vector2), region.size),
+        "is_actor": true,
+    }
+    return {
+        "kind": "actor",
+        "map_coordinate": actor_coordinate,
+        "screen_anchor": actor_anchor,
+        "source_order": -1,
+        "command": actor_command,
+    }
+
+func _on_actor_frame_entered(_frame_number: int, _frame_id: int) -> void:
+    queue_redraw()
+
+func _draw_command_if_visible(command: Dictionary, visible_rect: Rect2) -> void:
+    var target_rect := command["rect"] as Rect2
+    if not target_rect.intersects(visible_rect):
+        return
+    var texture := command.get("texture") as Texture2D
+    assert(texture != null, "v2 地图绘制命令缺少纹理: frame=%d" % int(command["frame_id"]))
+    draw_texture_rect_region(texture, target_rect, command["region"] as Rect2)
