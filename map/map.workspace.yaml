@@ -1,0 +1,9 @@
+format: sa-map-workspace-v2
+version: 2
+default_map_id: 2006
+maps: maps
+catalog: map.catalog.json
+atlas_manifest: frame.atlas.json
+atlas: atlas
+reports: reports
+

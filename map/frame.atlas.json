@@ -1,0 +1,571 @@
+{
+  "format": "sa-frame-atlas-v2",
+  "atlas_size": 4096,
+  "bucket_size": 10000,
+  "padding": 2,
+  "border": 1,
+  "frame_count": 45949,
+  "sheets": [
+    {
+      "type": "map",
+      "bucket": [
+        0,
+        9999
+      ],
+      "page": 0,
+      "frame_count": 135,
+      "image": "atlas/map/000000-009999/page.000.png",
+      "sheet": "atlas/map/000000-009999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        0,
+        9999
+      ],
+      "page": 1,
+      "frame_count": 387,
+      "image": "atlas/map/000000-009999/page.001.png",
+      "sheet": "atlas/map/000000-009999/page.001.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        0,
+        9999
+      ],
+      "page": 2,
+      "frame_count": 3849,
+      "image": "atlas/map/000000-009999/page.002.png",
+      "sheet": "atlas/map/000000-009999/page.002.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        0,
+        9999
+      ],
+      "page": 3,
+      "frame_count": 1550,
+      "image": "atlas/map/000000-009999/page.003.png",
+      "sheet": "atlas/map/000000-009999/page.003.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        120000,
+        129999
+      ],
+      "page": 0,
+      "frame_count": 64,
+      "image": "atlas/map/120000-129999/page.000.png",
+      "sheet": "atlas/map/120000-129999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        230000,
+        239999
+      ],
+      "page": 0,
+      "frame_count": 19,
+      "image": "atlas/map/230000-239999/page.000.png",
+      "sheet": "atlas/map/230000-239999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        240000,
+        249999
+      ],
+      "page": 0,
+      "frame_count": 51,
+      "image": "atlas/map/240000-249999/page.000.png",
+      "sheet": "atlas/map/240000-249999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        240000,
+        249999
+      ],
+      "page": 1,
+      "frame_count": 1455,
+      "image": "atlas/map/240000-249999/page.001.png",
+      "sheet": "atlas/map/240000-249999/page.001.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        240000,
+        249999
+      ],
+      "page": 2,
+      "frame_count": 692,
+      "image": "atlas/map/240000-249999/page.002.png",
+      "sheet": "atlas/map/240000-249999/page.002.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        280000,
+        289999
+      ],
+      "page": 0,
+      "frame_count": 28,
+      "image": "atlas/map/280000-289999/page.000.png",
+      "sheet": "atlas/map/280000-289999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        300000,
+        309999
+      ],
+      "page": 0,
+      "frame_count": 788,
+      "image": "atlas/map/300000-309999/page.000.png",
+      "sheet": "atlas/map/300000-309999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        310000,
+        319999
+      ],
+      "page": 0,
+      "frame_count": 19,
+      "image": "atlas/map/310000-319999/page.000.png",
+      "sheet": "atlas/map/310000-319999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        320000,
+        329999
+      ],
+      "page": 0,
+      "frame_count": 24,
+      "image": "atlas/map/320000-329999/page.000.png",
+      "sheet": "atlas/map/320000-329999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        330000,
+        339999
+      ],
+      "page": 0,
+      "frame_count": 276,
+      "image": "atlas/map/330000-339999/page.000.png",
+      "sheet": "atlas/map/330000-339999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        340000,
+        349999
+      ],
+      "page": 0,
+      "frame_count": 3,
+      "image": "atlas/map/340000-349999/page.000.png",
+      "sheet": "atlas/map/340000-349999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        350000,
+        359999
+      ],
+      "page": 0,
+      "frame_count": 3,
+      "image": "atlas/map/350000-359999/page.000.png",
+      "sheet": "atlas/map/350000-359999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        360000,
+        369999
+      ],
+      "page": 0,
+      "frame_count": 126,
+      "image": "atlas/map/360000-369999/page.000.png",
+      "sheet": "atlas/map/360000-369999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        370000,
+        379999
+      ],
+      "page": 0,
+      "frame_count": 433,
+      "image": "atlas/map/370000-379999/page.000.png",
+      "sheet": "atlas/map/370000-379999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        380000,
+        389999
+      ],
+      "page": 0,
+      "frame_count": 4,
+      "image": "atlas/map/380000-389999/page.000.png",
+      "sheet": "atlas/map/380000-389999/page.000.tpsheet"
+    },
+    {
+      "type": "map",
+      "bucket": [
+        390000,
+        399999
+      ],
+      "page": 0,
+      "frame_count": 4,
+      "image": "atlas/map/390000-399999/page.000.png",
+      "sheet": "atlas/map/390000-399999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        0,
+        9999
+      ],
+      "page": 0,
+      "frame_count": 102,
+      "image": "atlas/npc/000000-009999/page.000.png",
+      "sheet": "atlas/npc/000000-009999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        20000,
+        29999
+      ],
+      "page": 0,
+      "frame_count": 344,
+      "image": "atlas/npc/020000-029999/page.000.png",
+      "sheet": "atlas/npc/020000-029999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        30000,
+        39999
+      ],
+      "page": 0,
+      "frame_count": 1032,
+      "image": "atlas/npc/030000-039999/page.000.png",
+      "sheet": "atlas/npc/030000-039999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        40000,
+        49999
+      ],
+      "page": 0,
+      "frame_count": 787,
+      "image": "atlas/npc/040000-049999/page.000.png",
+      "sheet": "atlas/npc/040000-049999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        50000,
+        59999
+      ],
+      "page": 0,
+      "frame_count": 245,
+      "image": "atlas/npc/050000-059999/page.000.png",
+      "sheet": "atlas/npc/050000-059999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        80000,
+        89999
+      ],
+      "page": 0,
+      "frame_count": 1898,
+      "image": "atlas/npc/080000-089999/page.000.png",
+      "sheet": "atlas/npc/080000-089999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        80000,
+        89999
+      ],
+      "page": 1,
+      "frame_count": 958,
+      "image": "atlas/npc/080000-089999/page.001.png",
+      "sheet": "atlas/npc/080000-089999/page.001.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        90000,
+        99999
+      ],
+      "page": 0,
+      "frame_count": 2195,
+      "image": "atlas/npc/090000-099999/page.000.png",
+      "sheet": "atlas/npc/090000-099999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        100000,
+        109999
+      ],
+      "page": 0,
+      "frame_count": 2430,
+      "image": "atlas/npc/100000-109999/page.000.png",
+      "sheet": "atlas/npc/100000-109999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        100000,
+        109999
+      ],
+      "page": 1,
+      "frame_count": 1277,
+      "image": "atlas/npc/100000-109999/page.001.png",
+      "sheet": "atlas/npc/100000-109999/page.001.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        110000,
+        119999
+      ],
+      "page": 0,
+      "frame_count": 1690,
+      "image": "atlas/npc/110000-119999/page.000.png",
+      "sheet": "atlas/npc/110000-119999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        110000,
+        119999
+      ],
+      "page": 1,
+      "frame_count": 462,
+      "image": "atlas/npc/110000-119999/page.001.png",
+      "sheet": "atlas/npc/110000-119999/page.001.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        120000,
+        129999
+      ],
+      "page": 0,
+      "frame_count": 704,
+      "image": "atlas/npc/120000-129999/page.000.png",
+      "sheet": "atlas/npc/120000-129999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        140000,
+        149999
+      ],
+      "page": 0,
+      "frame_count": 4130,
+      "image": "atlas/npc/140000-149999/page.000.png",
+      "sheet": "atlas/npc/140000-149999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        140000,
+        149999
+      ],
+      "page": 1,
+      "frame_count": 1157,
+      "image": "atlas/npc/140000-149999/page.001.png",
+      "sheet": "atlas/npc/140000-149999/page.001.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        150000,
+        159999
+      ],
+      "page": 0,
+      "frame_count": 3730,
+      "image": "atlas/npc/150000-159999/page.000.png",
+      "sheet": "atlas/npc/150000-159999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        150000,
+        159999
+      ],
+      "page": 1,
+      "frame_count": 4370,
+      "image": "atlas/npc/150000-159999/page.001.png",
+      "sheet": "atlas/npc/150000-159999/page.001.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        150000,
+        159999
+      ],
+      "page": 2,
+      "frame_count": 1900,
+      "image": "atlas/npc/150000-159999/page.002.png",
+      "sheet": "atlas/npc/150000-159999/page.002.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        160000,
+        169999
+      ],
+      "page": 0,
+      "frame_count": 3576,
+      "image": "atlas/npc/160000-169999/page.000.png",
+      "sheet": "atlas/npc/160000-169999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        170000,
+        179999
+      ],
+      "page": 0,
+      "frame_count": 1408,
+      "image": "atlas/npc/170000-179999/page.000.png",
+      "sheet": "atlas/npc/170000-179999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        230000,
+        239999
+      ],
+      "page": 0,
+      "frame_count": 58,
+      "image": "atlas/npc/230000-239999/page.000.png",
+      "sheet": "atlas/npc/230000-239999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        240000,
+        249999
+      ],
+      "page": 0,
+      "frame_count": 461,
+      "image": "atlas/npc/240000-249999/page.000.png",
+      "sheet": "atlas/npc/240000-249999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        280000,
+        289999
+      ],
+      "page": 0,
+      "frame_count": 12,
+      "image": "atlas/npc/280000-289999/page.000.png",
+      "sheet": "atlas/npc/280000-289999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        300000,
+        309999
+      ],
+      "page": 0,
+      "frame_count": 2,
+      "image": "atlas/npc/300000-309999/page.000.png",
+      "sheet": "atlas/npc/300000-309999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        310000,
+        319999
+      ],
+      "page": 0,
+      "frame_count": 4,
+      "image": "atlas/npc/310000-319999/page.000.png",
+      "sheet": "atlas/npc/310000-319999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        320000,
+        329999
+      ],
+      "page": 0,
+      "frame_count": 62,
+      "image": "atlas/npc/320000-329999/page.000.png",
+      "sheet": "atlas/npc/320000-329999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        330000,
+        339999
+      ],
+      "page": 0,
+      "frame_count": 2,
+      "image": "atlas/npc/330000-339999/page.000.png",
+      "sheet": "atlas/npc/330000-339999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        350000,
+        359999
+      ],
+      "page": 0,
+      "frame_count": 10,
+      "image": "atlas/npc/350000-359999/page.000.png",
+      "sheet": "atlas/npc/350000-359999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        370000,
+        379999
+      ],
+      "page": 0,
+      "frame_count": 113,
+      "image": "atlas/npc/370000-379999/page.000.png",
+      "sheet": "atlas/npc/370000-379999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        390000,
+        399999
+      ],
+      "page": 0,
+      "frame_count": 536,
+      "image": "atlas/npc/390000-399999/page.000.png",
+      "sheet": "atlas/npc/390000-399999/page.000.tpsheet"
+    },
+    {
+      "type": "npc",
+      "bucket": [
+        420000,
+        429999
+      ],
+      "page": 0,
+      "frame_count": 384,
+      "image": "atlas/npc/420000-429999/page.000.png",
+      "sheet": "atlas/npc/420000-429999/page.000.tpsheet"
+    }
+  ]
+}

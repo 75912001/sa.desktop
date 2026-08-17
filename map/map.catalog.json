@@ -1,0 +1,7745 @@
+{
+  "format": "sa-map-catalog-v2",
+  "maps": [
+    {
+      "display_name": "地图 1",
+      "height": 25,
+      "map_id": 1,
+      "width": 25
+    },
+    {
+      "display_name": "地图 2",
+      "height": 25,
+      "map_id": 2,
+      "width": 25
+    },
+    {
+      "display_name": "地图 3",
+      "height": 25,
+      "map_id": 3,
+      "width": 25
+    },
+    {
+      "display_name": "奇努伊关卡|10",
+      "height": 20,
+      "map_id": 40,
+      "width": 20
+    },
+    {
+      "display_name": "梦幻的洞窟",
+      "height": 70,
+      "map_id": 41,
+      "width": 70
+    },
+    {
+      "display_name": "梦幻的洞窟|10",
+      "height": 70,
+      "map_id": 42,
+      "width": 70
+    },
+    {
+      "display_name": "地图 78",
+      "height": 25,
+      "map_id": 78,
+      "width": 25
+    },
+    {
+      "display_name": "地图 79",
+      "height": 25,
+      "map_id": 79,
+      "width": 25
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 45,
+      "map_id": 80,
+      "width": 45
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 45,
+      "map_id": 81,
+      "width": 45
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 50,
+      "map_id": 82,
+      "width": 45
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 45,
+      "map_id": 83,
+      "width": 45
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 30,
+      "map_id": 84,
+      "width": 40
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 45,
+      "map_id": 85,
+      "width": 45
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 120,
+      "map_id": 86,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 120,
+      "map_id": 87,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 120,
+      "map_id": 88,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 120,
+      "map_id": 89,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊上层",
+      "height": 120,
+      "map_id": 90,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 120,
+      "map_id": 91,
+      "width": 120
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 50,
+      "map_id": 92,
+      "width": 50
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 40,
+      "map_id": 93,
+      "width": 20
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 60,
+      "map_id": 94,
+      "width": 35
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 50,
+      "map_id": 95,
+      "width": 50
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 30,
+      "map_id": 96,
+      "width": 30
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 30,
+      "map_id": 97,
+      "width": 30
+    },
+    {
+      "display_name": "流冰回廊下层",
+      "height": 30,
+      "map_id": 98,
+      "width": 30
+    },
+    {
+      "display_name": "流冰回廊底层",
+      "height": 30,
+      "map_id": 99,
+      "width": 30
+    },
+    {
+      "display_name": "萨伊那斯",
+      "height": 800,
+      "map_id": 100,
+      "width": 800
+    },
+    {
+      "display_name": "阿布的独栋房屋",
+      "height": 30,
+      "map_id": 101,
+      "width": 30
+    },
+    {
+      "display_name": "建构中的地下宫殿",
+      "height": 40,
+      "map_id": 102,
+      "width": 25
+    },
+    {
+      "display_name": "建构中的地下宫殿",
+      "height": 40,
+      "map_id": 103,
+      "width": 25
+    },
+    {
+      "display_name": "元神宫",
+      "height": 80,
+      "map_id": 104,
+      "width": 80
+    },
+    {
+      "display_name": "地图 105",
+      "height": 25,
+      "map_id": 105,
+      "width": 25
+    },
+    {
+      "display_name": "地图 106",
+      "height": 25,
+      "map_id": 106,
+      "width": 25
+    },
+    {
+      "display_name": "地图 107",
+      "height": 25,
+      "map_id": 107,
+      "width": 25
+    },
+    {
+      "display_name": "地图 108",
+      "height": 25,
+      "map_id": 108,
+      "width": 25
+    },
+    {
+      "display_name": "地图 109",
+      "height": 25,
+      "map_id": 109,
+      "width": 25
+    },
+    {
+      "display_name": "聊天室",
+      "height": 45,
+      "map_id": 110,
+      "width": 46
+    },
+    {
+      "display_name": "大广场",
+      "height": 22,
+      "map_id": 111,
+      "width": 26
+    },
+    {
+      "display_name": "结婚会场",
+      "height": 20,
+      "map_id": 112,
+      "width": 12
+    },
+    {
+      "display_name": "小房间１",
+      "height": 11,
+      "map_id": 113,
+      "width": 11
+    },
+    {
+      "display_name": "小房间２",
+      "height": 11,
+      "map_id": 114,
+      "width": 11
+    },
+    {
+      "display_name": "小房间３",
+      "height": 11,
+      "map_id": 115,
+      "width": 11
+    },
+    {
+      "display_name": "长毛象大厅",
+      "height": 45,
+      "map_id": 116,
+      "width": 45
+    },
+    {
+      "display_name": "迷宫",
+      "height": 200,
+      "map_id": 117,
+      "width": 300
+    },
+    {
+      "display_name": "迷宫",
+      "height": 180,
+      "map_id": 118,
+      "width": 250
+    },
+    {
+      "display_name": "迷宫",
+      "height": 200,
+      "map_id": 119,
+      "width": 200
+    },
+    {
+      "display_name": "靠近水田的家",
+      "height": 30,
+      "map_id": 120,
+      "width": 30
+    },
+    {
+      "display_name": "岬之家",
+      "height": 30,
+      "map_id": 121,
+      "width": 30
+    },
+    {
+      "display_name": "迷宫",
+      "height": 200,
+      "map_id": 122,
+      "width": 300
+    },
+    {
+      "display_name": "狩猎场",
+      "height": 30,
+      "map_id": 125,
+      "width": 50
+    },
+    {
+      "display_name": "竞技场",
+      "height": 60,
+      "map_id": 130,
+      "width": 60
+    },
+    {
+      "display_name": "结婚大礼堂",
+      "height": 24,
+      "map_id": 132,
+      "width": 40
+    },
+    {
+      "display_name": "qq249414540制造的GM之家",
+      "height": 30,
+      "map_id": 133,
+      "width": 30
+    },
+    {
+      "display_name": "PK竞技聚会场",
+      "height": 50,
+      "map_id": 141,
+      "width": 50
+    },
+    {
+      "display_name": "草原PK竞技场",
+      "height": 30,
+      "map_id": 142,
+      "width": 30
+    },
+    {
+      "display_name": "丛林PK竞技场",
+      "height": 30,
+      "map_id": 143,
+      "width": 30
+    },
+    {
+      "display_name": "武斗场PK竞技场",
+      "height": 30,
+      "map_id": 144,
+      "width": 30
+    },
+    {
+      "display_name": "水池PK竞技场",
+      "height": 30,
+      "map_id": 145,
+      "width": 30
+    },
+    {
+      "display_name": "树洞PK竞技场",
+      "height": 30,
+      "map_id": 146,
+      "width": 30
+    },
+    {
+      "display_name": "qq249414540虚夜宫",
+      "height": 50,
+      "map_id": 147,
+      "width": 50
+    },
+    {
+      "display_name": "魔王秘境",
+      "height": 18,
+      "map_id": 148,
+      "width": 18
+    },
+    {
+      "display_name": "会员魔王区",
+      "height": 30,
+      "map_id": 149,
+      "width": 30
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 50,
+      "map_id": 150,
+      "width": 50
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 50,
+      "map_id": 151,
+      "width": 50
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 50,
+      "map_id": 152,
+      "width": 50
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 50,
+      "map_id": 153,
+      "width": 50
+    },
+    {
+      "display_name": "魔王雷尔殿",
+      "height": 45,
+      "map_id": 154,
+      "width": 45
+    },
+    {
+      "display_name": "祭祀殿三层",
+      "height": 30,
+      "map_id": 155,
+      "width": 30
+    },
+    {
+      "display_name": "冥王殿四层",
+      "height": 50,
+      "map_id": 156,
+      "width": 50
+    },
+    {
+      "display_name": "魔王结界阵第五层",
+      "height": 50,
+      "map_id": 157,
+      "width": 50
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 158,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 159,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 160,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 161,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 162,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 163,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 164,
+      "width": 20
+    },
+    {
+      "display_name": "龙蜥洞窟",
+      "height": 20,
+      "map_id": 165,
+      "width": 20
+    },
+    {
+      "display_name": "梦の幻境",
+      "height": 30,
+      "map_id": 170,
+      "width": 30
+    },
+    {
+      "display_name": "加鲁卡",
+      "height": 1200,
+      "map_id": 200,
+      "width": 800
+    },
+    {
+      "display_name": "卡鲁它那牧场事务所",
+      "height": 40,
+      "map_id": 201,
+      "width": 30
+    },
+    {
+      "display_name": "吉鲁岛",
+      "height": 600,
+      "map_id": 300,
+      "width": 600
+    },
+    {
+      "display_name": "沙姆岛",
+      "height": 149,
+      "map_id": 400,
+      "width": 150
+    },
+    {
+      "display_name": "五十年前波拉岛",
+      "height": 800,
+      "map_id": 500,
+      "width": 800
+    },
+    {
+      "display_name": "地图 501",
+      "height": 70,
+      "map_id": 501,
+      "width": 50
+    },
+    {
+      "display_name": "药师群岛",
+      "height": 200,
+      "map_id": 600,
+      "width": 200
+    },
+    {
+      "display_name": "缘分占卜师的房间",
+      "height": 30,
+      "map_id": 601,
+      "width": 30
+    },
+    {
+      "display_name": "伊甸园区",
+      "height": 400,
+      "map_id": 700,
+      "width": 400
+    },
+    {
+      "display_name": "伊甸大陆西方",
+      "height": 400,
+      "map_id": 701,
+      "width": 400
+    },
+    {
+      "display_name": "尼克斯城区",
+      "height": 400,
+      "map_id": 702,
+      "width": 400
+    },
+    {
+      "display_name": "伊甸大陆南方",
+      "height": 400,
+      "map_id": 703,
+      "width": 400
+    },
+    {
+      "display_name": "亚伊欧城区",
+      "height": 400,
+      "map_id": 704,
+      "width": 400
+    },
+    {
+      "display_name": "伊甸大陆东方",
+      "height": 400,
+      "map_id": 705,
+      "width": 400
+    },
+    {
+      "display_name": "弗烈顿城区",
+      "height": 400,
+      "map_id": 706,
+      "width": 400
+    },
+    {
+      "display_name": "伊甸大陆北方",
+      "height": 400,
+      "map_id": 707,
+      "width": 400
+    },
+    {
+      "display_name": "塔耳塔城区",
+      "height": 400,
+      "map_id": 708,
+      "width": 400
+    },
+    {
+      "display_name": "远古玛丽娜丝渔村",
+      "height": 150,
+      "map_id": 777,
+      "width": 150
+    },
+    {
+      "display_name": "猜谜三兄弟的家２楼",
+      "height": 50,
+      "map_id": 800,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家３楼",
+      "height": 50,
+      "map_id": 801,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家４楼",
+      "height": 50,
+      "map_id": 802,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家５楼",
+      "height": 50,
+      "map_id": 803,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家６楼",
+      "height": 50,
+      "map_id": 804,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家７楼",
+      "height": 50,
+      "map_id": 805,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家８楼",
+      "height": 50,
+      "map_id": 806,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家９楼",
+      "height": 50,
+      "map_id": 807,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１０楼",
+      "height": 50,
+      "map_id": 808,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１１楼",
+      "height": 50,
+      "map_id": 809,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１２楼",
+      "height": 50,
+      "map_id": 810,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１楼",
+      "height": 50,
+      "map_id": 811,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜大师认定场",
+      "height": 50,
+      "map_id": 812,
+      "width": 50
+    },
+    {
+      "display_name": "地图 815",
+      "height": 70,
+      "map_id": 815,
+      "width": 80
+    },
+    {
+      "display_name": "地图 816",
+      "height": 180,
+      "map_id": 816,
+      "width": 180
+    },
+    {
+      "display_name": "泪之海海底",
+      "height": 600,
+      "map_id": 817,
+      "width": 400
+    },
+    {
+      "display_name": "猜谜三兄弟的家２楼",
+      "height": 50,
+      "map_id": 820,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家３楼",
+      "height": 50,
+      "map_id": 821,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家４楼",
+      "height": 50,
+      "map_id": 822,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家５楼",
+      "height": 50,
+      "map_id": 823,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家６楼",
+      "height": 50,
+      "map_id": 824,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家７楼",
+      "height": 50,
+      "map_id": 825,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家８楼",
+      "height": 50,
+      "map_id": 826,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家９楼",
+      "height": 50,
+      "map_id": 827,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１０楼",
+      "height": 50,
+      "map_id": 828,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１１楼",
+      "height": 50,
+      "map_id": 829,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１楼",
+      "height": 50,
+      "map_id": 831,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家２楼",
+      "height": 50,
+      "map_id": 840,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家３楼",
+      "height": 50,
+      "map_id": 841,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家４楼",
+      "height": 50,
+      "map_id": 842,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家５楼",
+      "height": 50,
+      "map_id": 843,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家６楼",
+      "height": 50,
+      "map_id": 844,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家７楼",
+      "height": 50,
+      "map_id": 845,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家８楼",
+      "height": 50,
+      "map_id": 846,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家９楼",
+      "height": 50,
+      "map_id": 847,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１０楼",
+      "height": 50,
+      "map_id": 848,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１１楼",
+      "height": 50,
+      "map_id": 849,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１２楼",
+      "height": 50,
+      "map_id": 850,
+      "width": 50
+    },
+    {
+      "display_name": "猜谜三兄弟的家１楼",
+      "height": 50,
+      "map_id": 851,
+      "width": 50
+    },
+    {
+      "display_name": "接待中心",
+      "height": 30,
+      "map_id": 887,
+      "width": 70
+    },
+    {
+      "display_name": "克隆人研究中心",
+      "height": 40,
+      "map_id": 900,
+      "width": 40
+    },
+    {
+      "display_name": "精神结界[地]",
+      "height": 50,
+      "map_id": 901,
+      "width": 50
+    },
+    {
+      "display_name": "精神结界[水]",
+      "height": 50,
+      "map_id": 903,
+      "width": 50
+    },
+    {
+      "display_name": "精神结界[火]",
+      "height": 50,
+      "map_id": 905,
+      "width": 50
+    },
+    {
+      "display_name": "精神结界[风]",
+      "height": 50,
+      "map_id": 907,
+      "width": 50
+    },
+    {
+      "display_name": "仙人的小屋",
+      "height": 200,
+      "map_id": 999,
+      "width": 200
+    },
+    {
+      "display_name": "qq249414540的萨村",
+      "height": 160,
+      "map_id": 1000,
+      "width": 160
+    },
+    {
+      "display_name": "萨姆吉尔的武器店",
+      "height": 30,
+      "map_id": 1001,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔的道具店",
+      "height": 30,
+      "map_id": 1002,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔的宠物店",
+      "height": 30,
+      "map_id": 1003,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔的肉店",
+      "height": 30,
+      "map_id": 1004,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔的医院",
+      "height": 30,
+      "map_id": 1005,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔村的村长家",
+      "height": 40,
+      "map_id": 1006,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔竞技场",
+      "height": 100,
+      "map_id": 1007,
+      "width": 100
+    },
+    {
+      "display_name": "师傅的房间",
+      "height": 40,
+      "map_id": 1008,
+      "width": 40
+    },
+    {
+      "display_name": "萨姆吉尔的便利商店",
+      "height": 60,
+      "map_id": 1009,
+      "width": 40
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 1011,
+      "width": 30
+    },
+    {
+      "display_name": "聊天室柜台",
+      "height": 30,
+      "map_id": 1012,
+      "width": 30
+    },
+    {
+      "display_name": "老爷爷的家",
+      "height": 30,
+      "map_id": 1013,
+      "width": 30
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 1014,
+      "width": 30
+    },
+    {
+      "display_name": "萨姆吉尔道场柜台",
+      "height": 25,
+      "map_id": 1020,
+      "width": 25
+    },
+    {
+      "display_name": "百人联手道场",
+      "height": 144,
+      "map_id": 1021,
+      "width": 407
+    },
+    {
+      "display_name": "萨姆吉尔道场的医务室",
+      "height": 15,
+      "map_id": 1022,
+      "width": 15
+    },
+    {
+      "display_name": "萨姆吉尔庄园",
+      "height": 80,
+      "map_id": 1040,
+      "width": 80
+    },
+    {
+      "display_name": "萨姆吉尔庄园族长家",
+      "height": 20,
+      "map_id": 1041,
+      "width": 20
+    },
+    {
+      "display_name": "萨姆吉尔庄园竞技场",
+      "height": 32,
+      "map_id": 1042,
+      "width": 32
+    },
+    {
+      "display_name": "地图 1043",
+      "height": 12,
+      "map_id": 1043,
+      "width": 12
+    },
+    {
+      "display_name": "地图 1044",
+      "height": 32,
+      "map_id": 1044,
+      "width": 32
+    },
+    {
+      "display_name": "庄园专用贩售店二",
+      "height": 12,
+      "map_id": 1045,
+      "width": 12
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 12,
+      "map_id": 1046,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店一",
+      "height": 12,
+      "map_id": 1047,
+      "width": 12
+    },
+    {
+      "display_name": "庄园素材贩售店",
+      "height": 12,
+      "map_id": 1048,
+      "width": 12
+    },
+    {
+      "display_name": "qq249414540制造的市集",
+      "height": 80,
+      "map_id": 1090,
+      "width": 80
+    },
+    {
+      "display_name": "柯奥村",
+      "height": 150,
+      "map_id": 1100,
+      "width": 130
+    },
+    {
+      "display_name": "柯奥的武器店",
+      "height": 30,
+      "map_id": 1101,
+      "width": 30
+    },
+    {
+      "display_name": "柯奥的道具店",
+      "height": 30,
+      "map_id": 1102,
+      "width": 30
+    },
+    {
+      "display_name": "柯奥的宠物店",
+      "height": 30,
+      "map_id": 1103,
+      "width": 30
+    },
+    {
+      "display_name": "柯奥的肉店",
+      "height": 30,
+      "map_id": 1104,
+      "width": 30
+    },
+    {
+      "display_name": "柯奥的医院",
+      "height": 30,
+      "map_id": 1105,
+      "width": 30
+    },
+    {
+      "display_name": "柯奥的长老家",
+      "height": 30,
+      "map_id": 1106,
+      "width": 40
+    },
+    {
+      "display_name": "柯奥的道场",
+      "height": 40,
+      "map_id": 1108,
+      "width": 40
+    },
+    {
+      "display_name": "柯奥的民家",
+      "height": 30,
+      "map_id": 1112,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克村",
+      "height": 150,
+      "map_id": 1200,
+      "width": 130
+    },
+    {
+      "display_name": "柯尔克的武器店",
+      "height": 30,
+      "map_id": 1201,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的道具店",
+      "height": 30,
+      "map_id": 1202,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的宠物店",
+      "height": 30,
+      "map_id": 1203,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的肉店",
+      "height": 30,
+      "map_id": 1204,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的医院",
+      "height": 30,
+      "map_id": 1205,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的村长家",
+      "height": 30,
+      "map_id": 1206,
+      "width": 40
+    },
+    {
+      "display_name": "柯尔克的道场",
+      "height": 40,
+      "map_id": 1208,
+      "width": 40
+    },
+    {
+      "display_name": "柯尔克的便利商店",
+      "height": 60,
+      "map_id": 1209,
+      "width": 40
+    },
+    {
+      "display_name": "柯尔克的石屋",
+      "height": 30,
+      "map_id": 1210,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克坑道管理事务所",
+      "height": 30,
+      "map_id": 1212,
+      "width": 30
+    },
+    {
+      "display_name": "普拓洞穴地下一楼",
+      "height": 50,
+      "map_id": 1214,
+      "width": 50
+    },
+    {
+      "display_name": "普拓洞穴地下二楼",
+      "height": 50,
+      "map_id": 1215,
+      "width": 50
+    },
+    {
+      "display_name": "霍特尔村",
+      "height": 100,
+      "map_id": 1300,
+      "width": 100
+    },
+    {
+      "display_name": "霍特尔的武器店",
+      "height": 30,
+      "map_id": 1301,
+      "width": 30
+    },
+    {
+      "display_name": "霍特尔的道具店",
+      "height": 30,
+      "map_id": 1302,
+      "width": 30
+    },
+    {
+      "display_name": "霍特尔的宠物店",
+      "height": 30,
+      "map_id": 1303,
+      "width": 30
+    },
+    {
+      "display_name": "霍特尔的肉店",
+      "height": 30,
+      "map_id": 1304,
+      "width": 30
+    },
+    {
+      "display_name": "霍特尔的医院",
+      "height": 30,
+      "map_id": 1305,
+      "width": 30
+    },
+    {
+      "display_name": "霍特尔的长老家",
+      "height": 30,
+      "map_id": 1306,
+      "width": 40
+    },
+    {
+      "display_name": "霍特尔的道场",
+      "height": 40,
+      "map_id": 1308,
+      "width": 40
+    },
+    {
+      "display_name": "营养剂名人的家",
+      "height": 30,
+      "map_id": 1310,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦村",
+      "height": 150,
+      "map_id": 1400,
+      "width": 150
+    },
+    {
+      "display_name": "卡坦的武器店",
+      "height": 30,
+      "map_id": 1401,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦的道具店",
+      "height": 30,
+      "map_id": 1402,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦的宠物店",
+      "height": 30,
+      "map_id": 1403,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦的肉店",
+      "height": 30,
+      "map_id": 1404,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦的医院",
+      "height": 30,
+      "map_id": 1405,
+      "width": 30
+    },
+    {
+      "display_name": "卡坦的村长家",
+      "height": 35,
+      "map_id": 1406,
+      "width": 35
+    },
+    {
+      "display_name": "大厨师的厨房",
+      "height": 30,
+      "map_id": 1995,
+      "width": 30
+    },
+    {
+      "display_name": "魔法道场冰窖",
+      "height": 25,
+      "map_id": 1996,
+      "width": 25
+    },
+    {
+      "display_name": "融合宠研究中心",
+      "height": 50,
+      "map_id": 1997,
+      "width": 50
+    },
+    {
+      "display_name": "断魂工作室",
+      "height": 20,
+      "map_id": 1998,
+      "width": 20
+    },
+    {
+      "display_name": "精灵的召唤专用房",
+      "height": 30,
+      "map_id": 1999,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝渔村",
+      "height": 150,
+      "map_id": 2000,
+      "width": 150
+    },
+    {
+      "display_name": "玛丽娜丝的武器店",
+      "height": 30,
+      "map_id": 2001,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝的道具店",
+      "height": 30,
+      "map_id": 2002,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝的宠物店",
+      "height": 30,
+      "map_id": 2003,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝的肉店",
+      "height": 30,
+      "map_id": 2004,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝的医院",
+      "height": 30,
+      "map_id": 2005,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝的村长家",
+      "height": 30,
+      "map_id": 2006,
+      "width": 40
+    },
+    {
+      "display_name": "玛丽娜丝竞技场",
+      "height": 100,
+      "map_id": 2007,
+      "width": 100
+    },
+    {
+      "display_name": "玛丽娜丝的道场",
+      "height": 40,
+      "map_id": 2008,
+      "width": 40
+    },
+    {
+      "display_name": "玛丽娜丝的便利商店",
+      "height": 60,
+      "map_id": 2009,
+      "width": 40
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 2011,
+      "width": 30
+    },
+    {
+      "display_name": "聊天室柜台",
+      "height": 30,
+      "map_id": 2012,
+      "width": 30
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 2014,
+      "width": 30
+    },
+    {
+      "display_name": "玛丽娜丝道场柜台",
+      "height": 25,
+      "map_id": 2020,
+      "width": 25
+    },
+    {
+      "display_name": "玛丽娜丝的庄园",
+      "height": 80,
+      "map_id": 2030,
+      "width": 80
+    },
+    {
+      "display_name": "玛丽娜丝庄园族长家",
+      "height": 20,
+      "map_id": 2031,
+      "width": 20
+    },
+    {
+      "display_name": "玛丽娜丝庄园PK场",
+      "height": 32,
+      "map_id": 2032,
+      "width": 32
+    },
+    {
+      "display_name": "地图 2033",
+      "height": 12,
+      "map_id": 2033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 2034",
+      "height": 20,
+      "map_id": 2034,
+      "width": 20
+    },
+    {
+      "display_name": "庄园素材贩售店",
+      "height": 12,
+      "map_id": 2035,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店二",
+      "height": 12,
+      "map_id": 2036,
+      "width": 12
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 12,
+      "map_id": 2037,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店一",
+      "height": 12,
+      "map_id": 2038,
+      "width": 12
+    },
+    {
+      "display_name": "03的魔王",
+      "height": 20,
+      "map_id": 2915,
+      "width": 15
+    },
+    {
+      "display_name": "加加村",
+      "height": 150,
+      "map_id": 3000,
+      "width": 150
+    },
+    {
+      "display_name": "加加的武器店",
+      "height": 30,
+      "map_id": 3001,
+      "width": 30
+    },
+    {
+      "display_name": "加加的道具店",
+      "height": 30,
+      "map_id": 3002,
+      "width": 30
+    },
+    {
+      "display_name": "加加的宠物店",
+      "height": 30,
+      "map_id": 3003,
+      "width": 30
+    },
+    {
+      "display_name": "加加的肉店",
+      "height": 30,
+      "map_id": 3004,
+      "width": 30
+    },
+    {
+      "display_name": "加加的医院",
+      "height": 30,
+      "map_id": 3005,
+      "width": 30
+    },
+    {
+      "display_name": "加加村的村长家",
+      "height": 30,
+      "map_id": 3006,
+      "width": 40
+    },
+    {
+      "display_name": "加加的竞技场",
+      "height": 100,
+      "map_id": 3007,
+      "width": 100
+    },
+    {
+      "display_name": "师傅的房间",
+      "height": 40,
+      "map_id": 3008,
+      "width": 40
+    },
+    {
+      "display_name": "加加的便利商店",
+      "height": 60,
+      "map_id": 3009,
+      "width": 40
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 3011,
+      "width": 30
+    },
+    {
+      "display_name": "聊天室柜台",
+      "height": 30,
+      "map_id": 3012,
+      "width": 30
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 3014,
+      "width": 30
+    },
+    {
+      "display_name": "水井地下通道",
+      "height": 10,
+      "map_id": 3015,
+      "width": 30
+    },
+    {
+      "display_name": "水井地下洞窟",
+      "height": 55,
+      "map_id": 3016,
+      "width": 35
+    },
+    {
+      "display_name": "加加的道场柜台",
+      "height": 25,
+      "map_id": 3020,
+      "width": 25
+    },
+    {
+      "display_name": "百人联手道场",
+      "height": 144,
+      "map_id": 3021,
+      "width": 407
+    },
+    {
+      "display_name": "加加的道场医务室",
+      "height": 15,
+      "map_id": 3022,
+      "width": 15
+    },
+    {
+      "display_name": "加加村的庄园",
+      "height": 80,
+      "map_id": 3030,
+      "width": 80
+    },
+    {
+      "display_name": "加加村庄园族长家",
+      "height": 20,
+      "map_id": 3031,
+      "width": 20
+    },
+    {
+      "display_name": "加加村庄园PK场",
+      "height": 32,
+      "map_id": 3032,
+      "width": 32
+    },
+    {
+      "display_name": "地图 3033",
+      "height": 12,
+      "map_id": 3033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 3034",
+      "height": 18,
+      "map_id": 3034,
+      "width": 18
+    },
+    {
+      "display_name": "通用物品贩卖店店",
+      "height": 12,
+      "map_id": 3035,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店一",
+      "height": 12,
+      "map_id": 3036,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店二",
+      "height": 12,
+      "map_id": 3037,
+      "width": 12
+    },
+    {
+      "display_name": "庄园素材贩售店",
+      "height": 12,
+      "map_id": 3038,
+      "width": 12
+    },
+    {
+      "display_name": "塔姆塔姆村",
+      "height": 120,
+      "map_id": 3100,
+      "width": 120
+    },
+    {
+      "display_name": "塔姆塔姆的宠物店",
+      "height": 30,
+      "map_id": 3103,
+      "width": 30
+    },
+    {
+      "display_name": "塔姆塔姆的肉店",
+      "height": 30,
+      "map_id": 3104,
+      "width": 30
+    },
+    {
+      "display_name": "塔姆塔姆的医院",
+      "height": 30,
+      "map_id": 3105,
+      "width": 30
+    },
+    {
+      "display_name": "塔姆塔姆的村长家",
+      "height": 40,
+      "map_id": 3106,
+      "width": 30
+    },
+    {
+      "display_name": "塔姆塔姆的便利商店",
+      "height": 60,
+      "map_id": 3109,
+      "width": 40
+    },
+    {
+      "display_name": "塔姆塔姆的民家",
+      "height": 30,
+      "map_id": 3110,
+      "width": 30
+    },
+    {
+      "display_name": "多多村",
+      "height": 120,
+      "map_id": 3200,
+      "width": 120
+    },
+    {
+      "display_name": "多多的宠物店",
+      "height": 30,
+      "map_id": 3203,
+      "width": 30
+    },
+    {
+      "display_name": "多多的肉店",
+      "height": 30,
+      "map_id": 3204,
+      "width": 30
+    },
+    {
+      "display_name": "多多的医院",
+      "height": 30,
+      "map_id": 3205,
+      "width": 30
+    },
+    {
+      "display_name": "多多的村长家",
+      "height": 40,
+      "map_id": 3206,
+      "width": 30
+    },
+    {
+      "display_name": "多多的道场",
+      "height": 40,
+      "map_id": 3208,
+      "width": 40
+    },
+    {
+      "display_name": "多多的便利商店",
+      "height": 60,
+      "map_id": 3209,
+      "width": 40
+    },
+    {
+      "display_name": "乌鲁力村",
+      "height": 120,
+      "map_id": 3300,
+      "width": 120
+    },
+    {
+      "display_name": "乌鲁力的宠物店",
+      "height": 30,
+      "map_id": 3303,
+      "width": 30
+    },
+    {
+      "display_name": "乌鲁力的肉店",
+      "height": 30,
+      "map_id": 3304,
+      "width": 30
+    },
+    {
+      "display_name": "乌鲁力的医院",
+      "height": 30,
+      "map_id": 3305,
+      "width": 30
+    },
+    {
+      "display_name": "乌鲁力的村长家",
+      "height": 30,
+      "map_id": 3306,
+      "width": 30
+    },
+    {
+      "display_name": "乌鲁力的道场",
+      "height": 30,
+      "map_id": 3308,
+      "width": 30
+    },
+    {
+      "display_name": "乌鲁力的便利商店",
+      "height": 30,
+      "map_id": 3309,
+      "width": 30
+    },
+    {
+      "display_name": "奇喀喀村",
+      "height": 120,
+      "map_id": 3400,
+      "width": 120
+    },
+    {
+      "display_name": "奇喀喀的宠物店",
+      "height": 30,
+      "map_id": 3403,
+      "width": 30
+    },
+    {
+      "display_name": "奇喀喀的肉店",
+      "height": 30,
+      "map_id": 3404,
+      "width": 30
+    },
+    {
+      "display_name": "奇喀喀的医院",
+      "height": 30,
+      "map_id": 3405,
+      "width": 30
+    },
+    {
+      "display_name": "奇喀喀的村长家",
+      "height": 30,
+      "map_id": 3406,
+      "width": 40
+    },
+    {
+      "display_name": "奇喀喀的便利商店",
+      "height": 60,
+      "map_id": 3409,
+      "width": 40
+    },
+    {
+      "display_name": "奇喀喀的民家",
+      "height": 30,
+      "map_id": 3412,
+      "width": 30
+    },
+    {
+      "display_name": "森林的独栋房屋",
+      "height": 30,
+      "map_id": 3413,
+      "width": 30
+    },
+    {
+      "display_name": "qq249414540的主题卡村",
+      "height": 150,
+      "map_id": 4000,
+      "width": 150
+    },
+    {
+      "display_name": "卡鲁它那的武器店",
+      "height": 30,
+      "map_id": 4001,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁它那的道具店",
+      "height": 30,
+      "map_id": 4002,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁它那的宠物店",
+      "height": 30,
+      "map_id": 4003,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁它那的肉店",
+      "height": 30,
+      "map_id": 4004,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁它那的医院",
+      "height": 30,
+      "map_id": 4005,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁他那村的村长家",
+      "height": 40,
+      "map_id": 4006,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁它那的竞技场",
+      "height": 100,
+      "map_id": 4007,
+      "width": 100
+    },
+    {
+      "display_name": "卡鲁它那的道场",
+      "height": 40,
+      "map_id": 4008,
+      "width": 40
+    },
+    {
+      "display_name": "卡鲁它那的便利商店",
+      "height": 60,
+      "map_id": 4009,
+      "width": 40
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 4011,
+      "width": 30
+    },
+    {
+      "display_name": "聊天室柜台",
+      "height": 30,
+      "map_id": 4012,
+      "width": 30
+    },
+    {
+      "display_name": "长毛象快递",
+      "height": 30,
+      "map_id": 4014,
+      "width": 30
+    },
+    {
+      "display_name": "卡鲁他那道场柜台",
+      "height": 25,
+      "map_id": 4020,
+      "width": 25
+    },
+    {
+      "display_name": "卡鲁它那庄园",
+      "height": 80,
+      "map_id": 4030,
+      "width": 80
+    },
+    {
+      "display_name": "卡鲁它那庄园族长家",
+      "height": 20,
+      "map_id": 4031,
+      "width": 20
+    },
+    {
+      "display_name": "卡鲁它那庄园PK场",
+      "height": 32,
+      "map_id": 4032,
+      "width": 32
+    },
+    {
+      "display_name": "地图 4033",
+      "height": 12,
+      "map_id": 4033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 4034",
+      "height": 18,
+      "map_id": 4034,
+      "width": 18
+    },
+    {
+      "display_name": "庄园专用贩售店一",
+      "height": 12,
+      "map_id": 4035,
+      "width": 12
+    },
+    {
+      "display_name": "庄园素材贩卖店",
+      "height": 12,
+      "map_id": 4036,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩售店二",
+      "height": 12,
+      "map_id": 4037,
+      "width": 12
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 12,
+      "map_id": 4038,
+      "width": 12
+    },
+    {
+      "display_name": "福尔德村",
+      "height": 90,
+      "map_id": 5000,
+      "width": 90
+    },
+    {
+      "display_name": "福尔德的杂货店",
+      "height": 30,
+      "map_id": 5001,
+      "width": 40
+    },
+    {
+      "display_name": "福尔德的宠物店兼肉店",
+      "height": 30,
+      "map_id": 5003,
+      "width": 40
+    },
+    {
+      "display_name": "福尔德的长老家",
+      "height": 30,
+      "map_id": 5005,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸庄园",
+      "height": 80,
+      "map_id": 5030,
+      "width": 80
+    },
+    {
+      "display_name": "伊甸庄园族长家",
+      "height": 20,
+      "map_id": 5031,
+      "width": 20
+    },
+    {
+      "display_name": "伊甸庄园竞技场",
+      "height": 40,
+      "map_id": 5032,
+      "width": 40
+    },
+    {
+      "display_name": "地图 5033",
+      "height": 20,
+      "map_id": 5033,
+      "width": 20
+    },
+    {
+      "display_name": "地图 5034",
+      "height": 35,
+      "map_id": 5034,
+      "width": 35
+    },
+    {
+      "display_name": "庄园专用贩售店一",
+      "height": 12,
+      "map_id": 5035,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专用贩卖店二",
+      "height": 15,
+      "map_id": 5036,
+      "width": 15
+    },
+    {
+      "display_name": "庄园素材贩卖店",
+      "height": 12,
+      "map_id": 5037,
+      "width": 12
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 12,
+      "map_id": 5038,
+      "width": 12
+    },
+    {
+      "display_name": "达那村",
+      "height": 90,
+      "map_id": 5100,
+      "width": 90
+    },
+    {
+      "display_name": "大厅 西",
+      "height": 50,
+      "map_id": 5101,
+      "width": 50
+    },
+    {
+      "display_name": "大厅 东",
+      "height": 30,
+      "map_id": 5103,
+      "width": 30
+    },
+    {
+      "display_name": "达那的医院",
+      "height": 30,
+      "map_id": 5105,
+      "width": 30
+    },
+    {
+      "display_name": "长老房间",
+      "height": 50,
+      "map_id": 5106,
+      "width": 30
+    },
+    {
+      "display_name": "地图 5111",
+      "height": 70,
+      "map_id": 5111,
+      "width": 70
+    },
+    {
+      "display_name": "避难洞窟",
+      "height": 30,
+      "map_id": 5500,
+      "width": 50
+    },
+    {
+      "display_name": "水坝南方洞窟",
+      "height": 60,
+      "map_id": 5501,
+      "width": 60
+    },
+    {
+      "display_name": "水坝南方洞窟地下一楼",
+      "height": 60,
+      "map_id": 5502,
+      "width": 60
+    },
+    {
+      "display_name": "水坝南方洞窟地下二楼",
+      "height": 100,
+      "map_id": 5503,
+      "width": 60
+    },
+    {
+      "display_name": "水坝洞窟底层",
+      "height": 200,
+      "map_id": 5504,
+      "width": 20
+    },
+    {
+      "display_name": "水坝北方洞窟地下二楼",
+      "height": 100,
+      "map_id": 5505,
+      "width": 60
+    },
+    {
+      "display_name": "水坝北方洞窟地下一楼",
+      "height": 60,
+      "map_id": 5506,
+      "width": 60
+    },
+    {
+      "display_name": "波拉山谷",
+      "height": 100,
+      "map_id": 5507,
+      "width": 100
+    },
+    {
+      "display_name": "波拉山顶通道",
+      "height": 60,
+      "map_id": 5508,
+      "width": 60
+    },
+    {
+      "display_name": "波拉山顶",
+      "height": 70,
+      "map_id": 5509,
+      "width": 50
+    },
+    {
+      "display_name": "龙穴门口",
+      "height": 60,
+      "map_id": 5510,
+      "width": 60
+    },
+    {
+      "display_name": "龙穴",
+      "height": 30,
+      "map_id": 5511,
+      "width": 30
+    },
+    {
+      "display_name": "海底洞窟",
+      "height": 60,
+      "map_id": 5530,
+      "width": 60
+    },
+    {
+      "display_name": "泰坦的部队驻地",
+      "height": 40,
+      "map_id": 5532,
+      "width": 40
+    },
+    {
+      "display_name": "爱丽儿部队驻地",
+      "height": 60,
+      "map_id": 5533,
+      "width": 60
+    },
+    {
+      "display_name": "爱丽儿部队士兵房间",
+      "height": 20,
+      "map_id": 5534,
+      "width": 15
+    },
+    {
+      "display_name": "爱丽儿房间",
+      "height": 12,
+      "map_id": 5535,
+      "width": 12
+    },
+    {
+      "display_name": "米兰达部队驻地",
+      "height": 60,
+      "map_id": 5536,
+      "width": 60
+    },
+    {
+      "display_name": "米兰达房间",
+      "height": 12,
+      "map_id": 5537,
+      "width": 12
+    },
+    {
+      "display_name": "米兰达部队士兵房间",
+      "height": 15,
+      "map_id": 5538,
+      "width": 20
+    },
+    {
+      "display_name": "波拉岛",
+      "height": 800,
+      "map_id": 5540,
+      "width": 800
+    },
+    {
+      "display_name": "泰坦洞穴",
+      "height": 40,
+      "map_id": 5541,
+      "width": 50
+    },
+    {
+      "display_name": "爱丽考古队驻地",
+      "height": 60,
+      "map_id": 5542,
+      "width": 60
+    },
+    {
+      "display_name": "米兰达机场",
+      "height": 60,
+      "map_id": 5543,
+      "width": 60
+    },
+    {
+      "display_name": "迷失之海",
+      "height": 200,
+      "map_id": 5560,
+      "width": 200
+    },
+    {
+      "display_name": "浩瀚之洋",
+      "height": 200,
+      "map_id": 5561,
+      "width": 200
+    },
+    {
+      "display_name": "水坝遗迹南方洞窟",
+      "height": 60,
+      "map_id": 5570,
+      "width": 60
+    },
+    {
+      "display_name": "水坝遗迹南方洞窟地下一楼",
+      "height": 60,
+      "map_id": 5571,
+      "width": 60
+    },
+    {
+      "display_name": "水坝遗迹南方洞窟地下二楼",
+      "height": 100,
+      "map_id": 5572,
+      "width": 60
+    },
+    {
+      "display_name": "水坝遗迹洞窟底层",
+      "height": 200,
+      "map_id": 5573,
+      "width": 20
+    },
+    {
+      "display_name": "水坝遗迹北方洞窟地下二楼",
+      "height": 100,
+      "map_id": 5574,
+      "width": 60
+    },
+    {
+      "display_name": "水坝遗迹北方洞窟地下一楼",
+      "height": 60,
+      "map_id": 5575,
+      "width": 60
+    },
+    {
+      "display_name": "波拉山谷",
+      "height": 100,
+      "map_id": 5576,
+      "width": 100
+    },
+    {
+      "display_name": "训练师的住所",
+      "height": 50,
+      "map_id": 5577,
+      "width": 50
+    },
+    {
+      "display_name": "训练师的住所",
+      "height": 50,
+      "map_id": 5578,
+      "width": 50
+    },
+    {
+      "display_name": "伊尼机场",
+      "height": 30,
+      "map_id": 5579,
+      "width": 30
+    },
+    {
+      "display_name": "波拉山谷",
+      "height": 100,
+      "map_id": 5580,
+      "width": 100
+    },
+    {
+      "display_name": "天空之境",
+      "height": 150,
+      "map_id": 5581,
+      "width": 150
+    },
+    {
+      "display_name": "波拉山谷",
+      "height": 100,
+      "map_id": 5582,
+      "width": 100
+    },
+    {
+      "display_name": "奇努伊村",
+      "height": 117,
+      "map_id": 6000,
+      "width": 92
+    },
+    {
+      "display_name": "奇努伊的肉店",
+      "height": 30,
+      "map_id": 6004,
+      "width": 30
+    },
+    {
+      "display_name": "奇努伊的医院",
+      "height": 30,
+      "map_id": 6005,
+      "width": 30
+    },
+    {
+      "display_name": "奇努伊的村长家",
+      "height": 40,
+      "map_id": 6006,
+      "width": 30
+    },
+    {
+      "display_name": "奇努伊的便利商店",
+      "height": 60,
+      "map_id": 6009,
+      "width": 40
+    },
+    {
+      "display_name": "塔耳塔庄园",
+      "height": 80,
+      "map_id": 6030,
+      "width": 80
+    },
+    {
+      "display_name": "塔耳塔庄园族长家",
+      "height": 20,
+      "map_id": 6031,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔庄园竞技场",
+      "height": 32,
+      "map_id": 6032,
+      "width": 32
+    },
+    {
+      "display_name": "地图 6033",
+      "height": 12,
+      "map_id": 6033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 6034",
+      "height": 32,
+      "map_id": 6034,
+      "width": 32
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 10,
+      "map_id": 6035,
+      "width": 15
+    },
+    {
+      "display_name": "庄园专用贩卖店一",
+      "height": 12,
+      "map_id": 6036,
+      "width": 20
+    },
+    {
+      "display_name": "庄园专用贩卖店二",
+      "height": 10,
+      "map_id": 6037,
+      "width": 15
+    },
+    {
+      "display_name": "庄园防具贩卖店",
+      "height": 10,
+      "map_id": 6039,
+      "width": 16
+    },
+    {
+      "display_name": "庄园素材贩卖店",
+      "height": 15,
+      "map_id": 6040,
+      "width": 15
+    },
+    {
+      "display_name": "塔耳塔庄园民房",
+      "height": 15,
+      "map_id": 6041,
+      "width": 15
+    },
+    {
+      "display_name": "伊甸园",
+      "height": 200,
+      "map_id": 7000,
+      "width": 200
+    },
+    {
+      "display_name": "动物园",
+      "height": 60,
+      "map_id": 7001,
+      "width": 50
+    },
+    {
+      "display_name": "伊甸游乐场",
+      "height": 80,
+      "map_id": 7002,
+      "width": 60
+    },
+    {
+      "display_name": "轮盘游乐间",
+      "height": 30,
+      "map_id": 7003,
+      "width": 30
+    },
+    {
+      "display_name": "竞速场",
+      "height": 50,
+      "map_id": 7005,
+      "width": 50
+    },
+    {
+      "display_name": "宠物竞技场",
+      "height": 40,
+      "map_id": 7006,
+      "width": 40
+    },
+    {
+      "display_name": "格斗竞技场",
+      "height": 50,
+      "map_id": 7007,
+      "width": 50
+    },
+    {
+      "display_name": "骰子游乐间",
+      "height": 25,
+      "map_id": 7008,
+      "width": 25
+    },
+    {
+      "display_name": "宠物店",
+      "height": 16,
+      "map_id": 7009,
+      "width": 18
+    },
+    {
+      "display_name": "医院",
+      "height": 18,
+      "map_id": 7010,
+      "width": 20
+    },
+    {
+      "display_name": "肉店",
+      "height": 15,
+      "map_id": 7011,
+      "width": 12
+    },
+    {
+      "display_name": "旅馆",
+      "height": 25,
+      "map_id": 7012,
+      "width": 30
+    },
+    {
+      "display_name": "伊甸员工宿舍",
+      "height": 20,
+      "map_id": 7013,
+      "width": 30
+    },
+    {
+      "display_name": "伊甸员工宿舍",
+      "height": 25,
+      "map_id": 7014,
+      "width": 20
+    },
+    {
+      "display_name": "林务局",
+      "height": 20,
+      "map_id": 7015,
+      "width": 25
+    },
+    {
+      "display_name": "伊甸训练所",
+      "height": 18,
+      "map_id": 7016,
+      "width": 20
+    },
+    {
+      "display_name": "民房",
+      "height": 15,
+      "map_id": 7017,
+      "width": 18
+    },
+    {
+      "display_name": "民房",
+      "height": 15,
+      "map_id": 7018,
+      "width": 18
+    },
+    {
+      "display_name": "民房",
+      "height": 15,
+      "map_id": 7019,
+      "width": 18
+    },
+    {
+      "display_name": "王子的房间",
+      "height": 15,
+      "map_id": 7020,
+      "width": 18
+    },
+    {
+      "display_name": "伊甸乐园主人官邸",
+      "height": 50,
+      "map_id": 7021,
+      "width": 50
+    },
+    {
+      "display_name": "艾巴登地下宫殿",
+      "height": 40,
+      "map_id": 7022,
+      "width": 25
+    },
+    {
+      "display_name": "艾巴登地下宫殿",
+      "height": 40,
+      "map_id": 7023,
+      "width": 25
+    },
+    {
+      "display_name": "林务局",
+      "height": 20,
+      "map_id": 7024,
+      "width": 25
+    },
+    {
+      "display_name": "饲养丛林",
+      "height": 150,
+      "map_id": 7025,
+      "width": 150
+    },
+    {
+      "display_name": "地图 7026",
+      "height": 30,
+      "map_id": 7026,
+      "width": 30
+    },
+    {
+      "display_name": "尼克斯庄园",
+      "height": 88,
+      "map_id": 7030,
+      "width": 88
+    },
+    {
+      "display_name": "尼克斯庄园族长家|0",
+      "height": 20,
+      "map_id": 7031,
+      "width": 20
+    },
+    {
+      "display_name": "尼克斯庄园竞技场",
+      "height": 32,
+      "map_id": 7032,
+      "width": 32
+    },
+    {
+      "display_name": "地图 7033",
+      "height": 12,
+      "map_id": 7033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 7034",
+      "height": 30,
+      "map_id": 7034,
+      "width": 30
+    },
+    {
+      "display_name": "庄园专用贩卖店二",
+      "height": 15,
+      "map_id": 7035,
+      "width": 15
+    },
+    {
+      "display_name": "庄园素材贩卖店",
+      "height": 11,
+      "map_id": 7036,
+      "width": 11
+    },
+    {
+      "display_name": "庄园专用贩卖店一",
+      "height": 19,
+      "map_id": 7037,
+      "width": 15
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 11,
+      "map_id": 7038,
+      "width": 11
+    },
+    {
+      "display_name": "塔耳塔地城入口",
+      "height": 30,
+      "map_id": 7100,
+      "width": 30
+    },
+    {
+      "display_name": "道场柜台",
+      "height": 25,
+      "map_id": 7101,
+      "width": 25
+    },
+    {
+      "display_name": "道场的医务室",
+      "height": 15,
+      "map_id": 7102,
+      "width": 15
+    },
+    {
+      "display_name": "魔法道场师傅的房间",
+      "height": 40,
+      "map_id": 7103,
+      "width": 40
+    },
+    {
+      "display_name": "魔法道场",
+      "height": 144,
+      "map_id": 7104,
+      "width": 407
+    },
+    {
+      "display_name": "塔耳塔地城东南区",
+      "height": 40,
+      "map_id": 7105,
+      "width": 40
+    },
+    {
+      "display_name": "塔耳塔地城东方通道",
+      "height": 20,
+      "map_id": 7106,
+      "width": 10
+    },
+    {
+      "display_name": "塔耳塔地城东北区",
+      "height": 30,
+      "map_id": 7107,
+      "width": 30
+    },
+    {
+      "display_name": "塔耳塔地城北方通道",
+      "height": 15,
+      "map_id": 7108,
+      "width": 25
+    },
+    {
+      "display_name": "塔耳塔地城西北区",
+      "height": 30,
+      "map_id": 7109,
+      "width": 30
+    },
+    {
+      "display_name": "塔耳塔地城西方通道",
+      "height": 20,
+      "map_id": 7110,
+      "width": 10
+    },
+    {
+      "display_name": "塔耳塔地城西南区",
+      "height": 40,
+      "map_id": 7111,
+      "width": 40
+    },
+    {
+      "display_name": "塔耳塔地城中央区",
+      "height": 30,
+      "map_id": 7112,
+      "width": 30
+    },
+    {
+      "display_name": "塔耳塔肉店",
+      "height": 15,
+      "map_id": 7116,
+      "width": 15
+    },
+    {
+      "display_name": "塔耳塔武器店",
+      "height": 20,
+      "map_id": 7117,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔便利商店",
+      "height": 40,
+      "map_id": 7118,
+      "width": 30
+    },
+    {
+      "display_name": "塔耳塔旅馆",
+      "height": 25,
+      "map_id": 7119,
+      "width": 35
+    },
+    {
+      "display_name": "塔耳塔医院",
+      "height": 20,
+      "map_id": 7120,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔宠物店",
+      "height": 10,
+      "map_id": 7121,
+      "width": 15
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 15,
+      "map_id": 7122,
+      "width": 15
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 12,
+      "map_id": 7123,
+      "width": 12
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 15,
+      "map_id": 7124,
+      "width": 15
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 12,
+      "map_id": 7125,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 10,
+      "map_id": 7126,
+      "width": 16
+    },
+    {
+      "display_name": "塔耳塔民房",
+      "height": 12,
+      "map_id": 7127,
+      "width": 12
+    },
+    {
+      "display_name": "地图 7128",
+      "height": 40,
+      "map_id": 7128,
+      "width": 60
+    },
+    {
+      "display_name": "塔耳塔战士团",
+      "height": 40,
+      "map_id": 7129,
+      "width": 40
+    },
+    {
+      "display_name": "塔耳塔战士团餐厅",
+      "height": 20,
+      "map_id": 7130,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔战士团餐厅",
+      "height": 20,
+      "map_id": 7131,
+      "width": 20
+    },
+    {
+      "display_name": "塔耳塔战士团餐厅",
+      "height": 20,
+      "map_id": 7132,
+      "width": 20
+    },
+    {
+      "display_name": "英嘉的房间",
+      "height": 20,
+      "map_id": 7133,
+      "width": 20
+    },
+    {
+      "display_name": "贫民窟",
+      "height": 40,
+      "map_id": 7134,
+      "width": 40
+    },
+    {
+      "display_name": "贫民洞窟地下通道",
+      "height": 15,
+      "map_id": 7135,
+      "width": 15
+    },
+    {
+      "display_name": "贫民窟",
+      "height": 40,
+      "map_id": 7136,
+      "width": 40
+    },
+    {
+      "display_name": "尼克斯水城",
+      "height": 120,
+      "map_id": 7200,
+      "width": 120
+    },
+    {
+      "display_name": "尼克斯肉店",
+      "height": 15,
+      "map_id": 7201,
+      "width": 15
+    },
+    {
+      "display_name": "尼克斯便利商店",
+      "height": 20,
+      "map_id": 7202,
+      "width": 30
+    },
+    {
+      "display_name": "尼克斯旅馆",
+      "height": 40,
+      "map_id": 7203,
+      "width": 40
+    },
+    {
+      "display_name": "尼克斯医院",
+      "height": 18,
+      "map_id": 7204,
+      "width": 18
+    },
+    {
+      "display_name": "尼克斯宠物店",
+      "height": 15,
+      "map_id": 7205,
+      "width": 15
+    },
+    {
+      "display_name": "尼克斯特产店",
+      "height": 30,
+      "map_id": 7206,
+      "width": 30
+    },
+    {
+      "display_name": "地图 7207",
+      "height": 11,
+      "map_id": 7207,
+      "width": 11
+    },
+    {
+      "display_name": "尼克斯民房",
+      "height": 14,
+      "map_id": 7208,
+      "width": 14
+    },
+    {
+      "display_name": "尼克斯民房",
+      "height": 15,
+      "map_id": 7209,
+      "width": 15
+    },
+    {
+      "display_name": "地图 7210",
+      "height": 11,
+      "map_id": 7210,
+      "width": 11
+    },
+    {
+      "display_name": "尼克斯民房",
+      "height": 30,
+      "map_id": 7211,
+      "width": 30
+    },
+    {
+      "display_name": "尼克斯民房",
+      "height": 30,
+      "map_id": 7212,
+      "width": 30
+    },
+    {
+      "display_name": "地图 7213",
+      "height": 11,
+      "map_id": 7213,
+      "width": 11
+    },
+    {
+      "display_name": "地图 7214",
+      "height": 11,
+      "map_id": 7214,
+      "width": 11
+    },
+    {
+      "display_name": "尼克斯王宫",
+      "height": 50,
+      "map_id": 7215,
+      "width": 50
+    },
+    {
+      "display_name": "水灵神殿",
+      "height": 30,
+      "map_id": 7217,
+      "width": 30
+    },
+    {
+      "display_name": "弗烈顿火城",
+      "height": 150,
+      "map_id": 7300,
+      "width": 150
+    },
+    {
+      "display_name": "火山道场",
+      "height": 150,
+      "map_id": 7301,
+      "width": 100
+    },
+    {
+      "display_name": "火山祭坛",
+      "height": 45,
+      "map_id": 7302,
+      "width": 45
+    },
+    {
+      "display_name": "弗烈顿火城的民房",
+      "height": 20,
+      "map_id": 7303,
+      "width": 20
+    },
+    {
+      "display_name": "弗烈顿火城的武器店",
+      "height": 20,
+      "map_id": 7304,
+      "width": 20
+    },
+    {
+      "display_name": "弗烈顿火城的旅馆",
+      "height": 25,
+      "map_id": 7305,
+      "width": 30
+    },
+    {
+      "display_name": "弗烈顿火城的宠物店",
+      "height": 16,
+      "map_id": 7306,
+      "width": 18
+    },
+    {
+      "display_name": "弗烈顿火城的民房",
+      "height": 15,
+      "map_id": 7307,
+      "width": 18
+    },
+    {
+      "display_name": "弗烈顿火城的肉店",
+      "height": 15,
+      "map_id": 7308,
+      "width": 12
+    },
+    {
+      "display_name": "弗烈顿火城的便利店",
+      "height": 30,
+      "map_id": 7309,
+      "width": 30
+    },
+    {
+      "display_name": "弗烈顿火城的医院",
+      "height": 18,
+      "map_id": 7310,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村",
+      "height": 110,
+      "map_id": 7350,
+      "width": 110
+    },
+    {
+      "display_name": "12年前蒙达村",
+      "height": 110,
+      "map_id": 7351,
+      "width": 110
+    },
+    {
+      "display_name": "蒙达山",
+      "height": 100,
+      "map_id": 7352,
+      "width": 100
+    },
+    {
+      "display_name": "蒙达村村长家",
+      "height": 34,
+      "map_id": 7353,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村的花店",
+      "height": 20,
+      "map_id": 7354,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村肉店",
+      "height": 20,
+      "map_id": 7355,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村的民房",
+      "height": 20,
+      "map_id": 7356,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村的民房",
+      "height": 20,
+      "map_id": 7357,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村的民房",
+      "height": 25,
+      "map_id": 7358,
+      "width": 20
+    },
+    {
+      "display_name": "蒙达村的民房",
+      "height": 20,
+      "map_id": 7359,
+      "width": 20
+    },
+    {
+      "display_name": "亚伊欧风城",
+      "height": 160,
+      "map_id": 7400,
+      "width": 160
+    },
+    {
+      "display_name": "亚伊欧王宫",
+      "height": 50,
+      "map_id": 7401,
+      "width": 50
+    },
+    {
+      "display_name": "凯拉村",
+      "height": 150,
+      "map_id": 7402,
+      "width": 200
+    },
+    {
+      "display_name": "亚伊欧的民房",
+      "height": 30,
+      "map_id": 7403,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧的民房",
+      "height": 30,
+      "map_id": 7404,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧风城的宠物店",
+      "height": 30,
+      "map_id": 7405,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧风城的医院",
+      "height": 30,
+      "map_id": 7406,
+      "width": 40
+    },
+    {
+      "display_name": "亚伊欧风城的旅馆",
+      "height": 30,
+      "map_id": 7407,
+      "width": 40
+    },
+    {
+      "display_name": "亚伊欧风城的武器店",
+      "height": 30,
+      "map_id": 7408,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧风城便利店",
+      "height": 60,
+      "map_id": 7409,
+      "width": 40
+    },
+    {
+      "display_name": "亚伊欧风城的肉店",
+      "height": 30,
+      "map_id": 7410,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧王宫",
+      "height": 50,
+      "map_id": 7411,
+      "width": 50
+    },
+    {
+      "display_name": "亚伊欧王宫",
+      "height": 50,
+      "map_id": 7412,
+      "width": 50
+    },
+    {
+      "display_name": "地图 7420",
+      "height": 15,
+      "map_id": 7420,
+      "width": 15
+    },
+    {
+      "display_name": "地图 7421",
+      "height": 18,
+      "map_id": 7421,
+      "width": 18
+    },
+    {
+      "display_name": "地图 7422",
+      "height": 18,
+      "map_id": 7422,
+      "width": 16
+    },
+    {
+      "display_name": "地图 7423",
+      "height": 12,
+      "map_id": 7423,
+      "width": 12
+    },
+    {
+      "display_name": "地图 7424",
+      "height": 12,
+      "map_id": 7424,
+      "width": 12
+    },
+    {
+      "display_name": "地图 7425",
+      "height": 30,
+      "map_id": 7425,
+      "width": 40
+    },
+    {
+      "display_name": "迷雾森林",
+      "height": 100,
+      "map_id": 7450,
+      "width": 100
+    },
+    {
+      "display_name": "地图 7451",
+      "height": 100,
+      "map_id": 7451,
+      "width": 100
+    },
+    {
+      "display_name": "小猪森林",
+      "height": 60,
+      "map_id": 7452,
+      "width": 60
+    },
+    {
+      "display_name": "伐木工头的房间",
+      "height": 15,
+      "map_id": 7453,
+      "width": 15
+    },
+    {
+      "display_name": "伐木工头的房间",
+      "height": 15,
+      "map_id": 7454,
+      "width": 15
+    },
+    {
+      "display_name": "十二年前凯菈村",
+      "height": 150,
+      "map_id": 7455,
+      "width": 100
+    },
+    {
+      "display_name": "海盗船底层",
+      "height": 18,
+      "map_id": 7456,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船底层",
+      "height": 18,
+      "map_id": 7457,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船底层",
+      "height": 18,
+      "map_id": 7458,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船上层",
+      "height": 18,
+      "map_id": 7459,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船上层",
+      "height": 18,
+      "map_id": 7460,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船上层",
+      "height": 18,
+      "map_id": 7461,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船上层",
+      "height": 18,
+      "map_id": 7462,
+      "width": 18
+    },
+    {
+      "display_name": "海盗船上层",
+      "height": 18,
+      "map_id": 7463,
+      "width": 18
+    },
+    {
+      "display_name": "瑞尔亚斯之都",
+      "height": 100,
+      "map_id": 7500,
+      "width": 100
+    },
+    {
+      "display_name": "瑞尔亚斯的武器店",
+      "height": 30,
+      "map_id": 7501,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的道具店",
+      "height": 30,
+      "map_id": 7502,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的训练所",
+      "height": 30,
+      "map_id": 7503,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的肉店",
+      "height": 30,
+      "map_id": 7504,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的医院",
+      "height": 30,
+      "map_id": 7505,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的首长家",
+      "height": 40,
+      "map_id": 7506,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的学习厅",
+      "height": 30,
+      "map_id": 7507,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯的议会厅",
+      "height": 50,
+      "map_id": 7508,
+      "width": 50
+    },
+    {
+      "display_name": "瑞尔亚斯的便利商店",
+      "height": 60,
+      "map_id": 7509,
+      "width": 40
+    },
+    {
+      "display_name": "瑞尔亚斯的研究院",
+      "height": 30,
+      "map_id": 7511,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7512,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7513,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7514,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7515,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7516,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7518,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7519,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7520,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7521,
+      "width": 30
+    },
+    {
+      "display_name": "瑞尔亚斯庄园",
+      "height": 100,
+      "map_id": 7530,
+      "width": 100
+    },
+    {
+      "display_name": "瑞尔亚斯庄园族长家",
+      "height": 20,
+      "map_id": 7531,
+      "width": 20
+    },
+    {
+      "display_name": "瑞尔亚斯庄园竞技场",
+      "height": 32,
+      "map_id": 7532,
+      "width": 32
+    },
+    {
+      "display_name": "庄园素材贩售店",
+      "height": 12,
+      "map_id": 7535,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专卖店一",
+      "height": 12,
+      "map_id": 7536,
+      "width": 12
+    },
+    {
+      "display_name": "庄园素通用售店",
+      "height": 12,
+      "map_id": 7537,
+      "width": 12
+    },
+    {
+      "display_name": "庄园专卖店二",
+      "height": 30,
+      "map_id": 7538,
+      "width": 30
+    },
+    {
+      "display_name": "无息之境",
+      "height": 300,
+      "map_id": 7600,
+      "width": 300
+    },
+    {
+      "display_name": "史东尔换气道",
+      "height": 60,
+      "map_id": 8000,
+      "width": 60
+    },
+    {
+      "display_name": "史东尔洞窟地下一楼|5",
+      "height": 80,
+      "map_id": 8001,
+      "width": 70
+    },
+    {
+      "display_name": "史东尔洞窟地下二楼|5",
+      "height": 50,
+      "map_id": 8002,
+      "width": 60
+    },
+    {
+      "display_name": "史东尔洞窟地下三楼|5",
+      "height": 60,
+      "map_id": 8003,
+      "width": 80
+    },
+    {
+      "display_name": "史东尔洞窟地下四楼|5",
+      "height": 80,
+      "map_id": 8004,
+      "width": 70
+    },
+    {
+      "display_name": "史东尔洞窟地下五楼|5",
+      "height": 60,
+      "map_id": 8005,
+      "width": 70
+    },
+    {
+      "display_name": "史东尔洞窟地下六楼|5",
+      "height": 80,
+      "map_id": 8006,
+      "width": 70
+    },
+    {
+      "display_name": "沉船",
+      "height": 60,
+      "map_id": 8007,
+      "width": 60
+    },
+    {
+      "display_name": "地图 8008",
+      "height": 40,
+      "map_id": 8008,
+      "width": 40
+    },
+    {
+      "display_name": "沙己夫换气道",
+      "height": 60,
+      "map_id": 8009,
+      "width": 60
+    },
+    {
+      "display_name": "沙己夫洞窟地下一楼|5",
+      "height": 70,
+      "map_id": 8010,
+      "width": 80
+    },
+    {
+      "display_name": "沙己夫洞窟地下二楼|5",
+      "height": 70,
+      "map_id": 8011,
+      "width": 90
+    },
+    {
+      "display_name": "沙己夫洞窟地下三楼|5",
+      "height": 50,
+      "map_id": 8012,
+      "width": 70
+    },
+    {
+      "display_name": "沙己夫洞窟地下四楼|5",
+      "height": 80,
+      "map_id": 8013,
+      "width": 70
+    },
+    {
+      "display_name": "沙己夫洞窟地下五楼|5",
+      "height": 90,
+      "map_id": 8014,
+      "width": 80
+    },
+    {
+      "display_name": "海底洞窟",
+      "height": 20,
+      "map_id": 8015,
+      "width": 20
+    },
+    {
+      "display_name": "地图 8016",
+      "height": 60,
+      "map_id": 8016,
+      "width": 60
+    },
+    {
+      "display_name": "地图 8017",
+      "height": 50,
+      "map_id": 8017,
+      "width": 50
+    },
+    {
+      "display_name": "地图 8018",
+      "height": 30,
+      "map_id": 8018,
+      "width": 30
+    },
+    {
+      "display_name": "地图 8019",
+      "height": 30,
+      "map_id": 8019,
+      "width": 30
+    },
+    {
+      "display_name": "通四村的会员区",
+      "height": 40,
+      "map_id": 8020,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8021",
+      "height": 50,
+      "map_id": 8021,
+      "width": 60
+    },
+    {
+      "display_name": "地图 8022",
+      "height": 30,
+      "map_id": 8022,
+      "width": 30
+    },
+    {
+      "display_name": "地图 8023",
+      "height": 30,
+      "map_id": 8023,
+      "width": 30
+    },
+    {
+      "display_name": "地图 8024",
+      "height": 30,
+      "map_id": 8024,
+      "width": 30
+    },
+    {
+      "display_name": "地图 8025",
+      "height": 50,
+      "map_id": 8025,
+      "width": 50
+    },
+    {
+      "display_name": "地图 8026",
+      "height": 75,
+      "map_id": 8026,
+      "width": 75
+    },
+    {
+      "display_name": "海底洞窟",
+      "height": 20,
+      "map_id": 8027,
+      "width": 20
+    },
+    {
+      "display_name": "海底洞窟",
+      "height": 20,
+      "map_id": 8028,
+      "width": 20
+    },
+    {
+      "display_name": "海底洞窟",
+      "height": 20,
+      "map_id": 8029,
+      "width": 20
+    },
+    {
+      "display_name": "弗烈顿庄园",
+      "height": 80,
+      "map_id": 8030,
+      "width": 80
+    },
+    {
+      "display_name": "弗烈顿庄园族长家",
+      "height": 34,
+      "map_id": 8031,
+      "width": 20
+    },
+    {
+      "display_name": "弗烈顿庄园竞技场",
+      "height": 60,
+      "map_id": 8032,
+      "width": 60
+    },
+    {
+      "display_name": "地图 8033",
+      "height": 12,
+      "map_id": 8033,
+      "width": 12
+    },
+    {
+      "display_name": "地图 8034",
+      "height": 18,
+      "map_id": 8034,
+      "width": 18
+    },
+    {
+      "display_name": "庄园专属贩卖店二",
+      "height": 20,
+      "map_id": 8035,
+      "width": 35
+    },
+    {
+      "display_name": "庄园专属贩卖店一",
+      "height": 20,
+      "map_id": 8036,
+      "width": 20
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 20,
+      "map_id": 8037,
+      "width": 20
+    },
+    {
+      "display_name": "武器贩卖店",
+      "height": 20,
+      "map_id": 8038,
+      "width": 20
+    },
+    {
+      "display_name": "沉船",
+      "height": 60,
+      "map_id": 8100,
+      "width": 60
+    },
+    {
+      "display_name": "沉船",
+      "height": 60,
+      "map_id": 8101,
+      "width": 60
+    },
+    {
+      "display_name": "深海通道",
+      "height": 70,
+      "map_id": 8102,
+      "width": 40
+    },
+    {
+      "display_name": "深海通道",
+      "height": 60,
+      "map_id": 8103,
+      "width": 60
+    },
+    {
+      "display_name": "深海通道",
+      "height": 50,
+      "map_id": 8104,
+      "width": 50
+    },
+    {
+      "display_name": "深海通道",
+      "height": 20,
+      "map_id": 8105,
+      "width": 20
+    },
+    {
+      "display_name": "浅海通道",
+      "height": 60,
+      "map_id": 8106,
+      "width": 40
+    },
+    {
+      "display_name": "浅冰通道",
+      "height": 60,
+      "map_id": 8107,
+      "width": 40
+    },
+    {
+      "display_name": "冰颤通道",
+      "height": 60,
+      "map_id": 8108,
+      "width": 40
+    },
+    {
+      "display_name": "冰颤通道",
+      "height": 30,
+      "map_id": 8109,
+      "width": 30
+    },
+    {
+      "display_name": "冰颤通道",
+      "height": 30,
+      "map_id": 8110,
+      "width": 30
+    },
+    {
+      "display_name": "冰颤通道",
+      "height": 30,
+      "map_id": 8111,
+      "width": 30
+    },
+    {
+      "display_name": "冰封通道",
+      "height": 60,
+      "map_id": 8112,
+      "width": 50
+    },
+    {
+      "display_name": "旋涡通道",
+      "height": 90,
+      "map_id": 8113,
+      "width": 80
+    },
+    {
+      "display_name": "亚特兰蒂斯",
+      "height": 40,
+      "map_id": 8114,
+      "width": 40
+    },
+    {
+      "display_name": "沉睡洞窟-东",
+      "height": 100,
+      "map_id": 8116,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-北",
+      "height": 100,
+      "map_id": 8117,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-南",
+      "height": 100,
+      "map_id": 8118,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-西",
+      "height": 100,
+      "map_id": 8119,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-中",
+      "height": 100,
+      "map_id": 8120,
+      "width": 100
+    },
+    {
+      "display_name": "黄泉之境",
+      "height": 40,
+      "map_id": 8121,
+      "width": 40
+    },
+    {
+      "display_name": "黄泉之境",
+      "height": 100,
+      "map_id": 8122,
+      "width": 100
+    },
+    {
+      "display_name": "黄泉之境底层",
+      "height": 100,
+      "map_id": 8123,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-中一",
+      "height": 100,
+      "map_id": 8124,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-中二",
+      "height": 100,
+      "map_id": 8125,
+      "width": 100
+    },
+    {
+      "display_name": "沉睡洞窟-中三",
+      "height": 100,
+      "map_id": 8126,
+      "width": 100
+    },
+    {
+      "display_name": "黄泉之境贼窝",
+      "height": 100,
+      "map_id": 8128,
+      "width": 100
+    },
+    {
+      "display_name": "英雄战场|8",
+      "height": 160,
+      "map_id": 8200,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|14",
+      "height": 160,
+      "map_id": 8201,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|10",
+      "height": 160,
+      "map_id": 8202,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|12",
+      "height": 160,
+      "map_id": 8203,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|11",
+      "height": 160,
+      "map_id": 8204,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|6",
+      "height": 160,
+      "map_id": 8205,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|4",
+      "height": 160,
+      "map_id": 8206,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|14",
+      "height": 160,
+      "map_id": 8207,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|8",
+      "height": 160,
+      "map_id": 8208,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|7",
+      "height": 160,
+      "map_id": 8209,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|1",
+      "height": 160,
+      "map_id": 8210,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|2",
+      "height": 160,
+      "map_id": 8211,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场",
+      "height": 160,
+      "map_id": 8212,
+      "width": 220
+    },
+    {
+      "display_name": "英雄战场|1",
+      "height": 160,
+      "map_id": 8213,
+      "width": 220
+    },
+    {
+      "display_name": "秘密花园",
+      "height": 40,
+      "map_id": 8215,
+      "width": 40
+    },
+    {
+      "display_name": "白狼勇士公会",
+      "height": 40,
+      "map_id": 8216,
+      "width": 40
+    },
+    {
+      "display_name": "追猎者公会",
+      "height": 40,
+      "map_id": 8217,
+      "width": 40
+    },
+    {
+      "display_name": "暗灵法师公会",
+      "height": 40,
+      "map_id": 8218,
+      "width": 40
+    },
+    {
+      "display_name": "白狼勇士试练洞窟",
+      "height": 100,
+      "map_id": 8219,
+      "width": 160
+    },
+    {
+      "display_name": "追猎者试练洞窟",
+      "height": 100,
+      "map_id": 8220,
+      "width": 160
+    },
+    {
+      "display_name": "暗灵法师试练洞窟",
+      "height": 100,
+      "map_id": 8221,
+      "width": 160
+    },
+    {
+      "display_name": "香普尔山山洞第一层|5",
+      "height": 60,
+      "map_id": 8230,
+      "width": 70
+    },
+    {
+      "display_name": "香普尔山山洞第二层|5",
+      "height": 50,
+      "map_id": 8231,
+      "width": 50
+    },
+    {
+      "display_name": "香普尔山山洞第三层|5",
+      "height": 40,
+      "map_id": 8232,
+      "width": 40
+    },
+    {
+      "display_name": "香普尔山山洞第三层|5",
+      "height": 40,
+      "map_id": 8233,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8240",
+      "height": 40,
+      "map_id": 8240,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8241",
+      "height": 40,
+      "map_id": 8241,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8242",
+      "height": 40,
+      "map_id": 8242,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8243",
+      "height": 40,
+      "map_id": 8243,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8244",
+      "height": 40,
+      "map_id": 8244,
+      "width": 40
+    },
+    {
+      "display_name": "地图 8250",
+      "height": 60,
+      "map_id": 8250,
+      "width": 60
+    },
+    {
+      "display_name": "月之幻境地下第二层",
+      "height": 60,
+      "map_id": 8253,
+      "width": 60
+    },
+    {
+      "display_name": "月之幻境地下第一层",
+      "height": 60,
+      "map_id": 8254,
+      "width": 60
+    },
+    {
+      "display_name": "月之幻境",
+      "height": 70,
+      "map_id": 8255,
+      "width": 60
+    },
+    {
+      "display_name": "皓月之境",
+      "height": 100,
+      "map_id": 8256,
+      "width": 100
+    },
+    {
+      "display_name": "qq249414540制造的魔法之城",
+      "height": 80,
+      "map_id": 8257,
+      "width": 80
+    },
+    {
+      "display_name": "月宫",
+      "height": 50,
+      "map_id": 8258,
+      "width": 50
+    },
+    {
+      "display_name": "迷宫",
+      "height": 180,
+      "map_id": 8259,
+      "width": 250
+    },
+    {
+      "display_name": "封印的迷宫",
+      "height": 180,
+      "map_id": 8260,
+      "width": 250
+    },
+    {
+      "display_name": "封印的迷宫",
+      "height": 180,
+      "map_id": 8261,
+      "width": 250
+    },
+    {
+      "display_name": "魔法饲育屋",
+      "height": 15,
+      "map_id": 8262,
+      "width": 15
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8505,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8506,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8507,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8508,
+      "width": 40
+    },
+    {
+      "display_name": "地牢|8509",
+      "height": 40,
+      "map_id": 8509,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8510,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8511,
+      "width": 40
+    },
+    {
+      "display_name": "地牢",
+      "height": 40,
+      "map_id": 8512,
+      "width": 40
+    },
+    {
+      "display_name": "牢房",
+      "height": 30,
+      "map_id": 8513,
+      "width": 30
+    },
+    {
+      "display_name": "地精灵洞窟",
+      "height": 60,
+      "map_id": 8514,
+      "width": 60
+    },
+    {
+      "display_name": "水精灵洞窟",
+      "height": 35,
+      "map_id": 8515,
+      "width": 35
+    },
+    {
+      "display_name": "火精灵火山洞窟",
+      "height": 35,
+      "map_id": 8516,
+      "width": 45
+    },
+    {
+      "display_name": "风精灵住所",
+      "height": 100,
+      "map_id": 8517,
+      "width": 100
+    },
+    {
+      "display_name": "伊甸乐园主人官邸",
+      "height": 50,
+      "map_id": 8518,
+      "width": 50
+    },
+    {
+      "display_name": "伊甸乐园主人官邸",
+      "height": 50,
+      "map_id": 8519,
+      "width": 50
+    },
+    {
+      "display_name": "伊甸乐园主人官邸",
+      "height": 50,
+      "map_id": 8520,
+      "width": 50
+    },
+    {
+      "display_name": "伊甸乐园主人官邸",
+      "height": 50,
+      "map_id": 8521,
+      "width": 50
+    },
+    {
+      "display_name": "民房",
+      "height": 15,
+      "map_id": 8522,
+      "width": 18
+    },
+    {
+      "display_name": "地图 9000",
+      "height": 90,
+      "map_id": 9000,
+      "width": 90
+    },
+    {
+      "display_name": "地图 9001",
+      "height": 50,
+      "map_id": 9001,
+      "width": 50
+    },
+    {
+      "display_name": "地图 9003",
+      "height": 30,
+      "map_id": 9003,
+      "width": 30
+    },
+    {
+      "display_name": "地图 9005",
+      "height": 30,
+      "map_id": 9005,
+      "width": 30
+    },
+    {
+      "display_name": "地图 9006",
+      "height": 50,
+      "map_id": 9006,
+      "width": 30
+    },
+    {
+      "display_name": "地图 9008",
+      "height": 40,
+      "map_id": 9008,
+      "width": 40
+    },
+    {
+      "display_name": "地图 9020",
+      "height": 25,
+      "map_id": 9020,
+      "width": 25
+    },
+    {
+      "display_name": "地图 9021",
+      "height": 144,
+      "map_id": 9021,
+      "width": 407
+    },
+    {
+      "display_name": "地图 9022",
+      "height": 15,
+      "map_id": 9022,
+      "width": 15
+    },
+    {
+      "display_name": "亚伊欧庄园",
+      "height": 120,
+      "map_id": 9030,
+      "width": 120
+    },
+    {
+      "display_name": "亚伊欧庄园族长家",
+      "height": 30,
+      "map_id": 9031,
+      "width": 30
+    },
+    {
+      "display_name": "亚伊欧庄园竞技场",
+      "height": 60,
+      "map_id": 9032,
+      "width": 60
+    },
+    {
+      "display_name": "地图 9033",
+      "height": 13,
+      "map_id": 9033,
+      "width": 13
+    },
+    {
+      "display_name": "地图 9034",
+      "height": 35,
+      "map_id": 9034,
+      "width": 35
+    },
+    {
+      "display_name": "庄园专用贩卖店一",
+      "height": 18,
+      "map_id": 9035,
+      "width": 18
+    },
+    {
+      "display_name": "通用物品贩卖店",
+      "height": 12,
+      "map_id": 9036,
+      "width": 12
+    },
+    {
+      "display_name": "庄园素材贩卖店",
+      "height": 14,
+      "map_id": 9037,
+      "width": 14
+    },
+    {
+      "display_name": "庄园专用贩卖店二",
+      "height": 18,
+      "map_id": 9038,
+      "width": 18
+    },
+    {
+      "display_name": "达那密道",
+      "height": 15,
+      "map_id": 9355,
+      "width": 35
+    },
+    {
+      "display_name": "蛇王巢穴",
+      "height": 25,
+      "map_id": 9356,
+      "width": 15
+    },
+    {
+      "display_name": "达那密道",
+      "height": 15,
+      "map_id": 9357,
+      "width": 35
+    },
+    {
+      "display_name": "阿布的洞窟地下１楼",
+      "height": 50,
+      "map_id": 10001,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下２楼",
+      "height": 50,
+      "map_id": 10002,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下３楼",
+      "height": 50,
+      "map_id": 10003,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下４楼",
+      "height": 50,
+      "map_id": 10004,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下５楼",
+      "height": 50,
+      "map_id": 10005,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下６楼",
+      "height": 100,
+      "map_id": 10006,
+      "width": 50
+    },
+    {
+      "display_name": "阿布的洞窟地下７楼",
+      "height": 60,
+      "map_id": 10007,
+      "width": 60
+    },
+    {
+      "display_name": "往柯尔克的道路１楼",
+      "height": 50,
+      "map_id": 10101,
+      "width": 50
+    },
+    {
+      "display_name": "往柯尔克的道路２楼",
+      "height": 50,
+      "map_id": 10102,
+      "width": 50
+    },
+    {
+      "display_name": "往柯尔克的道路３楼",
+      "height": 50,
+      "map_id": 10103,
+      "width": 50
+    },
+    {
+      "display_name": "海底通路地下１楼|10",
+      "height": 60,
+      "map_id": 10201,
+      "width": 40
+    },
+    {
+      "display_name": "海底通路地下２楼|10",
+      "height": 60,
+      "map_id": 10202,
+      "width": 40
+    },
+    {
+      "display_name": "海底通路地下１楼|10",
+      "height": 60,
+      "map_id": 10203,
+      "width": 40
+    },
+    {
+      "display_name": "海底通路地下２楼|10",
+      "height": 50,
+      "map_id": 10204,
+      "width": 200
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10402,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10403,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10404,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10405,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10406,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟",
+      "height": 50,
+      "map_id": 10407,
+      "width": 50
+    },
+    {
+      "display_name": "迷幻洞窟最底层",
+      "height": 50,
+      "map_id": 10408,
+      "width": 50
+    },
+    {
+      "display_name": "东柯尔克的坑道１楼",
+      "height": 50,
+      "map_id": 10601,
+      "width": 50
+    },
+    {
+      "display_name": "东柯尔克的坑道２楼",
+      "height": 50,
+      "map_id": 10602,
+      "width": 50
+    },
+    {
+      "display_name": "东柯尔克的坑道３楼",
+      "height": 50,
+      "map_id": 10603,
+      "width": 50
+    },
+    {
+      "display_name": "东柯尔克的坑道４楼",
+      "height": 50,
+      "map_id": 10604,
+      "width": 50
+    },
+    {
+      "display_name": "东柯尔克的坑道５楼",
+      "height": 50,
+      "map_id": 10605,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的洞窟地下１楼",
+      "height": 80,
+      "map_id": 10701,
+      "width": 80
+    },
+    {
+      "display_name": "盗贼的洞窟地下２楼",
+      "height": 50,
+      "map_id": 10702,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的洞窟地下３楼",
+      "height": 80,
+      "map_id": 10703,
+      "width": 80
+    },
+    {
+      "display_name": "盗贼的洞窟地下４楼",
+      "height": 50,
+      "map_id": 10704,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的洞窟地下５楼",
+      "height": 80,
+      "map_id": 10705,
+      "width": 80
+    },
+    {
+      "display_name": "霍特尔的洞窟１楼",
+      "height": 50,
+      "map_id": 10801,
+      "width": 50
+    },
+    {
+      "display_name": "霍特尔的洞窟２楼",
+      "height": 20,
+      "map_id": 10802,
+      "width": 20
+    },
+    {
+      "display_name": "霍特尔的洞窟２楼",
+      "height": 50,
+      "map_id": 10803,
+      "width": 40
+    },
+    {
+      "display_name": "霍特尔的洞窟３楼",
+      "height": 50,
+      "map_id": 10804,
+      "width": 50
+    },
+    {
+      "display_name": "霍特尔的洞窟４楼",
+      "height": 40,
+      "map_id": 10805,
+      "width": 50
+    },
+    {
+      "display_name": "霍特尔的洞窟５楼",
+      "height": 40,
+      "map_id": 10806,
+      "width": 60
+    },
+    {
+      "display_name": "霍特尔的洞窟６楼",
+      "height": 50,
+      "map_id": 10807,
+      "width": 50
+    },
+    {
+      "display_name": "霍特尔的洞窟７楼",
+      "height": 60,
+      "map_id": 10808,
+      "width": 40
+    },
+    {
+      "display_name": "霍特尔的洞窟８楼",
+      "height": 50,
+      "map_id": 10809,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道１楼",
+      "height": 50,
+      "map_id": 10901,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道地下１楼",
+      "height": 30,
+      "map_id": 10902,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道地下２楼",
+      "height": 50,
+      "map_id": 10903,
+      "width": 30
+    },
+    {
+      "display_name": "柯尔克的大坑道地下３楼",
+      "height": 50,
+      "map_id": 10904,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道地下４楼",
+      "height": 50,
+      "map_id": 10905,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道地下５楼",
+      "height": 60,
+      "map_id": 10906,
+      "width": 20
+    },
+    {
+      "display_name": "柯尔克的大坑道地下６楼",
+      "height": 60,
+      "map_id": 10907,
+      "width": 20
+    },
+    {
+      "display_name": "柯尔克的大坑道地下７楼",
+      "height": 50,
+      "map_id": 10908,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道地下８楼",
+      "height": 80,
+      "map_id": 10909,
+      "width": 80
+    },
+    {
+      "display_name": "柯尔克的大坑道地下９楼",
+      "height": 80,
+      "map_id": 10910,
+      "width": 80
+    },
+    {
+      "display_name": "柯尔克的大坑道地下１０楼",
+      "height": 50,
+      "map_id": 10911,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道２楼",
+      "height": 40,
+      "map_id": 10912,
+      "width": 40
+    },
+    {
+      "display_name": "柯尔克的大坑道３楼",
+      "height": 50,
+      "map_id": 10913,
+      "width": 50
+    },
+    {
+      "display_name": "柯尔克的大坑道４楼",
+      "height": 60,
+      "map_id": 10914,
+      "width": 40
+    },
+    {
+      "display_name": "柯尔克的大坑道５楼",
+      "height": 40,
+      "map_id": 10915,
+      "width": 60
+    },
+    {
+      "display_name": "柯尔克的大坑道６楼",
+      "height": 80,
+      "map_id": 10916,
+      "width": 20
+    },
+    {
+      "display_name": "柯尔克的大坑道７楼",
+      "height": 30,
+      "map_id": 10917,
+      "width": 100
+    },
+    {
+      "display_name": "柯尔克的大坑道８楼",
+      "height": 30,
+      "map_id": 10918,
+      "width": 30
+    },
+    {
+      "display_name": "审查室",
+      "height": 20,
+      "map_id": 10919,
+      "width": 20
+    },
+    {
+      "display_name": "SBC本部",
+      "height": 100,
+      "map_id": 10920,
+      "width": 100
+    },
+    {
+      "display_name": "柯奥山的小洞窟１楼",
+      "height": 50,
+      "map_id": 11001,
+      "width": 50
+    },
+    {
+      "display_name": "柯奥山的小洞窟２楼",
+      "height": 50,
+      "map_id": 11002,
+      "width": 50
+    },
+    {
+      "display_name": "柯奥山的小洞窟３楼",
+      "height": 50,
+      "map_id": 11003,
+      "width": 50
+    },
+    {
+      "display_name": "柯奥山的小洞窟４楼",
+      "height": 50,
+      "map_id": 11004,
+      "width": 50
+    },
+    {
+      "display_name": "柯奥山的小洞窟５楼",
+      "height": 50,
+      "map_id": 11005,
+      "width": 50
+    },
+    {
+      "display_name": "博士的研究所",
+      "height": 50,
+      "map_id": 11006,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地地下１楼",
+      "height": 70,
+      "map_id": 11101,
+      "width": 70
+    },
+    {
+      "display_name": "盗贼的基地地下２楼",
+      "height": 50,
+      "map_id": 11102,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地地下３楼",
+      "height": 50,
+      "map_id": 11103,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地地下４楼",
+      "height": 50,
+      "map_id": 11104,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地地下５楼",
+      "height": 50,
+      "map_id": 11105,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地地下６楼",
+      "height": 50,
+      "map_id": 11106,
+      "width": 50
+    },
+    {
+      "display_name": "盗贼的基地最底层",
+      "height": 50,
+      "map_id": 11107,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１楼|14",
+      "height": 80,
+      "map_id": 11201,
+      "width": 80
+    },
+    {
+      "display_name": "玄黄的洞窟地下２楼|14",
+      "height": 80,
+      "map_id": 11202,
+      "width": 80
+    },
+    {
+      "display_name": "玄黄的洞窟地下３楼|14",
+      "height": 70,
+      "map_id": 11203,
+      "width": 70
+    },
+    {
+      "display_name": "玄黄的洞窟地下４楼|14",
+      "height": 70,
+      "map_id": 11204,
+      "width": 70
+    },
+    {
+      "display_name": "玄黄的洞窟地下５楼|14",
+      "height": 70,
+      "map_id": 11205,
+      "width": 70
+    },
+    {
+      "display_name": "玄黄的洞窟地下６楼|14",
+      "height": 60,
+      "map_id": 11206,
+      "width": 60
+    },
+    {
+      "display_name": "玄黄的洞窟地下７楼|14",
+      "height": 60,
+      "map_id": 11207,
+      "width": 60
+    },
+    {
+      "display_name": "玄黄的洞窟地下８楼|14",
+      "height": 60,
+      "map_id": 11208,
+      "width": 60
+    },
+    {
+      "display_name": "玄黄的洞窟地下９楼|14",
+      "height": 60,
+      "map_id": 11209,
+      "width": 60
+    },
+    {
+      "display_name": "玄黄的洞窟地下１０楼|14",
+      "height": 50,
+      "map_id": 11210,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１１楼|14",
+      "height": 50,
+      "map_id": 11211,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１２楼|14",
+      "height": 50,
+      "map_id": 11212,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１３楼|14",
+      "height": 50,
+      "map_id": 11213,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１４楼|14",
+      "height": 50,
+      "map_id": 11214,
+      "width": 50
+    },
+    {
+      "display_name": "玄黄的洞窟地下１５楼|14",
+      "height": 20,
+      "map_id": 11215,
+      "width": 20
+    },
+    {
+      "display_name": "ＰＣ团本部１楼",
+      "height": 50,
+      "map_id": 11301,
+      "width": 50
+    },
+    {
+      "display_name": "ＰＣ团本部地下１楼",
+      "height": 50,
+      "map_id": 11302,
+      "width": 50
+    },
+    {
+      "display_name": "ＰＣ团本部地下２楼",
+      "height": 50,
+      "map_id": 11303,
+      "width": 50
+    },
+    {
+      "display_name": "ＰＣ团本部地下３楼",
+      "height": 50,
+      "map_id": 11304,
+      "width": 59
+    },
+    {
+      "display_name": "地图 11306",
+      "height": 15,
+      "map_id": 11306,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11307",
+      "height": 15,
+      "map_id": 11307,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11309",
+      "height": 15,
+      "map_id": 11309,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11311",
+      "height": 15,
+      "map_id": 11311,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11312",
+      "height": 15,
+      "map_id": 11312,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11313",
+      "height": 15,
+      "map_id": 11313,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11314",
+      "height": 15,
+      "map_id": 11314,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11315",
+      "height": 15,
+      "map_id": 11315,
+      "width": 15
+    },
+    {
+      "display_name": "地图 11316",
+      "height": 15,
+      "map_id": 11316,
+      "width": 15
+    },
+    {
+      "display_name": "地图 17001",
+      "height": 20,
+      "map_id": 17001,
+      "width": 20
+    },
+    {
+      "display_name": "地图 17005",
+      "height": 50,
+      "map_id": 17005,
+      "width": 50
+    },
+    {
+      "display_name": "拉多拉山岭洞窟１楼",
+      "height": 80,
+      "map_id": 20001,
+      "width": 80
+    },
+    {
+      "display_name": "拉多拉山岭洞窟２楼",
+      "height": 100,
+      "map_id": 20002,
+      "width": 50
+    },
+    {
+      "display_name": "拉多拉山岭洞窟３楼",
+      "height": 50,
+      "map_id": 20003,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉山岭洞窟４楼",
+      "height": 80,
+      "map_id": 20004,
+      "width": 80
+    },
+    {
+      "display_name": "拉多拉山岭洞窟５楼",
+      "height": 90,
+      "map_id": 20005,
+      "width": 60
+    },
+    {
+      "display_name": "拉多拉山岭洞窟６楼",
+      "height": 40,
+      "map_id": 20006,
+      "width": 80
+    },
+    {
+      "display_name": "拉多拉山岭洞窟７楼",
+      "height": 80,
+      "map_id": 20007,
+      "width": 80
+    },
+    {
+      "display_name": "拉多拉山岭洞窟８楼",
+      "height": 80,
+      "map_id": 20008,
+      "width": 80
+    },
+    {
+      "display_name": "拉多拉山岭洞窟９楼",
+      "height": 100,
+      "map_id": 20009,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉山岭洞窟１０楼",
+      "height": 100,
+      "map_id": 20010,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉山岭洞窟１０楼",
+      "height": 25,
+      "map_id": 20011,
+      "width": 25
+    },
+    {
+      "display_name": "拉多拉山岭洞窟１０楼",
+      "height": 20,
+      "map_id": 20012,
+      "width": 20
+    },
+    {
+      "display_name": "拉多拉山岭洞窟１０楼",
+      "height": 20,
+      "map_id": 20013,
+      "width": 20
+    },
+    {
+      "display_name": "森林洞窟１楼",
+      "height": 70,
+      "map_id": 20101,
+      "width": 50
+    },
+    {
+      "display_name": "森林洞窟２楼",
+      "height": 70,
+      "map_id": 20102,
+      "width": 40
+    },
+    {
+      "display_name": "森林洞窟３楼",
+      "height": 50,
+      "map_id": 20103,
+      "width": 50
+    },
+    {
+      "display_name": "森林洞窟４楼",
+      "height": 40,
+      "map_id": 20104,
+      "width": 40
+    },
+    {
+      "display_name": "森林洞窟山顶",
+      "height": 70,
+      "map_id": 20105,
+      "width": 50
+    },
+    {
+      "display_name": "拉多拉的回廊",
+      "height": 150,
+      "map_id": 20301,
+      "width": 300
+    },
+    {
+      "display_name": "拉多拉洞窟１楼",
+      "height": 100,
+      "map_id": 20302,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟２楼",
+      "height": 100,
+      "map_id": 20303,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟３楼",
+      "height": 100,
+      "map_id": 20304,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟３楼",
+      "height": 100,
+      "map_id": 20305,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟２楼",
+      "height": 100,
+      "map_id": 20306,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟３楼",
+      "height": 100,
+      "map_id": 20307,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉洞窟３楼",
+      "height": 100,
+      "map_id": 20308,
+      "width": 100
+    },
+    {
+      "display_name": "拉多拉山山顶",
+      "height": 140,
+      "map_id": 20309,
+      "width": 120
+    },
+    {
+      "display_name": "哥亚山洞窟１楼",
+      "height": 50,
+      "map_id": 20401,
+      "width": 50
+    },
+    {
+      "display_name": "哥亚山洞窟２楼",
+      "height": 50,
+      "map_id": 20402,
+      "width": 50
+    },
+    {
+      "display_name": "哥亚山洞窟３楼",
+      "height": 50,
+      "map_id": 20403,
+      "width": 50
+    },
+    {
+      "display_name": "哥亚山洞窟４楼",
+      "height": 50,
+      "map_id": 20404,
+      "width": 50
+    },
+    {
+      "display_name": "哥亚山洞窟５楼",
+      "height": 50,
+      "map_id": 20405,
+      "width": 50
+    },
+    {
+      "display_name": "哥亚山的洞窟山顶",
+      "height": 70,
+      "map_id": 20406,
+      "width": 50
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下１楼",
+      "height": 60,
+      "map_id": 20501,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下２楼",
+      "height": 60,
+      "map_id": 20502,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下３楼",
+      "height": 60,
+      "map_id": 20503,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下４楼",
+      "height": 60,
+      "map_id": 20504,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下５楼",
+      "height": 60,
+      "map_id": 20505,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下６楼",
+      "height": 60,
+      "map_id": 20506,
+      "width": 60
+    },
+    {
+      "display_name": "阿鲁姆山的洞窟地下７楼",
+      "height": 60,
+      "map_id": 20507,
+      "width": 60
+    },
+    {
+      "display_name": "哈恩的锻冶场",
+      "height": 25,
+      "map_id": 20508,
+      "width": 25
+    },
+    {
+      "display_name": "强恩一族的洞窟１楼",
+      "height": 60,
+      "map_id": 20601,
+      "width": 60
+    },
+    {
+      "display_name": "强恩一族的洞窟２楼",
+      "height": 50,
+      "map_id": 20602,
+      "width": 70
+    },
+    {
+      "display_name": "强恩一族的洞窟３楼",
+      "height": 70,
+      "map_id": 20603,
+      "width": 50
+    },
+    {
+      "display_name": "强恩一族的洞窟４楼",
+      "height": 60,
+      "map_id": 20604,
+      "width": 60
+    },
+    {
+      "display_name": "强恩一族的洞窟５楼",
+      "height": 80,
+      "map_id": 20605,
+      "width": 60
+    },
+    {
+      "display_name": "强恩一族的洞窟６楼",
+      "height": 50,
+      "map_id": 20606,
+      "width": 70
+    },
+    {
+      "display_name": "强恩一族的洞窟７楼",
+      "height": 60,
+      "map_id": 20607,
+      "width": 80
+    },
+    {
+      "display_name": "沙拉的房间",
+      "height": 15,
+      "map_id": 20608,
+      "width": 15
+    },
+    {
+      "display_name": "拉多拉的大洞窟１楼",
+      "height": 50,
+      "map_id": 20701,
+      "width": 50
+    },
+    {
+      "display_name": "拉多拉的大洞窟２楼",
+      "height": 70,
+      "map_id": 20702,
+      "width": 60
+    },
+    {
+      "display_name": "拉多拉的大洞窟３楼",
+      "height": 30,
+      "map_id": 20703,
+      "width": 30
+    },
+    {
+      "display_name": "拉多拉的大洞窟３楼",
+      "height": 20,
+      "map_id": 20704,
+      "width": 20
+    },
+    {
+      "display_name": "拉多拉的大洞窟３楼",
+      "height": 40,
+      "map_id": 20705,
+      "width": 20
+    },
+    {
+      "display_name": "拉多拉的大洞窟４楼",
+      "height": 50,
+      "map_id": 20706,
+      "width": 50
+    },
+    {
+      "display_name": "拉多拉的大洞窟５楼",
+      "height": 40,
+      "map_id": 20707,
+      "width": 60
+    },
+    {
+      "display_name": "拉多拉的大洞窟６楼",
+      "height": 70,
+      "map_id": 20708,
+      "width": 40
+    },
+    {
+      "display_name": "拉多拉的大洞窟７楼",
+      "height": 60,
+      "map_id": 20709,
+      "width": 60
+    },
+    {
+      "display_name": "拉多拉的大洞窟８楼",
+      "height": 50,
+      "map_id": 20710,
+      "width": 50
+    },
+    {
+      "display_name": "审查室",
+      "height": 40,
+      "map_id": 20711,
+      "width": 30
+    },
+    {
+      "display_name": "JBA本部",
+      "height": 50,
+      "map_id": 20712,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴１楼",
+      "height": 70,
+      "map_id": 20801,
+      "width": 70
+    },
+    {
+      "display_name": "龙的巢穴２楼",
+      "height": 50,
+      "map_id": 20802,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴３楼",
+      "height": 50,
+      "map_id": 20803,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴４楼",
+      "height": 50,
+      "map_id": 20804,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴５楼",
+      "height": 50,
+      "map_id": 20805,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴６楼",
+      "height": 50,
+      "map_id": 20806,
+      "width": 50
+    },
+    {
+      "display_name": "龙的巢穴７楼",
+      "height": 50,
+      "map_id": 20807,
+      "width": 50
+    },
+    {
+      "display_name": "卡鲁它那的洞窟１楼",
+      "height": 70,
+      "map_id": 20901,
+      "width": 70
+    },
+    {
+      "display_name": "卡鲁它那的洞窟２楼",
+      "height": 60,
+      "map_id": 20902,
+      "width": 60
+    },
+    {
+      "display_name": "卡鲁它那的洞窟２楼",
+      "height": 50,
+      "map_id": 20903,
+      "width": 50
+    },
+    {
+      "display_name": "琉璃的洞窟１楼|13",
+      "height": 85,
+      "map_id": 21001,
+      "width": 85
+    },
+    {
+      "display_name": "琉璃的洞窟２楼|13",
+      "height": 75,
+      "map_id": 21002,
+      "width": 75
+    },
+    {
+      "display_name": "琉璃的洞窟３楼|13",
+      "height": 70,
+      "map_id": 21003,
+      "width": 70
+    },
+    {
+      "display_name": "琉璃的洞窟４楼|13",
+      "height": 70,
+      "map_id": 21004,
+      "width": 70
+    },
+    {
+      "display_name": "琉璃的洞窟５楼|13",
+      "height": 65,
+      "map_id": 21005,
+      "width": 65
+    },
+    {
+      "display_name": "琉璃的洞窟６楼|13",
+      "height": 65,
+      "map_id": 21006,
+      "width": 65
+    },
+    {
+      "display_name": "琉璃的洞窟７楼|13",
+      "height": 60,
+      "map_id": 21007,
+      "width": 60
+    },
+    {
+      "display_name": "琉璃的洞窟８楼|13",
+      "height": 60,
+      "map_id": 21008,
+      "width": 60
+    },
+    {
+      "display_name": "琉璃的洞窟９楼|13",
+      "height": 55,
+      "map_id": 21009,
+      "width": 55
+    },
+    {
+      "display_name": "琉璃的洞窟１０楼|13",
+      "height": 55,
+      "map_id": 21010,
+      "width": 55
+    },
+    {
+      "display_name": "琉璃的洞窟１１楼|13",
+      "height": 50,
+      "map_id": 21011,
+      "width": 50
+    },
+    {
+      "display_name": "琉璃的洞窟１２楼|13",
+      "height": 40,
+      "map_id": 21012,
+      "width": 40
+    },
+    {
+      "display_name": "琉璃的洞窟１３楼|13",
+      "height": 40,
+      "map_id": 21013,
+      "width": 40
+    },
+    {
+      "display_name": "琉璃的洞窟１４楼|13",
+      "height": 30,
+      "map_id": 21014,
+      "width": 30
+    },
+    {
+      "display_name": "琉璃的洞窟１５楼|13",
+      "height": 20,
+      "map_id": 21015,
+      "width": 20
+    },
+    {
+      "display_name": "琉璃的洞窟１２楼|13",
+      "height": 40,
+      "map_id": 21016,
+      "width": 40
+    },
+    {
+      "display_name": "碧青的洞窟地下１楼|12",
+      "height": 120,
+      "map_id": 21201,
+      "width": 120
+    },
+    {
+      "display_name": "碧青的洞窟地下２楼|12",
+      "height": 120,
+      "map_id": 21202,
+      "width": 120
+    },
+    {
+      "display_name": "碧青的洞窟地下３楼|12",
+      "height": 120,
+      "map_id": 21203,
+      "width": 120
+    },
+    {
+      "display_name": "碧青的洞窟地下４楼|12",
+      "height": 60,
+      "map_id": 21204,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下５楼|12",
+      "height": 60,
+      "map_id": 21205,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下６楼|12",
+      "height": 60,
+      "map_id": 21206,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下７楼|12",
+      "height": 60,
+      "map_id": 21207,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下８楼|12",
+      "height": 60,
+      "map_id": 21208,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下９楼|12",
+      "height": 60,
+      "map_id": 21209,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１０楼|12",
+      "height": 60,
+      "map_id": 21210,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１１楼|12",
+      "height": 60,
+      "map_id": 21211,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１２楼|12",
+      "height": 60,
+      "map_id": 21212,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１３楼|12",
+      "height": 60,
+      "map_id": 21213,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１４楼|12",
+      "height": 60,
+      "map_id": 21214,
+      "width": 60
+    },
+    {
+      "display_name": "碧青的洞窟地下１５楼|12",
+      "height": 100,
+      "map_id": 21215,
+      "width": 50
+    },
+    {
+      "display_name": "水苍的洞窟 地下1楼",
+      "height": 40,
+      "map_id": 21301,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下2楼",
+      "height": 40,
+      "map_id": 21302,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下3楼",
+      "height": 40,
+      "map_id": 21303,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下4楼",
+      "height": 40,
+      "map_id": 21304,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下5楼",
+      "height": 40,
+      "map_id": 21305,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下6楼",
+      "height": 40,
+      "map_id": 21306,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下7楼",
+      "height": 40,
+      "map_id": 21307,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下8楼",
+      "height": 40,
+      "map_id": 21308,
+      "width": 40
+    },
+    {
+      "display_name": "水苍的洞窟 地下9楼",
+      "height": 60,
+      "map_id": 21309,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下10楼",
+      "height": 60,
+      "map_id": 21310,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下11楼",
+      "height": 60,
+      "map_id": 21311,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下12楼",
+      "height": 60,
+      "map_id": 21312,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下13楼",
+      "height": 60,
+      "map_id": 21313,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下14楼",
+      "height": 60,
+      "map_id": 21314,
+      "width": 60
+    },
+    {
+      "display_name": "水苍的洞窟 地下15楼",
+      "height": 60,
+      "map_id": 21315,
+      "width": 60
+    },
+    {
+      "display_name": "石器团Ｐ场地",
+      "height": 50,
+      "map_id": 30000,
+      "width": 50
+    },
+    {
+      "display_name": "深红的洞窟地下１楼",
+      "height": 50,
+      "map_id": 30001,
+      "width": 50
+    },
+    {
+      "display_name": "深红的洞窟地下２楼",
+      "height": 50,
+      "map_id": 30002,
+      "width": 30
+    },
+    {
+      "display_name": "深红的洞窟地下３楼",
+      "height": 70,
+      "map_id": 30003,
+      "width": 30
+    },
+    {
+      "display_name": "深红的洞窟地下４楼",
+      "height": 20,
+      "map_id": 30004,
+      "width": 60
+    },
+    {
+      "display_name": "深红的洞窟地下５楼",
+      "height": 60,
+      "map_id": 30005,
+      "width": 60
+    },
+    {
+      "display_name": "深红的洞窟地下６楼",
+      "height": 40,
+      "map_id": 30006,
+      "width": 40
+    },
+    {
+      "display_name": "深红的洞窟地下７楼",
+      "height": 20,
+      "map_id": 30007,
+      "width": 20
+    },
+    {
+      "display_name": "深红的洞窟地下８楼",
+      "height": 100,
+      "map_id": 30008,
+      "width": 100
+    },
+    {
+      "display_name": "深红的洞窟地下７楼",
+      "height": 30,
+      "map_id": 30009,
+      "width": 50
+    },
+    {
+      "display_name": "深红的洞窟地下６楼",
+      "height": 50,
+      "map_id": 30010,
+      "width": 30
+    },
+    {
+      "display_name": "深红的洞窟地下５楼",
+      "height": 40,
+      "map_id": 30011,
+      "width": 60
+    },
+    {
+      "display_name": "深红的洞窟地下４楼",
+      "height": 60,
+      "map_id": 30012,
+      "width": 40
+    },
+    {
+      "display_name": "深红的洞窟地下３楼",
+      "height": 70,
+      "map_id": 30013,
+      "width": 20
+    },
+    {
+      "display_name": "深红的洞窟地下２楼",
+      "height": 20,
+      "map_id": 30014,
+      "width": 70
+    },
+    {
+      "display_name": "深红的洞窟地下１楼",
+      "height": 100,
+      "map_id": 30015,
+      "width": 80
+    },
+    {
+      "display_name": "深红的洞窟地下９楼",
+      "height": 100,
+      "map_id": 30016,
+      "width": 50
+    },
+    {
+      "display_name": "火山裂缝通道",
+      "height": 99,
+      "map_id": 30017,
+      "width": 49
+    },
+    {
+      "display_name": "水晶洞窟",
+      "height": 50,
+      "map_id": 30022,
+      "width": 50
+    },
+    {
+      "display_name": "水晶洞窟",
+      "height": 50,
+      "map_id": 30023,
+      "width": 50
+    },
+    {
+      "display_name": "水晶洞窟",
+      "height": 50,
+      "map_id": 30024,
+      "width": 50
+    },
+    {
+      "display_name": "水晶洞窟",
+      "height": 50,
+      "map_id": 30025,
+      "width": 50
+    },
+    {
+      "display_name": "水晶洞窟核心",
+      "height": 30,
+      "map_id": 30026,
+      "width": 30
+    },
+    {
+      "display_name": "东吉鲁山岭１楼",
+      "height": 100,
+      "map_id": 30101,
+      "width": 100
+    },
+    {
+      "display_name": "东吉鲁山岭２楼",
+      "height": 40,
+      "map_id": 30102,
+      "width": 40
+    },
+    {
+      "display_name": "东吉鲁山岭地下１楼",
+      "height": 70,
+      "map_id": 30103,
+      "width": 70
+    },
+    {
+      "display_name": "东吉鲁山岭１楼",
+      "height": 50,
+      "map_id": 30104,
+      "width": 50
+    },
+    {
+      "display_name": "东吉鲁山岭１楼",
+      "height": 30,
+      "map_id": 30105,
+      "width": 30
+    },
+    {
+      "display_name": "东吉鲁山岭１楼",
+      "height": 50,
+      "map_id": 30106,
+      "width": 50
+    },
+    {
+      "display_name": "东吉鲁山岭地下１楼",
+      "height": 70,
+      "map_id": 30107,
+      "width": 50
+    },
+    {
+      "display_name": "东吉鲁山岭１楼",
+      "height": 30,
+      "map_id": 30108,
+      "width": 30
+    },
+    {
+      "display_name": "北吉鲁的通路地下１楼",
+      "height": 50,
+      "map_id": 30201,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁的通路地下2楼",
+      "height": 50,
+      "map_id": 30202,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁的通路地下３楼",
+      "height": 100,
+      "map_id": 30203,
+      "width": 100
+    },
+    {
+      "display_name": "北吉鲁的通路地下２楼",
+      "height": 50,
+      "map_id": 30204,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁的通路地下１楼",
+      "height": 50,
+      "map_id": 30205,
+      "width": 50
+    },
+    {
+      "display_name": "地下1楼",
+      "height": 50,
+      "map_id": 30301,
+      "width": 50
+    },
+    {
+      "display_name": "地下2楼",
+      "height": 50,
+      "map_id": 30302,
+      "width": 50
+    },
+    {
+      "display_name": "地下1楼",
+      "height": 50,
+      "map_id": 30303,
+      "width": 50
+    },
+    {
+      "display_name": "地下2楼",
+      "height": 50,
+      "map_id": 30304,
+      "width": 50
+    },
+    {
+      "display_name": "地下3楼",
+      "height": 70,
+      "map_id": 30305,
+      "width": 70
+    },
+    {
+      "display_name": "地下2楼",
+      "height": 50,
+      "map_id": 30306,
+      "width": 50
+    },
+    {
+      "display_name": "地下1楼",
+      "height": 50,
+      "map_id": 30307,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁山岭地下１楼",
+      "height": 50,
+      "map_id": 30401,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁山岭地下２楼",
+      "height": 50,
+      "map_id": 30402,
+      "width": 50
+    },
+    {
+      "display_name": "北吉鲁山岭地下１楼",
+      "height": 50,
+      "map_id": 30403,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下１楼",
+      "height": 40,
+      "map_id": 30501,
+      "width": 40
+    },
+    {
+      "display_name": "巴那姆的洞窟地下２楼|1",
+      "height": 50,
+      "map_id": 30502,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下２楼|1",
+      "height": 50,
+      "map_id": 30503,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下１楼",
+      "height": 30,
+      "map_id": 30504,
+      "width": 30
+    },
+    {
+      "display_name": "巴那姆的洞窟１楼",
+      "height": 50,
+      "map_id": 30505,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下１楼",
+      "height": 50,
+      "map_id": 30506,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下２楼",
+      "height": 50,
+      "map_id": 30507,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下３楼",
+      "height": 50,
+      "map_id": 30508,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下２楼",
+      "height": 50,
+      "map_id": 30509,
+      "width": 100
+    },
+    {
+      "display_name": "巴那姆的洞窟地下３楼",
+      "height": 50,
+      "map_id": 30510,
+      "width": 50
+    },
+    {
+      "display_name": "巴那姆的洞窟地下３楼",
+      "height": 50,
+      "map_id": 30511,
+      "width": 50
+    },
+    {
+      "display_name": "库伊爷的家",
+      "height": 30,
+      "map_id": 30600,
+      "width": 30
+    },
+    {
+      "display_name": "蛙洞地下1楼",
+      "height": 100,
+      "map_id": 30601,
+      "width": 100
+    },
+    {
+      "display_name": "蛙洞地下2楼",
+      "height": 100,
+      "map_id": 30602,
+      "width": 100
+    },
+    {
+      "display_name": "蛙洞地下3楼",
+      "height": 100,
+      "map_id": 30603,
+      "width": 100
+    },
+    {
+      "display_name": "蛙洞地下4楼",
+      "height": 100,
+      "map_id": 30604,
+      "width": 100
+    },
+    {
+      "display_name": "蛙洞地下5楼",
+      "height": 25,
+      "map_id": 30605,
+      "width": 15
+    },
+    {
+      "display_name": "蛙洞通道",
+      "height": 15,
+      "map_id": 30606,
+      "width": 35
+    },
+    {
+      "display_name": "蛙洞地下5楼",
+      "height": 25,
+      "map_id": 30607,
+      "width": 15
+    },
+    {
+      "display_name": "封印迷宫地下一楼",
+      "height": 50,
+      "map_id": 30611,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下二楼",
+      "height": 50,
+      "map_id": 30612,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下三楼",
+      "height": 50,
+      "map_id": 30613,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下四楼",
+      "height": 50,
+      "map_id": 30614,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下五楼",
+      "height": 50,
+      "map_id": 30615,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下六楼",
+      "height": 50,
+      "map_id": 30616,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下七楼",
+      "height": 50,
+      "map_id": 30617,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下八楼",
+      "height": 50,
+      "map_id": 30618,
+      "width": 50
+    },
+    {
+      "display_name": "封印之间",
+      "height": 40,
+      "map_id": 30619,
+      "width": 40
+    },
+    {
+      "display_name": "封印之间",
+      "height": 40,
+      "map_id": 30620,
+      "width": 40
+    },
+    {
+      "display_name": "封印迷宫地下一楼",
+      "height": 50,
+      "map_id": 30621,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下二楼",
+      "height": 50,
+      "map_id": 30622,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下三楼",
+      "height": 50,
+      "map_id": 30623,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下四楼",
+      "height": 50,
+      "map_id": 30624,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下五楼",
+      "height": 50,
+      "map_id": 30625,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下六楼",
+      "height": 50,
+      "map_id": 30626,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下七楼",
+      "height": 50,
+      "map_id": 30627,
+      "width": 50
+    },
+    {
+      "display_name": "封印迷宫地下八楼",
+      "height": 50,
+      "map_id": 30628,
+      "width": 50
+    },
+    {
+      "display_name": "天空之岛暗之间",
+      "height": 30,
+      "map_id": 30670,
+      "width": 30
+    },
+    {
+      "display_name": "虚空之界",
+      "height": 60,
+      "map_id": 30689,
+      "width": 60
+    },
+    {
+      "display_name": "天空之岛地之界",
+      "height": 100,
+      "map_id": 30691,
+      "width": 100
+    },
+    {
+      "display_name": "天空之岛水之界",
+      "height": 80,
+      "map_id": 30692,
+      "width": 80
+    },
+    {
+      "display_name": "天空之岛火之界",
+      "height": 80,
+      "map_id": 30693,
+      "width": 80
+    },
+    {
+      "display_name": "天空之岛风之界",
+      "height": 90,
+      "map_id": 30694,
+      "width": 90
+    },
+    {
+      "display_name": "天空之岛暗之界",
+      "height": 60,
+      "map_id": 30695,
+      "width": 60
+    },
+    {
+      "display_name": "天空之岛地之间",
+      "height": 30,
+      "map_id": 30696,
+      "width": 30
+    },
+    {
+      "display_name": "天空之岛水之间",
+      "height": 30,
+      "map_id": 30697,
+      "width": 30
+    },
+    {
+      "display_name": "天空之岛火之间",
+      "height": 30,
+      "map_id": 30698,
+      "width": 30
+    },
+    {
+      "display_name": "天空之岛风之间",
+      "height": 30,
+      "map_id": 30699,
+      "width": 30
+    },
+    {
+      "display_name": "地下１楼",
+      "height": 60,
+      "map_id": 30701,
+      "width": 60
+    },
+    {
+      "display_name": "地下２楼",
+      "height": 60,
+      "map_id": 30702,
+      "width": 60
+    },
+    {
+      "display_name": "地下１楼",
+      "height": 60,
+      "map_id": 30703,
+      "width": 60
+    },
+    {
+      "display_name": "地下１楼",
+      "height": 60,
+      "map_id": 30901,
+      "width": 60
+    },
+    {
+      "display_name": "加特洛的洞窟１楼",
+      "height": 50,
+      "map_id": 31001,
+      "width": 50
+    },
+    {
+      "display_name": "加特洛的洞窟２楼",
+      "height": 50,
+      "map_id": 31002,
+      "width": 50
+    },
+    {
+      "display_name": "族长的房间",
+      "height": 25,
+      "map_id": 31003,
+      "width": 25
+    },
+    {
+      "display_name": "美鲁娜的洞窟１楼",
+      "height": 50,
+      "map_id": 31101,
+      "width": 50
+    },
+    {
+      "display_name": "美鲁娜的洞窟２楼",
+      "height": 50,
+      "map_id": 31102,
+      "width": 50
+    },
+    {
+      "display_name": "族长的房间",
+      "height": 25,
+      "map_id": 31103,
+      "width": 25
+    },
+    {
+      "display_name": "没落的矿坑１楼",
+      "height": 50,
+      "map_id": 31201,
+      "width": 50
+    },
+    {
+      "display_name": "没落的矿坑２楼",
+      "height": 60,
+      "map_id": 31202,
+      "width": 40
+    },
+    {
+      "display_name": "没落的矿坑３楼",
+      "height": 50,
+      "map_id": 31203,
+      "width": 50
+    },
+    {
+      "display_name": "没落的矿坑４楼",
+      "height": 60,
+      "map_id": 31204,
+      "width": 60
+    },
+    {
+      "display_name": "没落的矿坑５楼",
+      "height": 25,
+      "map_id": 31205,
+      "width": 25
+    },
+    {
+      "display_name": "吉鲁的海底通路|10",
+      "height": 120,
+      "map_id": 31301,
+      "width": 40
+    },
+    {
+      "display_name": "吉鲁的海底通道|10",
+      "height": 60,
+      "map_id": 31302,
+      "width": 60
+    },
+    {
+      "display_name": "奇努伊的海底通路|10",
+      "height": 40,
+      "map_id": 31401,
+      "width": 120
+    },
+    {
+      "display_name": "奇努伊的海底通路|10",
+      "height": 120,
+      "map_id": 31501,
+      "width": 40
+    },
+    {
+      "display_name": "地图 31601",
+      "height": 70,
+      "map_id": 31601,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31602",
+      "height": 70,
+      "map_id": 31602,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31603",
+      "height": 100,
+      "map_id": 31603,
+      "width": 100
+    },
+    {
+      "display_name": "地图 31604",
+      "height": 70,
+      "map_id": 31604,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31605",
+      "height": 70,
+      "map_id": 31605,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31606",
+      "height": 100,
+      "map_id": 31606,
+      "width": 100
+    },
+    {
+      "display_name": "地图 31607",
+      "height": 70,
+      "map_id": 31607,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31608",
+      "height": 70,
+      "map_id": 31608,
+      "width": 70
+    },
+    {
+      "display_name": "地图 31609",
+      "height": 100,
+      "map_id": 31609,
+      "width": 100
+    },
+    {
+      "display_name": "地图 31610",
+      "height": 50,
+      "map_id": 31610,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下１楼",
+      "height": 50,
+      "map_id": 31701,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下２楼",
+      "height": 50,
+      "map_id": 31702,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下３楼",
+      "height": 50,
+      "map_id": 31703,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下４楼",
+      "height": 50,
+      "map_id": 31704,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下５楼",
+      "height": 70,
+      "map_id": 31705,
+      "width": 50
+    },
+    {
+      "display_name": "五兄弟的山寨地下６楼",
+      "height": 80,
+      "map_id": 31706,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山１楼",
+      "height": 50,
+      "map_id": 31801,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山２楼",
+      "height": 50,
+      "map_id": 31802,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山３楼",
+      "height": 50,
+      "map_id": 31803,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山４楼",
+      "height": 50,
+      "map_id": 31804,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山５楼",
+      "height": 50,
+      "map_id": 31805,
+      "width": 50
+    },
+    {
+      "display_name": "阿斯玛鲁矿山６楼",
+      "height": 50,
+      "map_id": 31806,
+      "width": 50
+    },
+    {
+      "display_name": "吉鲁采石场１楼",
+      "height": 80,
+      "map_id": 31901,
+      "width": 80
+    },
+    {
+      "display_name": "采石场事务所",
+      "height": 10,
+      "map_id": 31902,
+      "width": 15
+    },
+    {
+      "display_name": "吉鲁采石场２楼",
+      "height": 80,
+      "map_id": 31903,
+      "width": 80
+    },
+    {
+      "display_name": "吉鲁采石场３楼",
+      "height": 70,
+      "map_id": 31904,
+      "width": 60
+    },
+    {
+      "display_name": "吉鲁采石场４楼",
+      "height": 60,
+      "map_id": 31905,
+      "width": 60
+    },
+    {
+      "display_name": "吉鲁采石场５楼",
+      "height": 60,
+      "map_id": 31906,
+      "width": 60
+    },
+    {
+      "display_name": "吉鲁采石场６楼",
+      "height": 50,
+      "map_id": 31907,
+      "width": 60
+    },
+    {
+      "display_name": "吉鲁采石场７楼",
+      "height": 60,
+      "map_id": 31908,
+      "width": 60
+    },
+    {
+      "display_name": "吉鲁采石场８楼",
+      "height": 30,
+      "map_id": 31909,
+      "width": 20
+    },
+    {
+      "display_name": "真知之间",
+      "height": 20,
+      "map_id": 31910,
+      "width": 20
+    },
+    {
+      "display_name": "精灵之间",
+      "height": 20,
+      "map_id": 31911,
+      "width": 20
+    },
+    {
+      "display_name": "漆黑的洞窟 地下1楼|2",
+      "height": 60,
+      "map_id": 32001,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下2楼|2",
+      "height": 60,
+      "map_id": 32002,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下3楼|2",
+      "height": 60,
+      "map_id": 32003,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下4楼|2",
+      "height": 60,
+      "map_id": 32004,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下5楼|2",
+      "height": 60,
+      "map_id": 32005,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下6楼|2",
+      "height": 60,
+      "map_id": 32006,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下7楼|2",
+      "height": 60,
+      "map_id": 32007,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下8楼|2",
+      "height": 60,
+      "map_id": 32008,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下9楼|2",
+      "height": 60,
+      "map_id": 32009,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下10楼|2",
+      "height": 100,
+      "map_id": 32010,
+      "width": 100
+    },
+    {
+      "display_name": "漆黑的洞窟 地下11楼|2",
+      "height": 60,
+      "map_id": 32011,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下12楼|2",
+      "height": 60,
+      "map_id": 32012,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下13楼|2",
+      "height": 60,
+      "map_id": 32013,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下14楼|2",
+      "height": 60,
+      "map_id": 32014,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下15楼|2",
+      "height": 60,
+      "map_id": 32015,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下16楼|2",
+      "height": 60,
+      "map_id": 32016,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下17楼|2",
+      "height": 60,
+      "map_id": 32017,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下18楼|2",
+      "height": 60,
+      "map_id": 32018,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下19楼|2",
+      "height": 60,
+      "map_id": 32019,
+      "width": 60
+    },
+    {
+      "display_name": "漆黑的洞窟 地下20楼|2",
+      "height": 100,
+      "map_id": 32020,
+      "width": 100
+    },
+    {
+      "display_name": "漆黑的洞窟 地下20楼|2",
+      "height": 60,
+      "map_id": 32021,
+      "width": 60
+    },
+    {
+      "display_name": "地图 51000",
+      "height": 30,
+      "map_id": 51000,
+      "width": 30
+    },
+    {
+      "display_name": "地图 51001",
+      "height": 100,
+      "map_id": 51001,
+      "width": 100
+    },
+    {
+      "display_name": "地图 51002",
+      "height": 80,
+      "map_id": 51002,
+      "width": 80
+    },
+    {
+      "display_name": "地图 51011",
+      "height": 100,
+      "map_id": 51011,
+      "width": 110
+    },
+    {
+      "display_name": "地图 51012",
+      "height": 100,
+      "map_id": 51012,
+      "width": 100
+    },
+    {
+      "display_name": "地图 51100",
+      "height": 160,
+      "map_id": 51100,
+      "width": 160
+    },
+    {
+      "display_name": "地图 51103",
+      "height": 40,
+      "map_id": 51103,
+      "width": 30
+    },
+    {
+      "display_name": "地图 51105",
+      "height": 15,
+      "map_id": 51105,
+      "width": 15
+    },
+    {
+      "display_name": "地图 51107",
+      "height": 160,
+      "map_id": 51107,
+      "width": 160
+    },
+    {
+      "display_name": "地图 51108",
+      "height": 160,
+      "map_id": 51108,
+      "width": 160
+    },
+    {
+      "display_name": "北方沙漠洞穴内通道",
+      "height": 40,
+      "map_id": 60001,
+      "width": 40
+    },
+    {
+      "display_name": "北方沙漠洞穴外通道",
+      "height": 40,
+      "map_id": 60002,
+      "width": 40
+    },
+    {
+      "display_name": "西方沙漠洞穴内通道",
+      "height": 50,
+      "map_id": 60003,
+      "width": 50
+    },
+    {
+      "display_name": "西方沙漠洞穴外通道",
+      "height": 50,
+      "map_id": 60004,
+      "width": 50
+    },
+    {
+      "display_name": "东方沙漠洞穴内通道",
+      "height": 50,
+      "map_id": 60005,
+      "width": 50
+    },
+    {
+      "display_name": "东方沙漠洞穴外通道",
+      "height": 50,
+      "map_id": 60006,
+      "width": 50
+    },
+    {
+      "display_name": "南方沙漠洞穴内通道",
+      "height": 50,
+      "map_id": 60007,
+      "width": 50
+    },
+    {
+      "display_name": "南方沙漠洞穴外通道",
+      "height": 50,
+      "map_id": 60008,
+      "width": 50
+    },
+    {
+      "display_name": "水龙洞窟",
+      "height": 128,
+      "map_id": 60009,
+      "width": 60
+    },
+    {
+      "display_name": "水龙洞窟之一",
+      "height": 50,
+      "map_id": 60010,
+      "width": 50
+    },
+    {
+      "display_name": "幻影之界第一层",
+      "height": 25,
+      "map_id": 60011,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第二层",
+      "height": 25,
+      "map_id": 60012,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第二层",
+      "height": 25,
+      "map_id": 60013,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第二层",
+      "height": 25,
+      "map_id": 60014,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第二层",
+      "height": 25,
+      "map_id": 60015,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60016,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60017,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60018,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60019,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60020,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60021,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60022,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60023,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60024,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60025,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60026,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60027,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60028,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60029,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60030,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第三层",
+      "height": 25,
+      "map_id": 60031,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第四层",
+      "height": 25,
+      "map_id": 60032,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第五层",
+      "height": 25,
+      "map_id": 60033,
+      "width": 25
+    },
+    {
+      "display_name": "幻影之界第五层",
+      "height": 25,
+      "map_id": 60034,
+      "width": 25
+    },
+    {
+      "display_name": "水龙洞窟之三",
+      "height": 100,
+      "map_id": 60035,
+      "width": 50
+    },
+    {
+      "display_name": "水龙洞窟之二",
+      "height": 50,
+      "map_id": 60036,
+      "width": 50
+    },
+    {
+      "display_name": "碧霄洞窟第一层",
+      "height": 60,
+      "map_id": 60037,
+      "width": 50
+    },
+    {
+      "display_name": "碧霄洞窟第二层",
+      "height": 70,
+      "map_id": 60038,
+      "width": 60
+    },
+    {
+      "display_name": "碧霄洞窟第三层",
+      "height": 70,
+      "map_id": 60039,
+      "width": 70
+    },
+    {
+      "display_name": "伊甸地下通道第一层",
+      "height": 20,
+      "map_id": 60040,
+      "width": 25
+    },
+    {
+      "display_name": "伊甸地下通道第二层",
+      "height": 40,
+      "map_id": 60041,
+      "width": 50
+    },
+    {
+      "display_name": "伊甸地下通道第三层",
+      "height": 50,
+      "map_id": 60042,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸地下通道第四层",
+      "height": 40,
+      "map_id": 60043,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸地下通道第五层",
+      "height": 20,
+      "map_id": 60044,
+      "width": 20
+    },
+    {
+      "display_name": "伊甸地下通道第五层",
+      "height": 20,
+      "map_id": 60045,
+      "width": 20
+    },
+    {
+      "display_name": "伊甸地牢",
+      "height": 40,
+      "map_id": 60046,
+      "width": 40
+    },
+    {
+      "display_name": "地下秘密通道",
+      "height": 60,
+      "map_id": 60047,
+      "width": 80
+    },
+    {
+      "display_name": "碧霄洞窟第四层",
+      "height": 40,
+      "map_id": 60048,
+      "width": 80
+    },
+    {
+      "display_name": "库塔伊洞窟地下一楼",
+      "height": 70,
+      "map_id": 60049,
+      "width": 70
+    },
+    {
+      "display_name": "库塔伊洞窟地下二楼",
+      "height": 70,
+      "map_id": 60050,
+      "width": 90
+    },
+    {
+      "display_name": "库塔伊洞窟地下三楼",
+      "height": 90,
+      "map_id": 60051,
+      "width": 120
+    },
+    {
+      "display_name": "库塔伊洞窟地下四楼",
+      "height": 70,
+      "map_id": 60052,
+      "width": 60
+    },
+    {
+      "display_name": "帕拉火洞窟",
+      "height": 80,
+      "map_id": 60053,
+      "width": 80
+    },
+    {
+      "display_name": "帕拉火之眼",
+      "height": 90,
+      "map_id": 60054,
+      "width": 90
+    },
+    {
+      "display_name": "帕拉火之星洞窟",
+      "height": 100,
+      "map_id": 60055,
+      "width": 60
+    },
+    {
+      "display_name": "帕拉火之流洞窟",
+      "height": 100,
+      "map_id": 60056,
+      "width": 60
+    },
+    {
+      "display_name": "斯洛克洞窟第一层|14",
+      "height": 30,
+      "map_id": 60057,
+      "width": 30
+    },
+    {
+      "display_name": "斯洛克洞窟第二层|14",
+      "height": 40,
+      "map_id": 60058,
+      "width": 40
+    },
+    {
+      "display_name": "斯洛克洞窟第三层|14",
+      "height": 40,
+      "map_id": 60059,
+      "width": 40
+    },
+    {
+      "display_name": "斯洛克洞窟第四层|14",
+      "height": 50,
+      "map_id": 60060,
+      "width": 50
+    },
+    {
+      "display_name": "斯洛克洞窟第四层之一|14",
+      "height": 90,
+      "map_id": 60061,
+      "width": 90
+    },
+    {
+      "display_name": "斯洛克洞窟第五层|14",
+      "height": 40,
+      "map_id": 60062,
+      "width": 50
+    },
+    {
+      "display_name": "萨伊洛山洞第一层|13",
+      "height": 90,
+      "map_id": 60063,
+      "width": 90
+    },
+    {
+      "display_name": "萨伊洛山洞第二层|13",
+      "height": 60,
+      "map_id": 60064,
+      "width": 60
+    },
+    {
+      "display_name": "萨伊洛山洞第三层|13",
+      "height": 70,
+      "map_id": 60065,
+      "width": 80
+    },
+    {
+      "display_name": "萨伊洛山洞第四层|13",
+      "height": 60,
+      "map_id": 60066,
+      "width": 60
+    },
+    {
+      "display_name": "萨伊洛山洞第五层|13",
+      "height": 130,
+      "map_id": 60067,
+      "width": 130
+    },
+    {
+      "display_name": "萨伊洛山顶",
+      "height": 70,
+      "map_id": 60068,
+      "width": 50
+    },
+    {
+      "display_name": "萨伊洛山洞第四层|13",
+      "height": 60,
+      "map_id": 60069,
+      "width": 60
+    },
+    {
+      "display_name": "斯洛克洞窟第五层之二",
+      "height": 50,
+      "map_id": 60070,
+      "width": 50
+    },
+    {
+      "display_name": "斯洛克洞窟第六层|14",
+      "height": 50,
+      "map_id": 60071,
+      "width": 50
+    },
+    {
+      "display_name": "库沙达洞窟第一层",
+      "height": 90,
+      "map_id": 60072,
+      "width": 90
+    },
+    {
+      "display_name": "库沙达洞窟第二层",
+      "height": 90,
+      "map_id": 60073,
+      "width": 90
+    },
+    {
+      "display_name": "库沙达洞窟第三层",
+      "height": 90,
+      "map_id": 60074,
+      "width": 90
+    },
+    {
+      "display_name": "库沙达洞窟第四层",
+      "height": 80,
+      "map_id": 60075,
+      "width": 80
+    },
+    {
+      "display_name": "库沙达洞窟第五层",
+      "height": 100,
+      "map_id": 60076,
+      "width": 70
+    },
+    {
+      "display_name": "库沙达洞窟第四层",
+      "height": 80,
+      "map_id": 60077,
+      "width": 80
+    },
+    {
+      "display_name": "水龙洞窟之一",
+      "height": 50,
+      "map_id": 60078,
+      "width": 50
+    },
+    {
+      "display_name": "水龙洞窟之三",
+      "height": 100,
+      "map_id": 60079,
+      "width": 50
+    },
+    {
+      "display_name": "监牢通道",
+      "height": 25,
+      "map_id": 60080,
+      "width": 25
+    },
+    {
+      "display_name": "监牢通道",
+      "height": 25,
+      "map_id": 60081,
+      "width": 25
+    },
+    {
+      "display_name": "监牢",
+      "height": 25,
+      "map_id": 60082,
+      "width": 25
+    },
+    {
+      "display_name": "监牢",
+      "height": 25,
+      "map_id": 60083,
+      "width": 25
+    },
+    {
+      "display_name": "伊甸地下通道",
+      "height": 40,
+      "map_id": 60084,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸地下通道",
+      "height": 40,
+      "map_id": 60085,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸地下通道",
+      "height": 40,
+      "map_id": 60086,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸地下通道",
+      "height": 40,
+      "map_id": 60087,
+      "width": 40
+    },
+    {
+      "display_name": "伊甸通道底层",
+      "height": 30,
+      "map_id": 60088,
+      "width": 30
+    },
+    {
+      "display_name": "魔军伊甸仓库",
+      "height": 30,
+      "map_id": 60089,
+      "width": 30
+    },
+    {
+      "display_name": "塔耳塔盐矿",
+      "height": 70,
+      "map_id": 60100,
+      "width": 70
+    },
+    {
+      "display_name": "地精灵洞窟",
+      "height": 60,
+      "map_id": 60101,
+      "width": 60
+    },
+    {
+      "display_name": "地图 60102",
+      "height": 60,
+      "map_id": 60102,
+      "width": 60
+    },
+    {
+      "display_name": "地图 60103",
+      "height": 60,
+      "map_id": 60103,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第1层",
+      "height": 60,
+      "map_id": 60201,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第2层",
+      "height": 60,
+      "map_id": 60202,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第3层",
+      "height": 60,
+      "map_id": 60203,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第4层",
+      "height": 60,
+      "map_id": 60204,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第5层",
+      "height": 60,
+      "map_id": 60205,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第6层",
+      "height": 60,
+      "map_id": 60206,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第7层",
+      "height": 60,
+      "map_id": 60207,
+      "width": 60
+    },
+    {
+      "display_name": "地下水路第八层",
+      "height": 35,
+      "map_id": 60208,
+      "width": 35
+    },
+    {
+      "display_name": "动物园仓库",
+      "height": 20,
+      "map_id": 60209,
+      "width": 20
+    },
+    {
+      "display_name": "动物园仓库",
+      "height": 20,
+      "map_id": 60210,
+      "width": 20
+    },
+    {
+      "display_name": "动物园仓库",
+      "height": 20,
+      "map_id": 60211,
+      "width": 20
+    },
+    {
+      "display_name": "动物园仓库",
+      "height": 20,
+      "map_id": 60212,
+      "width": 20
+    },
+    {
+      "display_name": "地下水路第八层",
+      "height": 35,
+      "map_id": 60213,
+      "width": 35
+    },
+    {
+      "display_name": "水精灵洞窟",
+      "height": 35,
+      "map_id": 60215,
+      "width": 35
+    },
+    {
+      "display_name": "水精灵洞窟",
+      "height": 35,
+      "map_id": 60216,
+      "width": 35
+    },
+    {
+      "display_name": "蒙达村地下通路",
+      "height": 40,
+      "map_id": 60300,
+      "width": 60
+    },
+    {
+      "display_name": "蒙达山海底通道",
+      "height": 40,
+      "map_id": 60301,
+      "width": 100
+    },
+    {
+      "display_name": "蒙达山洞窟",
+      "height": 30,
+      "map_id": 60302,
+      "width": 30
+    },
+    {
+      "display_name": "蒙达山山洞通道",
+      "height": 30,
+      "map_id": 60303,
+      "width": 10
+    },
+    {
+      "display_name": "蒙达山山洞通道",
+      "height": 30,
+      "map_id": 60304,
+      "width": 10
+    },
+    {
+      "display_name": "蒙达山洞窟",
+      "height": 30,
+      "map_id": 60305,
+      "width": 30
+    },
+    {
+      "display_name": "伊塔工作室",
+      "height": 40,
+      "map_id": 60306,
+      "width": 30
+    },
+    {
+      "display_name": "卡罗的精神结界",
+      "height": 30,
+      "map_id": 60307,
+      "width": 30
+    },
+    {
+      "display_name": "试炼洞窟第一层",
+      "height": 50,
+      "map_id": 60308,
+      "width": 50
+    },
+    {
+      "display_name": "试炼洞窟第二层",
+      "height": 50,
+      "map_id": 60309,
+      "width": 50
+    },
+    {
+      "display_name": "试炼洞窟第三层",
+      "height": 50,
+      "map_id": 60310,
+      "width": 50
+    },
+    {
+      "display_name": "试炼洞窟第四层",
+      "height": 60,
+      "map_id": 60311,
+      "width": 80
+    },
+    {
+      "display_name": "伊塔工作室",
+      "height": 40,
+      "map_id": 60312,
+      "width": 30
+    },
+    {
+      "display_name": "火精灵火山洞窟",
+      "height": 35,
+      "map_id": 60313,
+      "width": 45
+    },
+    {
+      "display_name": "火山道场通道",
+      "height": 60,
+      "map_id": 60314,
+      "width": 40
+    },
+    {
+      "display_name": "火精灵火山洞窟",
+      "height": 35,
+      "map_id": 60315,
+      "width": 45
+    },
+    {
+      "display_name": "火精灵火山洞窟",
+      "height": 35,
+      "map_id": 60316,
+      "width": 45
+    },
+    {
+      "display_name": "地图 60317",
+      "height": 20,
+      "map_id": 60317,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60318",
+      "height": 20,
+      "map_id": 60318,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60319",
+      "height": 20,
+      "map_id": 60319,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60320",
+      "height": 20,
+      "map_id": 60320,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60321",
+      "height": 20,
+      "map_id": 60321,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60322",
+      "height": 20,
+      "map_id": 60322,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60323",
+      "height": 20,
+      "map_id": 60323,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60324",
+      "height": 20,
+      "map_id": 60324,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60325",
+      "height": 20,
+      "map_id": 60325,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60326",
+      "height": 20,
+      "map_id": 60326,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60327",
+      "height": 20,
+      "map_id": 60327,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60328",
+      "height": 20,
+      "map_id": 60328,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60329",
+      "height": 20,
+      "map_id": 60329,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60330",
+      "height": 20,
+      "map_id": 60330,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60331",
+      "height": 20,
+      "map_id": 60331,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60332",
+      "height": 20,
+      "map_id": 60332,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60333",
+      "height": 20,
+      "map_id": 60333,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60334",
+      "height": 20,
+      "map_id": 60334,
+      "width": 25
+    },
+    {
+      "display_name": "地图 60335",
+      "height": 20,
+      "map_id": 60335,
+      "width": 25
+    },
+    {
+      "display_name": "火山道场第二十层",
+      "height": 20,
+      "map_id": 60336,
+      "width": 25
+    },
+    {
+      "display_name": "火灵道场柜台",
+      "height": 25,
+      "map_id": 60337,
+      "width": 25
+    },
+    {
+      "display_name": "火山洞窟第一层",
+      "height": 50,
+      "map_id": 60338,
+      "width": 50
+    },
+    {
+      "display_name": "火山洞窟第二层",
+      "height": 50,
+      "map_id": 60339,
+      "width": 50
+    },
+    {
+      "display_name": "火山洞窟第三层",
+      "height": 50,
+      "map_id": 60340,
+      "width": 50
+    },
+    {
+      "display_name": "火山洞窟第四层",
+      "height": 50,
+      "map_id": 60341,
+      "width": 50
+    },
+    {
+      "display_name": "火山道场第二十一层",
+      "height": 20,
+      "map_id": 60342,
+      "width": 25
+    },
+    {
+      "display_name": "伊塔工作室",
+      "height": 40,
+      "map_id": 60343,
+      "width": 30
+    },
+    {
+      "display_name": "火山道场医务室",
+      "height": 15,
+      "map_id": 60344,
+      "width": 15
+    },
+    {
+      "display_name": "地图 60345",
+      "height": 45,
+      "map_id": 60345,
+      "width": 46
+    },
+    {
+      "display_name": "焦热之地",
+      "height": 400,
+      "map_id": 61000,
+      "width": 400
+    },
+    {
+      "display_name": "魔域前哨营地",
+      "height": 400,
+      "map_id": 61001,
+      "width": 400
+    },
+    {
+      "display_name": "炙热洞窟",
+      "height": 80,
+      "map_id": 61002,
+      "width": 80
+    },
+    {
+      "display_name": "炙热洞窟",
+      "height": 80,
+      "map_id": 61003,
+      "width": 80
+    },
+    {
+      "display_name": "炙热洞窟",
+      "height": 80,
+      "map_id": 61004,
+      "width": 80
+    },
+    {
+      "display_name": "熔核洞窟",
+      "height": 100,
+      "map_id": 61005,
+      "width": 60
+    },
+    {
+      "display_name": "魔域前哨营地医院",
+      "height": 18,
+      "map_id": 61006,
+      "width": 20
+    },
+    {
+      "display_name": "炙热洞窟",
+      "height": 80,
+      "map_id": 61007,
+      "width": 80
+    },
+    {
+      "display_name": "诡异洞窟",
+      "height": 60,
+      "map_id": 61008,
+      "width": 60
+    },
+    {
+      "display_name": "诡异洞窟",
+      "height": 60,
+      "map_id": 61009,
+      "width": 60
+    },
+    {
+      "display_name": "诡异洞窟",
+      "height": 60,
+      "map_id": 61010,
+      "width": 60
+    },
+    {
+      "display_name": "神秘的铁匠铺",
+      "height": 15,
+      "map_id": 61011,
+      "width": 15
+    },
+    {
+      "display_name": "魔域边境",
+      "height": 600,
+      "map_id": 61100,
+      "width": 600
+    },
+    {
+      "display_name": "结界塔一楼",
+      "height": 50,
+      "map_id": 61101,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔二楼",
+      "height": 50,
+      "map_id": 61102,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61103,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔一楼",
+      "height": 50,
+      "map_id": 61104,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔二楼",
+      "height": 50,
+      "map_id": 61105,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61106,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔一楼",
+      "height": 50,
+      "map_id": 61107,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔二楼",
+      "height": 50,
+      "map_id": 61108,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61109,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔一楼",
+      "height": 50,
+      "map_id": 61110,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔二楼",
+      "height": 50,
+      "map_id": 61111,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61112,
+      "width": 50
+    },
+    {
+      "display_name": "营地管理处",
+      "height": 20,
+      "map_id": 61113,
+      "width": 20
+    },
+    {
+      "display_name": "艾巴登魔城大厅",
+      "height": 50,
+      "map_id": 61114,
+      "width": 50
+    },
+    {
+      "display_name": "营地战务室",
+      "height": 20,
+      "map_id": 61115,
+      "width": 20
+    },
+    {
+      "display_name": "艾巴登魔城大厅",
+      "height": 50,
+      "map_id": 61116,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61117,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61118,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61119,
+      "width": 50
+    },
+    {
+      "display_name": "结界塔三楼",
+      "height": 50,
+      "map_id": 61120,
+      "width": 50
+    }
+  ]
+}
