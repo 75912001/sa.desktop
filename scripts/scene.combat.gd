@@ -25,6 +25,11 @@ const ORIGINAL_SOUND_PAN_PIXELS_PER_STEP := 5.0
 const ORIGINAL_SOUND_PAN_MAX := 0x7f
 # 原版每次成功请求声音后设置5次14ms逻辑更新冷却, 相同音效ID在冷却期间不再叠播.
 const ORIGINAL_SOUND_COOLDOWN_MSEC := 70
+const BOW_LAUNCH_FRAME_NUMBER := 12
+const BOW_SEQUENCE_REWIND_ENTRY_COUNT := 3
+const BOW_REWIND_FIRST_FRAME_NUMBER := BOW_LAUNCH_FRAME_NUMBER + 1 - BOW_SEQUENCE_REWIND_ENTRY_COUNT
+const BOOMERANG_CATCH_SOUND_ID := 14
+const BOOMERANG_CATCH_RECOVERY_SECONDS := 16.0 * 0.014
 const MELEE_ACTION_MIN_SECONDS := 0.25
 const CAMP_ENTRANCE_MOVEMENT_PIXELS_PER_SECOND := 300.0
 const COMBAT_MOVEMENT_PIXELS_PER_SECOND := 600.0
@@ -82,8 +87,10 @@ const CHARACTER_ATTACK_ACTION_SOUND_BY_ID := {
     1: preload("res://assets/sound/sap_01.wav"),
     2: preload("res://assets/sound/sap_02.wav"),
     3: preload("res://assets/sound/sap_03.wav"),
+    4: preload("res://assets/sound/sap_04.wav"),
     9: preload("res://assets/sound/sap_09.wav"),
     10: preload("res://assets/sound/sap_10.wav"),
+    14: preload("res://assets/sound/sap_14.wav"),
     60: preload("res://assets/sound/sae_10.wav"),
     62: preload("res://assets/sound/sae_12.wav"),
     63: preload("res://assets/sound/sae_13.wav"),
@@ -144,6 +151,8 @@ var camp_entrance_generation := 0
 var camp_entrance_tween: Tween = null
 var action_log_lines: Array[String] = []
 var damage_number_labels: Array[Label] = []
+var bow_projectiles: Array[CombatBowProjectile] = []
+var boomerang_projectiles: Array[CombatBoomerangProjectile] = []
 var effect_controller: CombatEffectController
 var warned_unsupported_status_ids: Dictionary[int, bool] = {}
 # 原版声音冷却按音效ID独立记录, 命中、动作和击飞声音共同使用同一份战斗内状态.
@@ -484,6 +493,7 @@ func _spawn_combat_unit(unit_snapshot) -> void:
     assert(Share.is_pet_id(unit_id) or Share.is_character_id(unit_id), "战斗单位 ID 不在已知配置范围内: id=%d" % unit_id)
 
     var target_anchor_position: Vector2 = GCombatFormation.position_for(camp, position_index)
+    var weapon_type := _combat_unit_weapon_type(unit_snapshot)
     var unit: FramePlayer
     if Share.is_pet_id(unit_id):
         unit = PetFramePlayer.new()
@@ -497,7 +507,7 @@ func _spawn_combat_unit(unit_snapshot) -> void:
     else:
         (unit as CharacterFramePlayer).play_character(
             unit_id,
-            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            weapon_type,
             direction,
             GPB.CharacterAction.CharacterAction_Stand,
             target_anchor_position
@@ -510,6 +520,7 @@ func _spawn_combat_unit(unit_snapshot) -> void:
         "player": unit,
         "unit_id": unit_id,
         "is_pet": Share.is_pet_id(unit_id),
+        "weapon_type": weapon_type,
         "camp": camp,
         "position_index": position_index,
         "home_anchor": target_anchor_position,
@@ -521,9 +532,30 @@ func _spawn_combat_unit(unit_snapshot) -> void:
         "hit_shake_offset": Vector2.ZERO,
     }
 
+func _combat_unit_weapon_type(unit_snapshot) -> int:
+    if unit_snapshot == null or int(unit_snapshot.get_character_id()) == 0:
+        return GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var equipment = unit_snapshot.get_equipment()
+    if equipment == null or equipment.get_weapon() == null:
+        return GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var weapon_record = equipment.get_weapon()
+    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(weapon_record.get_asset_id()))
+    if item_entry == null or not item_entry.is_weapon():
+        push_error("战斗单位武器配置不存在: item=%d." % int(weapon_record.get_asset_id()))
+        return GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    return int(item_entry.weapon_type)
+
 func _clear_units() -> void:
     if effect_controller != null and is_instance_valid(effect_controller):
         effect_controller.clear_all()
+    for projectile in bow_projectiles:
+        if is_instance_valid(projectile):
+            projectile.queue_free()
+    bow_projectiles.clear()
+    for projectile in boomerang_projectiles:
+        if is_instance_valid(projectile):
+            projectile.queue_free()
+    boomerang_projectiles.clear()
     for label in damage_number_labels:
         if is_instance_valid(label):
             label.queue_free()
@@ -828,12 +860,77 @@ func _play_result_events(result) -> void:
         if event.get_declared_source_unit_key_list().size() > 1:
             await _play_combo_event(event)
             continue
-        for step_group in _combat_step_groups(event.get_action_step_list()):
-            if step_group.size() > 1:
-                await _play_attack_sequence(step_group)
-            else:
-                await _play_event_animation(step_group)
+        await _play_single_source_step_groups(_combat_step_groups(event.get_action_step_list()))
     _restore_living_units_to_stand()
+
+func _play_single_source_step_groups(step_groups: Array) -> void:
+    var group_index := 0
+    while group_index < step_groups.size():
+        var step_group: Array = step_groups[group_index]
+        var counter_chain_follows := not step_group.is_empty() \
+            and _step_is_active_direct_attack(step_group[0]) \
+            and group_index + 1 < step_groups.size() \
+            and _step_group_is_counter_attack(step_groups[group_index + 1])
+        if not counter_chain_follows:
+            await _play_step_group(step_group)
+            group_index += 1
+            continue
+
+        var original_source_key = step_group[0].get_actor_unit_key()
+        await _play_attack_sequence_with_return(step_group, false)
+        group_index += 1
+        while group_index < step_groups.size() \
+            and _step_group_is_counter_attack(step_groups[group_index]):
+            await _play_attack_sequence_with_return(step_groups[group_index], false)
+            group_index += 1
+        await _return_melee_chain_source(original_source_key)
+
+func _play_step_group(step_group: Array) -> void:
+    if _step_group_is_boomerang_attack(step_group):
+        await _play_boomerang_attack_sequence(step_group)
+    elif _step_group_is_bow_attack(step_group):
+        await _play_bow_attack_sequence(step_group)
+    elif step_group.size() > 1:
+        await _play_attack_sequence(step_group)
+    elif step_group.size() == 1:
+        await _play_event_animation(step_group)
+
+func _step_group_is_counter_attack(step_group: Array) -> bool:
+    return step_group.size() == 1 and _step_is_counter_direct_attack(step_group[0])
+
+func _step_group_is_boomerang_attack(step_group: Array) -> bool:
+    if step_group.is_empty() or not _step_is_active_direct_attack(step_group[0]):
+        return false
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    if source_view.is_empty() \
+        or bool(source_view.get("is_pet", false)) \
+        or int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)) \
+            != GPB.CharacterWeaponType.CharacterWeaponType_Boomerang:
+        return false
+    for step in step_group:
+        if not _step_is_active_direct_attack(step) \
+            or _unit_key_token(step.get_actor_unit_key()) != source_token:
+            return false
+    return true
+
+func _step_group_is_bow_attack(step_group: Array) -> bool:
+    if step_group.is_empty() or not _step_is_active_direct_attack(step_group[0]):
+        return false
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    if source_view.is_empty() \
+        or bool(source_view.get("is_pet", false)) \
+        or int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)) \
+            != GPB.CharacterWeaponType.CharacterWeaponType_Bow:
+        return false
+    for step in step_group:
+        if not _step_is_active_direct_attack(step) \
+            or _unit_key_token(step.get_actor_unit_key()) != source_token:
+            return false
+    return true
 
 # 同一CombatEvent中相邻、同来源、同技能的主动直接伤害步骤属于一次连续攻击.
 # 其他状态、反击和合击成员仍保持独立组, 避免把派生伤害误并为攻击段.
@@ -863,8 +960,20 @@ func _attack_steps_share_sequence(first_step, next_step) -> bool:
             == _unit_key_token(next_step.get_actor_unit_key())
 
 func _step_is_active_direct_attack(step) -> bool:
+    return _step_is_direct_attack_with_cause(
+        step,
+        GPB.CombatActionCause.CombatActionCause_Active
+    )
+
+func _step_is_counter_direct_attack(step) -> bool:
+    return _step_is_direct_attack_with_cause(
+        step,
+        GPB.CombatActionCause.CombatActionCause_Counter
+    )
+
+func _step_is_direct_attack_with_cause(step, action_cause: int) -> bool:
     if step == null \
-        or int(step.get_cause()) != GPB.CombatActionCause.CombatActionCause_Active \
+        or int(step.get_cause()) != action_cause \
         or step.get_actor_unit_key() == null \
         or _event_is_cast([step]):
         return false
@@ -877,6 +986,9 @@ func _step_is_active_direct_attack(step) -> bool:
 # 连续攻击的每段继续独立消费权威效果, 但攻击者只在首段接近. 原目标死亡后,
 # 目标token变化会从攻击者当前坐标直接接近新目标; 仅最后一个实际步骤允许归位.
 func _play_attack_sequence(step_group: Array) -> void:
+    await _play_attack_sequence_with_return(step_group, true)
+
+func _play_attack_sequence_with_return(step_group: Array, return_home_after_sequence: bool) -> void:
     var applied_delta_keys: Dictionary = {}
     var group_reaction_state_by_target: Dictionary = {}
     var previous_target_token := ""
@@ -913,11 +1025,721 @@ func _play_attack_sequence(step_group: Array) -> void:
             target_contexts,
             applied_delta_keys,
             previous_target_token.is_empty() or previous_target_token != target_token,
-            terminal_step,
+            terminal_step and return_home_after_sequence,
             terminal_step
         )
         _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
         previous_target_token = target_token
+
+# 回旋镖只播放一次投掷动作, 随后由一个投射物依次消费服务端已经排序的同排目标步骤.
+# 每个目标的命中停顿会暂停镖体, 受击收尾则可与下一段飞行并行; 镖体回到来源后本动作组才结束.
+func _play_boomerang_attack_sequence(step_group: Array) -> void:
+    assert(
+        _step_group_is_boomerang_attack(step_group),
+        "回旋镖攻击序列必须由同一角色的主动回旋镖步骤组成."
+    )
+    if step_group.is_empty():
+        return
+
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    var applied_delta_keys: Dictionary = {}
+    if source_view.is_empty() or not _view_alive(source_view):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+
+    var group_reaction_state_by_target: Dictionary = {}
+    var jobs: Array[Dictionary] = []
+    var target_row := -1
+    for step in step_group:
+        var step_event: Array = [step]
+        var target_key_list := _event_target_key_list(step_event)
+        assert(
+            target_key_list.size() == 1,
+            "回旋镖的每个权威攻击步骤必须只有一个目标: count=%d." % target_key_list.size()
+        )
+        if target_key_list.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_contexts := _build_attack_target_contexts(
+            step_event,
+            source_key,
+            target_key_list,
+            group_reaction_state_by_target
+        )
+        assert(
+            target_contexts.size() == 1,
+            "回旋镖的每个权威攻击步骤必须解析到一个伤害目标: count=%d." \
+                % target_contexts.size()
+        )
+        if target_contexts.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_view := target_contexts[0]["target_view"] as Dictionary
+        var target_position := int(target_view.get("position_index", -1))
+        assert(
+            target_position >= 0 \
+                and target_position < GPB.CombatCampPosition.CombatCampPosition_Count,
+            "回旋镖目标站位无效: position=%d." % target_position
+        )
+        if target_position < 0 \
+            or target_position >= GPB.CombatCampPosition.CombatCampPosition_Count:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var current_target_row := floori(float(target_position) / 5.0)
+        if target_row < 0:
+            target_row = current_target_row
+        assert(
+            current_target_row == target_row,
+            "一次回旋镖攻击的服务端步骤必须位于同一排: first=%d current=%d." \
+                % [target_row, current_target_row]
+        )
+        if current_target_row != target_row:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        jobs.append({
+            "event": step_event,
+            "target_context": target_contexts[0],
+            "target_view": target_view,
+        })
+    if jobs.is_empty():
+        return
+
+    var source_player := _frame_player_from_view(source_view)
+    assert(source_player is CharacterFramePlayer, "回旋镖攻击来源必须使用角色播放器.")
+    if not (source_player is CharacterFramePlayer):
+        for job in jobs:
+            _apply_event_remaining_state_deltas(job["event"], applied_delta_keys, false)
+        return
+    var attacker_camp := int(source_view.get("camp", -1))
+    assert(
+        attacker_camp == GPB.CombatCamp.CombatCamp_Initiator \
+            or attacker_camp == GPB.CombatCamp.CombatCamp_Defender,
+        "回旋镖来源阵营无效: camp=%d." % attacker_camp
+    )
+    var attacker_position := int(source_view.get("position_index", -1))
+    assert(
+        attacker_position >= 0 \
+            and attacker_position < CombatBoomerangProjectile.POSITION_COUNT_PER_ROW,
+        "回旋镖来源站位无效: position=%d." % attacker_position
+    )
+    if attacker_position < 0 \
+        or attacker_position >= CombatBoomerangProjectile.POSITION_COUNT_PER_ROW:
+        for job in jobs:
+            _apply_event_remaining_state_deltas(job["event"], applied_delta_keys, false)
+        return
+    var throw_direction := CombatBoomerangProjectile.throw_animation_direction(
+        _live_view_anchor(source_view),
+        attacker_camp,
+        attacker_position,
+        target_row
+    )
+    var sequence_context := {
+        "source_token": source_token,
+        "source_view": source_view,
+        "source_player": source_player,
+        "jobs": jobs,
+        "target_row": target_row,
+        "attacker_camp": attacker_camp,
+        "attacker_position": attacker_position,
+        "release_frame_number": _boomerang_release_frame_number(
+            source_view,
+            throw_direction
+        ),
+        "launched": false,
+        "projectile": null,
+        "returned": false,
+        "catch_started": false,
+        "catch_recovery_pending": false,
+        "pending_results": 0,
+        "applied_delta_keys": applied_delta_keys,
+    }
+    var frame_callable := Callable(self, "_on_boomerang_throw_frame_entered").bind(
+        sequence_context
+    )
+    source_player.frame_entered.connect(frame_callable)
+    _play_unit_throw(source_view, throw_direction)
+
+    while not bool(sequence_context.get("launched", false)) and source_player.playing:
+        if not is_inside_tree() or not is_instance_valid(source_player):
+            if is_instance_valid(source_player) \
+                and source_player.frame_entered.is_connected(frame_callable):
+                source_player.frame_entered.disconnect(frame_callable)
+            return
+        await get_tree().process_frame
+    if source_player.frame_entered.is_connected(frame_callable):
+        source_player.frame_entered.disconnect(frame_callable)
+    if not bool(sequence_context.get("launched", false)):
+        _launch_boomerang_for_sequence(sequence_context)
+
+    await _wait_for_player_playback(source_player)
+    var projectile = sequence_context.get("projectile", null) as CombatBoomerangProjectile
+    if projectile == null:
+        for job in jobs:
+            sequence_context["pending_results"] = int(sequence_context["pending_results"]) + 1
+            await _resolve_boomerang_target_result_async(null, job, sequence_context)
+        sequence_context["returned"] = true
+    else:
+        while not bool(sequence_context.get("returned", false)):
+            if not is_inside_tree():
+                return
+            if _view_alive(source_view) \
+                and is_instance_valid(projectile) \
+                and not bool(sequence_context.get("catch_started", false)):
+                var tracking_direction := _direction_between(
+                    _live_view_anchor(source_view),
+                    projectile.position,
+                    int(source_view.get("direction", throw_direction))
+                )
+                if tracking_direction != int(source_view.get("direction", tracking_direction)):
+                    _play_unit_stand(source_view, tracking_direction)
+            await get_tree().process_frame
+
+    while int(sequence_context.get("pending_results", 0)) > 0 \
+        or bool(sequence_context.get("catch_recovery_pending", false)):
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+    # 受击收尾可以跨目标并行, 因此最终仍按服务端步骤顺序重放绝对after值,
+    # 只校准权威末状态而不重复播放飘字、音效或动作.
+    var authoritative_delta_keys: Dictionary = {}
+    for job in jobs:
+        _apply_event_remaining_state_deltas(job["event"], authoritative_delta_keys, false)
+    if _view_alive(source_view):
+        _play_unit_stand(
+            source_view,
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+
+func _boomerang_release_frame_number(source_view: Dictionary, direction: int) -> int:
+    var character_id := int(source_view.get("unit_id", 0))
+    var character_entry: ConfigCharacter.Entry = GCfgMgr.character.get_by_id(character_id)
+    assert(character_entry != null, "回旋镖角色配置不存在: character=%d." % character_id)
+    if character_entry == null:
+        return 0
+    var play_info := character_entry.get_play_info(
+        direction,
+        Constants.character_animation_weapon_type(
+            int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed))
+        ),
+        GPB.CharacterAction.CharacterAction_Throw
+    )
+    var release_frame_number := play_info.throw_release_frame_number
+    assert(
+        release_frame_number > 0 and release_frame_number <= play_info.ids.size(),
+        "回旋镖角色的Throw动作缺少有效原版释放事件: character=%d frameNumber=%d frameCount=%d." \
+            % [character_id, release_frame_number, play_info.ids.size()]
+    )
+    return release_frame_number
+
+func _on_boomerang_throw_frame_entered(
+    frame_number: int,
+    _frame_id: int,
+    sequence_context: Dictionary
+) -> void:
+    var source_player := sequence_context.get("source_player", null) as CharacterFramePlayer
+    var source_view := sequence_context.get("source_view", {}) as Dictionary
+    if source_player == null or source_view.is_empty():
+        return
+    var action_sound_id := _throw_action_sound_id(source_player, frame_number)
+    if action_sound_id > 0:
+        _play_attack_action_sound_for_player(
+            source_player,
+            action_sound_id,
+            _live_view_anchor(source_view).x
+        )
+    if frame_number == int(sequence_context.get("release_frame_number", -1)):
+        _launch_boomerang_for_sequence(sequence_context)
+
+func _launch_boomerang_for_sequence(sequence_context: Dictionary) -> void:
+    if bool(sequence_context.get("launched", false)):
+        return
+    sequence_context["launched"] = true
+    var projectile := _spawn_boomerang_projectile(
+        sequence_context["source_view"] as Dictionary,
+        sequence_context["jobs"] as Array[Dictionary],
+        int(sequence_context["attacker_camp"]),
+        int(sequence_context["attacker_position"]),
+        int(sequence_context["target_row"])
+    )
+    sequence_context["projectile"] = projectile
+    if projectile == null:
+        return
+    projectile.target_reached.connect(
+        Callable(self, "_on_boomerang_target_reached").bind(sequence_context)
+    )
+    projectile.catch_started.connect(
+        Callable(self, "_on_boomerang_catch_started").bind(sequence_context),
+        CONNECT_ONE_SHOT
+    )
+    projectile.returned.connect(
+        Callable(self, "_on_boomerang_returned").bind(sequence_context),
+        CONNECT_ONE_SHOT
+    )
+    projectile.tree_exited.connect(
+        Callable(self, "_on_boomerang_projectile_tree_exited").bind(
+            projectile,
+            sequence_context
+        ),
+        CONNECT_ONE_SHOT
+    )
+
+func _spawn_boomerang_projectile(
+    source_view: Dictionary,
+    jobs: Array[Dictionary],
+    attacker_camp: int,
+    attacker_position: int,
+    target_row: int
+) -> CombatBoomerangProjectile:
+    var root := unit_root
+    if root == null:
+        root = get_node_or_null("UnitRoot") as Node2D
+    assert(root != null, "战斗场景缺少UnitRoot, 无法创建回旋镖.")
+    if root == null:
+        return null
+    var target_anchor_providers: Array[Callable] = []
+    for job in jobs:
+        target_anchor_providers.append(
+            Callable(self, "_live_view_anchor").bind(job["target_view"] as Dictionary)
+        )
+    var projectile := CombatBoomerangProjectile.new()
+    projectile.name = "BoomerangProjectile"
+    root.add_child(projectile)
+    if not projectile.launch(
+        _live_view_anchor(source_view),
+        attacker_camp,
+        attacker_position,
+        target_row,
+        target_anchor_providers,
+        Callable(self, "_live_view_anchor").bind(source_view)
+    ):
+        projectile.queue_free()
+        return null
+    boomerang_projectiles.append(projectile)
+    return projectile
+
+func _on_boomerang_target_reached(
+    projectile: CombatBoomerangProjectile,
+    target_index: int,
+    sequence_context: Dictionary
+) -> void:
+    var jobs := sequence_context["jobs"] as Array[Dictionary]
+    assert(
+        target_index >= 0 and target_index < jobs.size(),
+        "回旋镖命中步骤游标越界: index=%d count=%d." % [target_index, jobs.size()]
+    )
+    if target_index < 0 or target_index >= jobs.size():
+        return
+    sequence_context["pending_results"] = int(sequence_context["pending_results"]) + 1
+    _resolve_boomerang_target_result_async(
+        projectile,
+        jobs[target_index] as Dictionary,
+        sequence_context
+    )
+
+func _on_boomerang_catch_started(
+    projectile: CombatBoomerangProjectile,
+    sequence_context: Dictionary
+) -> void:
+    var source_view := sequence_context["source_view"] as Dictionary
+    sequence_context["catch_started"] = true
+    if source_view.is_empty() or not _view_alive(source_view):
+        return
+    var source_player := sequence_context["source_player"] as CharacterFramePlayer
+    var catch_direction := _direction_between(
+        _live_view_anchor(source_view),
+        projectile.position,
+        int(source_view.get("direction", source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+    )
+    _play_unit_wave(source_view, catch_direction)
+    # 原版只推进一次动画更新以显示Wave首帧, 随后的16个战斗更新拍保持该帧.
+    source_player.pause()
+    _play_attack_action_sound_for_player(
+        source_player,
+        BOOMERANG_CATCH_SOUND_ID,
+        projectile.position.x
+    )
+    sequence_context["catch_recovery_pending"] = true
+    _finish_boomerang_catch_recovery_async(sequence_context)
+
+func _finish_boomerang_catch_recovery_async(sequence_context: Dictionary) -> void:
+    await _wait_seconds(BOOMERANG_CATCH_RECOVERY_SECONDS)
+    sequence_context["catch_recovery_pending"] = false
+
+func _on_boomerang_returned(
+    projectile: CombatBoomerangProjectile,
+    sequence_context: Dictionary
+) -> void:
+    boomerang_projectiles.erase(projectile)
+    sequence_context["returned"] = true
+
+func _on_boomerang_projectile_tree_exited(
+    projectile: CombatBoomerangProjectile,
+    sequence_context: Dictionary
+) -> void:
+    boomerang_projectiles.erase(projectile)
+    if sequence_context.get("projectile", null) == projectile:
+        sequence_context["returned"] = true
+
+func _resolve_boomerang_target_result_async(
+    projectile: CombatBoomerangProjectile,
+    job: Dictionary,
+    sequence_context: Dictionary
+) -> void:
+    var source_view := sequence_context["source_view"] as Dictionary
+    var source_player := sequence_context["source_player"] as CharacterFramePlayer
+    var target_context := job["target_context"] as Dictionary
+    var attack_context := {
+        "event": job["event"],
+        "source_token": sequence_context["source_token"],
+        "source_view": source_view,
+        "source_player": source_player,
+        "target_contexts": [target_context] as Array[Dictionary],
+        "applied_delta_keys": sequence_context["applied_delta_keys"],
+        "source_is_terminal": true,
+        "pause_source_during_hitstop": false,
+        "accept_impacts": false,
+        "source_results_applied": false,
+        "pending_tasks": 0,
+        "pending_hitstops": 0,
+        "pending_post_hit_reactions": 0,
+        "pending_special_results": 0,
+    }
+    target_context["terminal_hitstop"] = true
+    var hitstop_target_contexts: Array[Dictionary] = []
+    var hitstop_frames := _attack_hitstop_frame_count(target_context, true)
+    if hitstop_frames > 0:
+        target_context["hitstop_frames"] = hitstop_frames
+        target_context["hitstop_finished"] = false
+        hitstop_target_contexts.append(target_context)
+    _play_attack_impact_for_target(attack_context, target_context, true)
+    _start_attack_hitstop_async(attack_context, hitstop_target_contexts)
+    _apply_attack_source_heals(attack_context)
+
+    while int(attack_context.get("pending_hitstops", 0)) > 0 \
+        or int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            _finish_boomerang_target_result(sequence_context)
+            return
+        await get_tree().process_frame
+    if projectile != null and is_instance_valid(projectile):
+        projectile.resume_after_target()
+    if bool(target_context.get("dodge", false)):
+        _start_dodge_return_async(attack_context, target_context)
+    elif not bool(target_context.get("death", false)) \
+        and _view_alive(target_context["target_view"] as Dictionary):
+        _start_living_target_finish_async(attack_context, target_context)
+
+    while int(attack_context.get("pending_tasks", 0)) > 0 \
+        or int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            _finish_boomerang_target_result(sequence_context)
+            return
+        await get_tree().process_frame
+    _apply_event_remaining_state_deltas(
+        job["event"],
+        sequence_context["applied_delta_keys"],
+        false
+    )
+    _finish_boomerang_target_result(sequence_context)
+
+func _finish_boomerang_target_result(sequence_context: Dictionary) -> void:
+    sequence_context["pending_results"] = maxi(
+        0,
+        int(sequence_context.get("pending_results", 0)) - 1
+    )
+
+# 弓在原站位按动作第12项连续创建箭体. 每支箭独立飞行并在到达时消费自己的
+# 权威步骤, 发射游标与命中结果互不等待; 全部箭和受击结果结束后才退出本动作组.
+func _play_bow_attack_sequence(step_group: Array) -> void:
+    assert(_step_group_is_bow_attack(step_group), "弓攻击序列必须由同一角色的主动弓步骤组成.")
+    if step_group.is_empty():
+        return
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    var applied_delta_keys: Dictionary = {}
+    if source_view.is_empty() or not _view_alive(source_view):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+
+    var group_reaction_state_by_target: Dictionary = {}
+    var jobs: Array[Dictionary] = []
+    for step in step_group:
+        var step_event: Array = [step]
+        var target_key_list := _event_target_key_list(step_event)
+        assert(target_key_list.size() == 1, "弓的每个权威攻击步骤必须只有一个目标: count=%d." % target_key_list.size())
+        if target_key_list.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_contexts := _build_attack_target_contexts(
+            step_event,
+            source_key,
+            target_key_list,
+            group_reaction_state_by_target
+        )
+        assert(target_contexts.size() == 1, "弓的每个权威攻击步骤必须解析到一个伤害目标: count=%d." % target_contexts.size())
+        if target_contexts.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_view := target_contexts[0]["target_view"] as Dictionary
+        jobs.append({
+            "event": step_event,
+            "target_context": target_contexts[0],
+            "target_view": target_view,
+            "direction": _direction_between(
+                _view_anchor(source_view),
+                _view_anchor(target_view),
+                int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            ),
+        })
+    if jobs.is_empty():
+        return
+
+    var source_player := _frame_player_from_view(source_view)
+    assert(source_player is CharacterFramePlayer, "弓攻击来源必须使用角色播放器.")
+    if not (source_player is CharacterFramePlayer):
+        for job in jobs:
+            _apply_event_remaining_state_deltas(job["event"], applied_delta_keys, false)
+        return
+    var sequence_context := {
+        "source_token": source_token,
+        "source_view": source_view,
+        "source_player": source_player,
+        "jobs": jobs,
+        "next_job_index": 0,
+        "pending_results": 0,
+        "pending_direction": -1,
+        "applied_delta_keys": applied_delta_keys,
+    }
+    var frame_callable := Callable(self, "_on_bow_attack_frame_entered").bind(sequence_context)
+    source_player.frame_entered.connect(frame_callable)
+    _play_unit_attack(source_view, int(jobs[0]["direction"]))
+    assert(source_player.frame_ids.size() >= BOW_LAUNCH_FRAME_NUMBER, "弓攻击动作不足12项: count=%d." % source_player.frame_ids.size())
+
+    while int(sequence_context["next_job_index"]) < jobs.size() or source_player.playing:
+        if not is_inside_tree() or not is_instance_valid(source_player):
+            if is_instance_valid(source_player) and source_player.frame_entered.is_connected(frame_callable):
+                source_player.frame_entered.disconnect(frame_callable)
+            return
+        # 反射等并发表现若改写了来源动画, 仍以服务端已经下发的弓步骤为准继续发射.
+        if not source_player.playing and int(sequence_context["next_job_index"]) < jobs.size():
+            var next_job := jobs[int(sequence_context["next_job_index"])] as Dictionary
+            _play_unit_attack(source_view, int(next_job["direction"]))
+        await get_tree().process_frame
+    if source_player.frame_entered.is_connected(frame_callable):
+        source_player.frame_entered.disconnect(frame_callable)
+
+    while int(sequence_context.get("pending_results", 0)) > 0:
+        if not is_inside_tree():
+            return
+        await get_tree().process_frame
+
+    # 箭可以按距离改变到达顺序. 表现结束后按服务端步骤顺序重放绝对after值,
+    # 保证来源吸血或反射等跨箭差量最终仍落在权威末状态, 且不重复飘字.
+    var authoritative_delta_keys: Dictionary = {}
+    for job in jobs:
+        _apply_event_remaining_state_deltas(job["event"], authoritative_delta_keys, false)
+    if _view_alive(source_view):
+        _play_unit_stand(source_view, int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+
+func _on_bow_attack_frame_entered(
+    frame_number: int,
+    _frame_id: int,
+    sequence_context: Dictionary
+) -> void:
+    var source_player := sequence_context.get("source_player", null) as CharacterFramePlayer
+    var source_view := sequence_context.get("source_view", {}) as Dictionary
+    if source_player == null or source_view.is_empty():
+        return
+
+    var pending_direction := int(sequence_context.get("pending_direction", -1))
+    if frame_number == BOW_REWIND_FIRST_FRAME_NUMBER and pending_direction >= 0:
+        _set_bow_attack_direction_preserving_sequence(source_view, pending_direction)
+        sequence_context["pending_direction"] = -1
+
+    var action_sound_id := _attack_action_sound_id(source_player, frame_number)
+    if action_sound_id > 0:
+        _play_attack_action_sound_for_player(
+            source_player,
+            action_sound_id,
+            _live_view_anchor(source_view).x
+        )
+    if frame_number != BOW_LAUNCH_FRAME_NUMBER:
+        return
+
+    var jobs := sequence_context["jobs"] as Array[Dictionary]
+    var job_index := int(sequence_context["next_job_index"])
+    if job_index < 0 or job_index >= jobs.size():
+        return
+    var job := jobs[job_index] as Dictionary
+    sequence_context["next_job_index"] = job_index + 1
+    sequence_context["pending_results"] = int(sequence_context["pending_results"]) + 1
+    var projectile := _spawn_bow_projectile(source_view, job["target_view"] as Dictionary)
+    if projectile != null:
+        projectile.arrived.connect(
+            Callable(self, "_on_bow_projectile_arrived").bind(job, sequence_context),
+            CONNECT_ONE_SHOT
+        )
+    else:
+        _resolve_bow_projectile_result_async(job, sequence_context)
+
+    if job_index + 1 >= jobs.size():
+        return
+    var next_direction := int(jobs[job_index + 1]["direction"])
+    if next_direction != int(source_view.get("direction", next_direction)):
+        sequence_context["pending_direction"] = next_direction
+    source_player.rewind_sequence_cursor_after_current(BOW_SEQUENCE_REWIND_ENTRY_COUNT)
+
+func _set_bow_attack_direction_preserving_sequence(source_view: Dictionary, direction: int) -> void:
+    var player := _frame_player_from_view(source_view) as CharacterFramePlayer
+    if player == null:
+        return
+    var character_id := int(source_view.get("unit_id", 0))
+    var weapon_type := Constants.character_animation_weapon_type(
+        int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed))
+    )
+    var character_entry: ConfigCharacter.Entry = GCfgMgr.character.get_by_id(character_id)
+    assert(character_entry != null, "弓角色配置不存在: character=%d." % character_id)
+    if character_entry == null:
+        return
+    var play_info := character_entry.get_play_info(
+        direction,
+        weapon_type,
+        GPB.CharacterAction.CharacterAction_Attack
+    )
+    assert(play_info.ids.size() == player.frame_ids.size(), "弓切换方向后的攻击序列长度变化: before=%d after=%d." % [player.frame_ids.size(), play_info.ids.size()])
+    if play_info.ids.size() != player.frame_ids.size():
+        return
+    player.atlas = character_entry.atlas
+    player.frame_by_id = character_entry.frame_by_id
+    player.frame_ids = play_info.ids
+    player.speed = play_info.frames_per_second
+    player.attack_action_sound_frame_numbers = play_info.attack_action_sound_frame_numbers.duplicate()
+    player.attack_action_sound_ids = play_info.attack_action_sound_ids.duplicate()
+    player.attack_impact_frame_numbers = play_info.attack_impact_frame_numbers.duplicate()
+    player.attack_impact_sound_ids = play_info.attack_impact_sound_ids.duplicate()
+    player.queue_redraw()
+    source_view["direction"] = direction
+
+func _spawn_bow_projectile(
+    source_view: Dictionary,
+    target_view: Dictionary
+) -> CombatBowProjectile:
+    var root := unit_root
+    if root == null:
+        root = get_node_or_null("UnitRoot") as Node2D
+    assert(root != null, "战斗场景缺少UnitRoot, 无法创建弓箭.")
+    if root == null:
+        return null
+    var projectile := CombatBowProjectile.new()
+    projectile.name = "BowProjectile"
+    root.add_child(projectile)
+    if not projectile.launch(
+        _live_view_anchor(source_view),
+        _live_view_anchor(target_view),
+        Callable(self, "_live_view_anchor").bind(target_view)
+    ):
+        projectile.queue_free()
+        return null
+    bow_projectiles.append(projectile)
+    projectile.tree_exited.connect(
+        Callable(self, "_on_bow_projectile_tree_exited").bind(projectile),
+        CONNECT_ONE_SHOT
+    )
+    return projectile
+
+func _on_bow_projectile_tree_exited(projectile: CombatBowProjectile) -> void:
+    bow_projectiles.erase(projectile)
+
+func _on_bow_projectile_arrived(
+    projectile: CombatBowProjectile,
+    job: Dictionary,
+    sequence_context: Dictionary
+) -> void:
+    bow_projectiles.erase(projectile)
+    _resolve_bow_projectile_result_async(job, sequence_context)
+
+func _resolve_bow_projectile_result_async(
+    job: Dictionary,
+    sequence_context: Dictionary
+) -> void:
+    var source_view := sequence_context["source_view"] as Dictionary
+    var source_player := sequence_context["source_player"] as CharacterFramePlayer
+    var target_context := job["target_context"] as Dictionary
+    var attack_context := {
+        "event": job["event"],
+        "source_token": sequence_context["source_token"],
+        "source_view": source_view,
+        "source_player": source_player,
+        "target_contexts": [target_context] as Array[Dictionary],
+        "applied_delta_keys": sequence_context["applied_delta_keys"],
+        "source_is_terminal": true,
+        "pause_source_during_hitstop": false,
+        "accept_impacts": false,
+        "source_results_applied": false,
+        "pending_tasks": 0,
+        "pending_hitstops": 0,
+        "pending_post_hit_reactions": 0,
+        "pending_special_results": 0,
+    }
+    target_context["terminal_hitstop"] = true
+    var hitstop_target_contexts: Array[Dictionary] = []
+    var hitstop_frames := _attack_hitstop_frame_count(target_context, true)
+    if hitstop_frames > 0:
+        target_context["hitstop_frames"] = hitstop_frames
+        target_context["hitstop_finished"] = false
+        hitstop_target_contexts.append(target_context)
+    _play_attack_impact_for_target(attack_context, target_context, true)
+    _start_attack_hitstop_async(attack_context, hitstop_target_contexts)
+    _apply_attack_source_heals(attack_context)
+
+    while int(attack_context.get("pending_hitstops", 0)) > 0 \
+        or int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            _finish_bow_projectile_result(sequence_context)
+            return
+        await get_tree().process_frame
+    if bool(target_context.get("dodge", false)):
+        _start_dodge_return_async(attack_context, target_context)
+    elif not bool(target_context.get("death", false)) \
+        and _view_alive(target_context["target_view"] as Dictionary):
+        _start_living_target_finish_async(attack_context, target_context)
+
+    while int(attack_context.get("pending_tasks", 0)) > 0 \
+        or int(attack_context.get("pending_special_results", 0)) > 0:
+        if not is_inside_tree():
+            _finish_bow_projectile_result(sequence_context)
+            return
+        await get_tree().process_frame
+    _apply_event_remaining_state_deltas(
+        job["event"],
+        sequence_context["applied_delta_keys"],
+        false
+    )
+    _finish_bow_projectile_result(sequence_context)
+
+func _finish_bow_projectile_result(sequence_context: Dictionary) -> void:
+    sequence_context["pending_results"] = maxi(
+        0,
+        int(sequence_context.get("pending_results", 0)) - 1
+    )
+
+# 主动近战和随后反击共用一条原版动作链. 中间步骤只切换攻守方动作,
+# 全部Counter步骤结束后才让最初离开阵位的主动攻击者执行原版归位等待和移动.
+func _return_melee_chain_source(source_key) -> void:
+    var source_view := _unit_view_by_key(source_key)
+    if source_view.is_empty() or not _view_alive(source_view):
+        return
+    var attack_context := {
+        "pending_tasks": 1,
+        "pending_post_hit_reactions": 0,
+    }
+    await _finish_source_return_async(attack_context, source_view, true)
 
 # 合击的成员顺序来自CombatEvent.declared_source_unit_key_list. 协议只提供逻辑事实,
 # 接近、逐人攻击和归位的并发关系由客户端在这里自行编排.
@@ -1666,8 +2488,10 @@ func _run_attack_hitstop_async(
         _finish_attack_hitstop_task(attack_context)
         return
 
-    var resume_source := source_player.playing
-    source_player.pause()
+    var pause_source := bool(attack_context.get("pause_source_during_hitstop", true))
+    var resume_source := pause_source and source_player.playing
+    if pause_source:
+        source_player.pause()
     var hitstop_targets: Array[Dictionary] = []
     var maximum_frames := 0
     for target_context in target_contexts:
@@ -1746,7 +2570,7 @@ func _run_attack_hitstop_async(
                         hitstop_target["base_position"] as Vector2
                     )
 
-    if resume_source and is_instance_valid(source_player):
+    if pause_source and resume_source and is_instance_valid(source_player):
         source_player.start()
     _finish_attack_hitstop_task(attack_context)
 
@@ -2374,7 +3198,7 @@ func _set_frozen_knockback_pose_direction(unit_view: Dictionary, direction: int)
         assert(character_entry != null, "击飞角色配置不存在: character=%d." % int(unit_view.get("unit_id", 0)))
         direction_frame_ids = character_entry.get_play_info(
             direction,
-            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            Constants.character_animation_weapon_type(int(unit_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed))),
             GPB.CharacterAction.CharacterAction_Hurt
         ).ids
 
@@ -2427,6 +3251,17 @@ func _attack_action_sound_id(player: FramePlayer, frame_number: int) -> int:
     if sound_index < 0:
         return 0
     return sound_ids[sound_index]
+
+func _throw_action_sound_id(player: CharacterFramePlayer, frame_number: int) -> int:
+    assert(
+        player.throw_action_sound_ids.size() == player.throw_action_sound_frame_numbers.size(),
+        "Throw动作音效数量与动作音效帧数量不一致: sounds=%d frames=%d." \
+            % [player.throw_action_sound_ids.size(), player.throw_action_sound_frame_numbers.size()]
+    )
+    var sound_index := player.throw_action_sound_frame_numbers.find(frame_number)
+    if sound_index < 0:
+        return 0
+    return player.throw_action_sound_ids[sound_index]
 
 func _attack_impact_frame_numbers(player: FramePlayer) -> Array[int]:
     var result: Array[int] = []
@@ -2762,6 +3597,24 @@ func _play_unit_attack(unit_view: Dictionary, direction: int) -> void:
         false
     )
 
+func _play_unit_throw(unit_view: Dictionary, direction: int) -> void:
+    _play_unit_animation(
+        unit_view,
+        direction,
+        GPB.PetAction.PetAction_Attack,
+        GPB.CharacterAction.CharacterAction_Throw,
+        false
+    )
+
+func _play_unit_wave(unit_view: Dictionary, direction: int) -> void:
+    _play_unit_animation(
+        unit_view,
+        direction,
+        GPB.PetAction.PetAction_Attack,
+        GPB.CharacterAction.CharacterAction_Wave,
+        false
+    )
+
 func _play_unit_defense(unit_view: Dictionary, direction: int) -> void:
     _play_unit_animation(
         unit_view,
@@ -2806,7 +3659,7 @@ func _play_unit_animation(unit_view: Dictionary, direction: int, pet_action: int
     else:
         (player as CharacterFramePlayer).play_character(
             int(unit_view.get("unit_id", 0)),
-            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            int(unit_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)),
             direction,
             character_action,
             anchor
