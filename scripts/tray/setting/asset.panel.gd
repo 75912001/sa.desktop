@@ -15,6 +15,7 @@ signal character_exp_item_selected(item_id: int)
 signal pet_loyalty_item_selected(pet_uuid: int, item_id: int)
 signal character_attribute_add_requested(attribute_type: int)
 signal character_attribute_reset_requested(character_attribute: Dictionary, available_point: int)
+signal character_equipment_replace_requested(equipment_type: int, equipment_uuid: int)
 signal mail_selected(mail_uuid: int)
 signal mail_read_requested(mail_uuid: int)
 signal mail_delete_requested(mail_uuid: int)
@@ -46,6 +47,37 @@ const PET_MAX_LOYALTY := 100
 const PET_SKILL_SLOT_COUNT := 7
 const CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID := 9195
 const CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID := 9196
+const CHARACTER_ITEM_SLOT_BACKGROUND_SPRITE_ID := 242302
+const CHARACTER_ITEM_BAG_COLUMNS := 6
+const CHARACTER_ITEM_SLOT_SIZE := Vector2(51.0, 38.0)
+const CHARACTER_ITEM_DETAIL_WINDOW_WIDTH := 280
+const CHARACTER_ITEM_DETAIL_CONTENT_WIDTH := 258.0
+const CHARACTER_ITEM_DETAIL_MIN_HEIGHT := 138
+const CHARACTER_ITEM_DETAIL_OFFSET := Vector2i(8, 0)
+const CHARACTER_ITEM_HIGHLIGHT_COLOR := Color("#48FF72")
+const CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION := 0.45
+const CHARACTER_WEAPON_HOVER_SLOT_INDEX := 100
+const CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG := 1
+const CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON := 2
+const CHARACTER_EQUIPMENT_DRAG_OPACITY := 0.65
+const CHARACTER_EQUIPMENT_DRAG_DATA_TYPE := "character_equipment"
+const CHARACTER_EQUIPMENT_MODIFIER_LABEL_BY_KEY := {
+    GPB.EquipmentRecordBase.EquipmentRecordBase_AttackModifier: "攻击",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_DefenceModifier: "防御",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_QuickModifier: "敏捷",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_MaxHPModifier: "生命",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_MaxMPModifier: "魔法",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_LuckModifier: "运气",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_CharmModifier: "魅力",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_AvoidModifier: "闪避",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_PoisonResistanceModifier: "抗毒",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_ParalysisResistanceModifier: "抗麻痹",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_SleepResistanceModifier: "抗睡眠",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_StoneResistanceModifier: "抗石化",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_DrunkResistanceModifier: "抗酒醉",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_ConfusionResistanceModifier: "抗混乱",
+    GPB.EquipmentRecordBase.EquipmentRecordBase_CriticalModifier: "暴击",
+}
 const CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT := 20
 const CHARACTER_ATTRIBUTE_RESET_MAX_TOTAL_POINT := 1000
 const PREVIEW_BOTTOM_PADDING := 48.0
@@ -93,6 +125,7 @@ const WIND_COLOR := Color("#D7D934")
 var _asset_data_by_key: Dictionary = {}
 var _item_by_asset_key: Dictionary = {}
 var _character_record = null
+var _character_effective_attribute = null
 var _pet_warehouse_record_map: Dictionary = {}
 var _selected_asset_key_by_tab: Dictionary = {
     ASSET_PET_TAB_INDEX: CHARACTER_SELECTION_KEY,
@@ -147,6 +180,24 @@ var _character_attribute_reset_dialog: ConfirmationDialog
 var _character_attribute_reset_available_point_label: Label
 var _character_attribute_reset_value_label_by_key: Dictionary = {}
 var _character_attribute_reset_combat_value_label_by_key: Dictionary = {}
+var _character_item_bag_icons: Array[TextureRect] = []
+var _character_item_bag_item_ids: Array[int] = []
+var _character_item_bag_equipment_uuids: Array[int] = []
+var _character_item_bag_equipment_records: Array = []
+var _character_item_bag_has_capacity_for_weapon := false
+var _character_item_hovered_slot_index := -1
+var _character_item_highlight: Panel
+var _character_item_highlight_tween: Tween
+var _character_item_detail_window: Window
+var _character_item_detail_panel: PanelContainer
+var _character_item_detail_texture: TextureRect
+var _character_item_detail_name: Label
+var _character_item_detail_description: RichTextLabel
+var _character_weapon_icon: TextureRect
+var _character_weapon_record = null
+var _character_equipment_drop_highlights: Array[Panel] = []
+var _character_equipment_drop_highlight_tween: Tween
+var _preview_character_weapon_type := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
 var _warehouse_page_index := 0
 var _warehouse_page_size := 1
 var _mailbox_online := false
@@ -258,11 +309,18 @@ var gm_template_fill_buttons: Array[Button] = []
 @onready var exp_progress: ProgressBar = %ExpProgress
 @onready var exp_value: Label = %ExpValue
 @onready var exp_add_button: Button = %ExpAddButton
+@onready var exp_margin: MarginContainer = %ExpMargin
 @onready var exp_row: HBoxContainer = %ExpRow
+@onready var exp_label: Label = %ExpLabel
 @onready var skill_area_panel: PanelContainer = %SkillAreaPanel
 @onready var growth_grid: GridContainer = %GrowthGrid
 @onready var growth_matrix_panel: PanelContainer = %GrowthMatrixPanel
+@onready var character_equipment_grid: GridContainer = %CharacterEquipmentGrid
+@onready var character_weapon_slot := character_equipment_grid.get_node("CharacterEquipmentSlotR2C1") as TextureRect
+@onready var character_lower_row: HBoxContainer = %CharacterLowerRow
+@onready var character_stats_column: VBoxContainer = %CharacterStatsColumn
 @onready var character_stats_grid: GridContainer = %CharacterStatsGrid
+@onready var character_item_bag_grid: GridContainer = %CharacterItemBagGrid
 @onready var character_durability_value: Label = %CharacterDurabilityValue
 @onready var character_attack_value: Label = %CharacterAttackValue
 @onready var character_defense_value: Label = %CharacterDefenseValue
@@ -310,6 +368,9 @@ func _ready() -> void:
     _configure_gm_controls()
     _configure_catalog_preview_controls()
     _configure_character_attribute_add_buttons()
+    _configure_character_equipment_grid()
+    _configure_character_item_bag_grid()
+    _build_character_item_detail_window()
     _build_character_attribute_reset_dialog()
     _build_catalog_family_list()
     _apply_theme()
@@ -345,6 +406,13 @@ func _ready() -> void:
     _show_empty("请选择角色或宠物.")
     _queue_page_size_refresh()
 
+func _process(_delta: float) -> void:
+    _update_character_item_hover(DisplayServer.mouse_get_position())
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_DRAG_END:
+        _hide_character_equipment_drop_highlights()
+
 func _configure_character_attribute_add_buttons() -> void:
     var normal_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID)
     var pressed_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID)
@@ -363,6 +431,609 @@ func _configure_character_attribute_add_buttons() -> void:
         button.texture_disabled = normal_texture
         button.tooltip_text = "增加 1 点属性."
         button.pressed.connect(_on_character_attribute_add_pressed.bind(int(attribute_type)))
+
+func _configure_character_equipment_grid() -> void:
+    assert(character_weapon_slot != null, "角色武器位置不存在: CharacterEquipmentSlotR2C1.")
+    character_weapon_slot.mouse_filter = Control.MOUSE_FILTER_PASS
+    character_weapon_slot.set_drag_forwarding(
+        _get_character_equipment_drag_data.bind(
+            character_weapon_slot,
+            CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON,
+            CHARACTER_WEAPON_HOVER_SLOT_INDEX
+        ),
+        _can_drop_character_equipment_data.bind(CHARACTER_WEAPON_HOVER_SLOT_INDEX),
+        _drop_character_equipment_data.bind(CHARACTER_WEAPON_HOVER_SLOT_INDEX)
+    )
+    _character_weapon_icon = TextureRect.new()
+    _character_weapon_icon.name = "WeaponIcon"
+    _character_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _character_weapon_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    _character_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _character_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    character_weapon_slot.add_child(_character_weapon_icon)
+    _character_weapon_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+# 随身物品没有稳定槽位编号, 按装备 UUID 升序将背包装备依次填入固定位置, 空余位置保留原版背景板.
+func _configure_character_item_bag_grid() -> void:
+    var slot_count := int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount)
+    assert(slot_count > 0 and slot_count % CHARACTER_ITEM_BAG_COLUMNS == 0, "角色随身物品容量无法按固定列数完整排列.")
+    assert(character_item_bag_grid.get_child_count() == 0, "角色随身物品位置被重复初始化.")
+    var slot_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ITEM_SLOT_BACKGROUND_SPRITE_ID)
+    assert(slot_texture != null, "角色随身物品背景板不存在: sprite=%d" % CHARACTER_ITEM_SLOT_BACKGROUND_SPRITE_ID)
+    assert(slot_texture.get_size().is_equal_approx(CHARACTER_ITEM_SLOT_SIZE), "角色随身物品背景板必须保持原始 51x38 尺寸.")
+    character_item_bag_grid.columns = CHARACTER_ITEM_BAG_COLUMNS
+    _character_item_bag_icons.clear()
+    _character_item_bag_item_ids.clear()
+    _character_item_bag_item_ids.resize(slot_count)
+    _character_item_bag_item_ids.fill(0)
+    _character_item_bag_equipment_uuids.clear()
+    _character_item_bag_equipment_uuids.resize(slot_count)
+    _character_item_bag_equipment_uuids.fill(0)
+    _character_item_bag_equipment_records.clear()
+    _character_item_bag_equipment_records.resize(slot_count)
+    _character_item_bag_equipment_records.fill(null)
+    for slot_index in range(slot_count):
+        var slot := TextureRect.new()
+        slot.name = "CharacterItemBagSlot%02d" % (slot_index + 1)
+        slot.custom_minimum_size = CHARACTER_ITEM_SLOT_SIZE
+        slot.mouse_filter = Control.MOUSE_FILTER_PASS
+        slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        slot.texture = slot_texture
+        slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        slot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+        slot.clip_contents = true
+        slot.set_drag_forwarding(
+            _get_character_equipment_drag_data.bind(
+                slot,
+                CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG,
+                slot_index
+            ),
+            _can_drop_character_equipment_data.bind(slot_index),
+            _drop_character_equipment_data.bind(slot_index)
+        )
+        character_item_bag_grid.add_child(slot)
+
+        var icon := TextureRect.new()
+        icon.name = "ItemIcon"
+        icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        slot.add_child(icon)
+        icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _character_item_bag_icons.append(icon)
+
+    _character_item_highlight = Panel.new()
+    _character_item_highlight.name = "CharacterItemHighlight"
+    _character_item_highlight.visible = false
+    _character_item_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var highlight_style := StyleBoxFlat.new()
+    highlight_style.bg_color = Color.TRANSPARENT
+    highlight_style.border_color = CHARACTER_ITEM_HIGHLIGHT_COLOR
+    highlight_style.set_border_width_all(2)
+    highlight_style.set_corner_radius_all(2)
+    _character_item_highlight.add_theme_stylebox_override("panel", highlight_style)
+    add_child(_character_item_highlight)
+
+func _get_character_equipment_drag_data(
+    _at_position: Vector2,
+    source_control: Control,
+    drag_source: int,
+    source_slot_index: int
+) -> Variant:
+    var equipment_uuid := 0
+    var texture: Texture2D
+    if drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG:
+        if source_slot_index < 0 or source_slot_index >= _character_item_bag_equipment_uuids.size():
+            return null
+        equipment_uuid = _character_item_bag_equipment_uuids[source_slot_index]
+        texture = _character_item_bag_icons[source_slot_index].texture
+    elif drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON:
+        if _character_weapon_record == null:
+            return null
+        equipment_uuid = int(_character_weapon_record.get_uuid())
+        texture = _character_weapon_icon.texture
+    if equipment_uuid <= 0 or texture == null:
+        return null
+
+    _hide_character_item_detail()
+    source_control.set_drag_preview(_new_character_equipment_drag_preview(texture))
+    _show_character_equipment_drop_highlights(drag_source)
+    return {
+        "type": CHARACTER_EQUIPMENT_DRAG_DATA_TYPE,
+        "source": drag_source,
+        "equipment_uuid": equipment_uuid,
+    }
+
+func _new_character_equipment_drag_preview(texture: Texture2D) -> TextureRect:
+    var preview := TextureRect.new()
+    preview.custom_minimum_size = CHARACTER_ITEM_SLOT_SIZE
+    preview.size = CHARACTER_ITEM_SLOT_SIZE
+    preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    preview.texture = texture
+    preview.modulate.a = CHARACTER_EQUIPMENT_DRAG_OPACITY
+    return preview
+
+func _can_drop_character_equipment_data(_at_position: Vector2, data: Variant, target_slot_index: int) -> bool:
+    if not _is_character_equipment_drag_data(data):
+        return false
+    var drag_data: Dictionary = data
+    var drag_source := int(drag_data.get("source", 0))
+    if target_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX:
+        return drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG
+    return (
+        drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON
+        and _character_item_bag_has_capacity_for_weapon
+        and target_slot_index >= 0
+        and target_slot_index < _character_item_bag_equipment_uuids.size()
+        and _character_item_bag_equipment_uuids[target_slot_index] == 0
+    )
+
+func _drop_character_equipment_data(at_position: Vector2, data: Variant, target_slot_index: int) -> void:
+    if not _can_drop_character_equipment_data(at_position, data, target_slot_index):
+        return
+    var drag_data: Dictionary = data
+    var equipment_uuid := int(drag_data.get("equipment_uuid", 0)) if target_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX else 0
+    character_equipment_replace_requested.emit(GPB.EquipmentType.EquipmentType_Weapon, equipment_uuid)
+
+func _is_character_equipment_drag_data(data: Variant) -> bool:
+    if typeof(data) != TYPE_DICTIONARY:
+        return false
+    var drag_data: Dictionary = data
+    return (
+        str(drag_data.get("type", "")) == CHARACTER_EQUIPMENT_DRAG_DATA_TYPE
+        and int(drag_data.get("equipment_uuid", 0)) > 0
+    )
+
+func _cancel_character_equipment_drag() -> void:
+    var viewport := get_viewport()
+    if viewport.gui_is_dragging() and _is_character_equipment_drag_data(viewport.gui_get_drag_data()):
+        viewport.gui_cancel_drag()
+    _hide_character_equipment_drop_highlights()
+
+# 拖拽开始后同时标出所有合法落点. 背包没有稳定槽位编号, 所以卸下武器时每个可见空格都是等价手势入口.
+func _show_character_equipment_drop_highlights(drag_source: int) -> void:
+    _hide_character_equipment_drop_highlights()
+    var drop_controls: Array[Control] = []
+    if drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG:
+        drop_controls.append(character_weapon_slot)
+    elif drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON and _character_item_bag_has_capacity_for_weapon:
+        for slot_index in range(_character_item_bag_equipment_uuids.size()):
+            if _character_item_bag_equipment_uuids[slot_index] == 0:
+                drop_controls.append(character_item_bag_grid.get_child(slot_index) as Control)
+    for highlight_index in range(drop_controls.size()):
+        var highlight := _character_equipment_drop_highlight(highlight_index)
+        highlight.reparent(drop_controls[highlight_index], false)
+        highlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        highlight.modulate.a = 1.0
+        highlight.visible = true
+    if drop_controls.is_empty():
+        return
+    # 一个 Tween 驱动全部高亮框的透明度, 让所有合法落点保持同步呼吸且不会为30格分别创建动画对象.
+    _character_equipment_drop_highlight_tween = create_tween().set_loops()
+    _character_equipment_drop_highlight_tween.tween_method(
+        _set_character_equipment_drop_highlight_alpha,
+        1.0,
+        0.25,
+        CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION
+    ).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    _character_equipment_drop_highlight_tween.tween_method(
+        _set_character_equipment_drop_highlight_alpha,
+        0.25,
+        1.0,
+        CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION
+    ).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _character_equipment_drop_highlight(highlight_index: int) -> Panel:
+    while _character_equipment_drop_highlights.size() <= highlight_index:
+        var highlight := Panel.new()
+        highlight.name = "CharacterEquipmentDropHighlight%02d" % (_character_equipment_drop_highlights.size() + 1)
+        highlight.visible = false
+        highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        var highlight_style := StyleBoxFlat.new()
+        highlight_style.bg_color = Color.TRANSPARENT
+        highlight_style.border_color = CHARACTER_ITEM_HIGHLIGHT_COLOR
+        highlight_style.set_border_width_all(2)
+        highlight_style.set_corner_radius_all(2)
+        highlight.add_theme_stylebox_override("panel", highlight_style)
+        add_child(highlight)
+        _character_equipment_drop_highlights.append(highlight)
+    return _character_equipment_drop_highlights[highlight_index]
+
+func _set_character_equipment_drop_highlight_alpha(alpha: float) -> void:
+    for highlight in _character_equipment_drop_highlights:
+        if highlight.visible:
+            highlight.modulate.a = alpha
+
+func _hide_character_equipment_drop_highlights() -> void:
+    if _character_equipment_drop_highlight_tween != null:
+        _character_equipment_drop_highlight_tween.kill()
+        _character_equipment_drop_highlight_tween = null
+    for highlight in _character_equipment_drop_highlights:
+        highlight.visible = false
+        highlight.modulate.a = 1.0
+        if highlight.get_parent() != self:
+            highlight.reparent(self, false)
+
+func _character_item_bag_slot_at(mouse_screen_position: Vector2i) -> int:
+    for slot_index in range(_character_item_bag_icons.size()):
+        var slot := character_item_bag_grid.get_child(slot_index) as Control
+        if _control_screen_rect(slot).has_point(mouse_screen_position):
+            return slot_index
+    return -1
+
+func _control_screen_rect(control: Control) -> Rect2i:
+    var control_rect := control.get_global_rect()
+    return Rect2i(
+        get_window().position + Vector2i(control_rect.position.round()),
+        Vector2i(control_rect.size.round())
+    )
+
+# 武器详情使用独立 native 窗口, 允许内容绘制到设置窗口边界之外, 并避免悬浮窗口抢占鼠标焦点.
+func _build_character_item_detail_window() -> void:
+    assert(_character_item_detail_window == null, "角色背包武器详情窗口被重复创建.")
+    _character_item_detail_window = Window.new()
+    _character_item_detail_window.name = "CharacterItemDetailWindow"
+    _character_item_detail_window.visible = false
+    _character_item_detail_window.force_native = true
+    _character_item_detail_window.popup_window = false
+    _character_item_detail_window.transient = true
+    _character_item_detail_window.borderless = true
+    _character_item_detail_window.unresizable = true
+    _character_item_detail_window.unfocusable = true
+    _character_item_detail_window.mouse_passthrough = true
+    _character_item_detail_window.transparent = true
+    _character_item_detail_window.transparent_bg = true
+    _character_item_detail_window.initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
+    _character_item_detail_window.size = Vector2i(CHARACTER_ITEM_DETAIL_WINDOW_WIDTH, CHARACTER_ITEM_DETAIL_MIN_HEIGHT)
+    add_child(_character_item_detail_window)
+
+    _character_item_detail_panel = PanelContainer.new()
+    _character_item_detail_panel.name = "CharacterItemDetailPanel"
+    _character_item_detail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _character_item_detail_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    _character_item_detail_window.add_child(_character_item_detail_panel)
+    _character_item_detail_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    var margin := MarginContainer.new()
+    margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+        margin.add_theme_constant_override(side, 10)
+    _character_item_detail_panel.add_child(margin)
+
+    var content := VBoxContainer.new()
+    content.name = "CharacterItemDetailContent"
+    content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    content.add_theme_constant_override("separation", 6)
+    margin.add_child(content)
+
+    _character_item_detail_texture = TextureRect.new()
+    _character_item_detail_texture.name = "CharacterItemDetailTexture"
+    _character_item_detail_texture.custom_minimum_size = Vector2(CHARACTER_ITEM_DETAIL_CONTENT_WIDTH, 64.0)
+    _character_item_detail_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _character_item_detail_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    _character_item_detail_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _character_item_detail_texture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+    content.add_child(_character_item_detail_texture)
+
+    _character_item_detail_name = Label.new()
+    _character_item_detail_name.name = "CharacterItemDetailName"
+    _character_item_detail_name.custom_minimum_size.x = CHARACTER_ITEM_DETAIL_CONTENT_WIDTH
+    _character_item_detail_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _character_item_detail_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _character_item_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _character_item_detail_name.add_theme_font_size_override("font_size", 16)
+    _character_item_detail_name.add_theme_color_override("font_color", TEXT_COLOR)
+    content.add_child(_character_item_detail_name)
+
+    _character_item_detail_description = RichTextLabel.new()
+    _character_item_detail_description.name = "CharacterItemDetailDescription"
+    _character_item_detail_description.custom_minimum_size.x = CHARACTER_ITEM_DETAIL_CONTENT_WIDTH
+    _character_item_detail_description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _character_item_detail_description.fit_content = true
+    _character_item_detail_description.scroll_active = false
+    _character_item_detail_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _character_item_detail_description.add_theme_font_size_override("normal_font_size", 13)
+    _character_item_detail_description.add_theme_color_override("default_color", SECONDARY_TEXT_COLOR)
+    content.add_child(_character_item_detail_description)
+
+func _update_character_item_hover(mouse_screen_position: Vector2i) -> void:
+    var viewport := get_viewport()
+    if viewport.gui_is_dragging() and _is_character_equipment_drag_data(viewport.gui_get_drag_data()):
+        if _character_item_hovered_slot_index >= 0:
+            _hide_character_item_detail()
+        return
+    var hovered_slot_index := -1
+    if is_visible_in_tree() and character_item_bag_grid.visible:
+        for slot_index in range(_character_item_bag_item_ids.size()):
+            if _character_item_bag_equipment_uuids[slot_index] == 0:
+                continue
+            var slot := character_item_bag_grid.get_child(slot_index) as TextureRect
+            if _control_screen_rect(slot).has_point(mouse_screen_position):
+                hovered_slot_index = slot_index
+                break
+        if hovered_slot_index < 0 and _character_weapon_record != null and _control_screen_rect(character_weapon_slot).has_point(mouse_screen_position):
+            hovered_slot_index = CHARACTER_WEAPON_HOVER_SLOT_INDEX
+
+    if hovered_slot_index == _character_item_hovered_slot_index:
+        return
+    if hovered_slot_index < 0:
+        _hide_character_item_detail()
+        return
+
+    var equipment_record = (
+        _character_weapon_record
+        if hovered_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX
+        else _character_item_bag_equipment_records[hovered_slot_index]
+    )
+    var item_id := 0 if equipment_record == null else int(equipment_record.get_asset_id())
+    var item_entry := GCfgMgr.item_config.get_by_id(item_id)
+    if item_entry == null or equipment_record == null:
+        push_error("角色背包悬停武器配置不存在: slot:%d item:%d" % [hovered_slot_index, item_id])
+        _hide_character_item_detail()
+        return
+
+    _hide_character_item_detail()
+    _character_item_hovered_slot_index = hovered_slot_index
+    var slot := (
+        character_weapon_slot
+        if hovered_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX
+        else character_item_bag_grid.get_child(hovered_slot_index) as TextureRect
+    )
+    _character_item_highlight.reparent(slot, false)
+    _character_item_highlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _character_item_highlight.visible = true
+    _character_item_highlight.modulate.a = 1.0
+    _character_item_highlight_tween = create_tween().set_loops()
+    _character_item_highlight_tween.tween_property(_character_item_highlight, "modulate:a", 0.25, CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    _character_item_highlight_tween.tween_property(_character_item_highlight, "modulate:a", 1.0, CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    _show_character_item_detail(item_entry, equipment_record, slot)
+
+func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record, slot: TextureRect) -> void:
+    _character_item_detail_texture.texture = item_entry.get_texture()
+    _character_item_detail_name.text = item_entry.get_display_name()
+    _character_item_detail_description.text = _build_character_weapon_detail_description(item_entry, equipment_record)
+    _character_item_detail_description.custom_minimum_size.y = 0.0
+    _character_item_detail_description.size = Vector2(CHARACTER_ITEM_DETAIL_CONTENT_WIDTH, 1.0)
+    var description_height := maxf(20.0, ceilf(_character_item_detail_description.get_content_height()))
+    _character_item_detail_description.custom_minimum_size.y = description_height
+    var detail_height := maxi(
+        CHARACTER_ITEM_DETAIL_MIN_HEIGHT,
+        ceili(_character_item_detail_panel.get_combined_minimum_size().y)
+    )
+    var owner_window := get_window()
+    var screen_rect := DisplayServer.screen_get_usable_rect(owner_window.current_screen)
+    if screen_rect.size.x > 0 and screen_rect.size.y > 0:
+        detail_height = mini(detail_height, screen_rect.size.y)
+    _character_item_detail_window.size = Vector2i(CHARACTER_ITEM_DETAIL_WINDOW_WIDTH, detail_height)
+
+    var slot_rect := slot.get_global_rect()
+    var slot_screen_rect := Rect2i(
+        owner_window.position + Vector2i(slot_rect.position.round()),
+        Vector2i(slot_rect.size.round())
+    )
+    _character_item_detail_window.position = _calculate_character_item_detail_position(
+        slot_screen_rect,
+        _character_item_detail_window.size,
+        screen_rect
+    )
+    _character_item_detail_window.show()
+
+func _build_character_weapon_detail_description(item_entry: ConfigItem.Entry, equipment_record) -> String:
+    var lines: Array[String] = []
+    if item_entry.level > 0:
+        lines.append("需要等级 %d" % item_entry.level)
+    if item_entry.profession > GPB.CharacterProfession.CharacterProfession_None:
+        lines.append("职业限制 %s" % _character_profession_label(item_entry.profession))
+
+    var record_base_map: Dictionary = equipment_record.get_record_base_map()
+    for modifier_key in GRecord.EQUIPMENT_FIXED_MODIFIER_KEYS:
+        var modifier_range := item_entry.get_modifier_range(modifier_key)
+        if modifier_range == Vector2i.ZERO:
+            continue
+        var modifier_value := int(record_base_map.get(modifier_key, 0))
+        lines.append("%s %s [%d,%d]" % [
+            str(CHARACTER_EQUIPMENT_MODIFIER_LABEL_BY_KEY[modifier_key]),
+            _format_signed_modifier(modifier_value),
+            modifier_range.x,
+            modifier_range.y,
+        ])
+
+    if item_entry.attack_number_min > 0 or item_entry.attack_number_max > 0:
+        if item_entry.attack_number_min == item_entry.attack_number_max:
+            lines.append("攻击次数 x%d" % item_entry.attack_number_min)
+        else:
+            lines.append("攻击次数 x[%d,%d]" % [item_entry.attack_number_min, item_entry.attack_number_max])
+    if item_entry.attribute_value > 0:
+        lines.append("%s属性 +%d" % [_character_element_label(item_entry.attribute), item_entry.attribute_value])
+    if item_entry.other_damage != 0:
+        lines.append("额外伤害 %s" % _format_signed_modifier(item_entry.other_damage))
+    if item_entry.other_defense != 0:
+        lines.append("额外防御 %s" % _format_signed_modifier(item_entry.other_defense))
+    if item_entry.suit_code > 0:
+        lines.append("套装编号 %d" % item_entry.suit_code)
+
+    var special_effect := _extract_character_weapon_special_effect(item_entry.effect_string)
+    if item_entry.magic_id > 0:
+        if special_effect.is_empty():
+            special_effect = "附带魔法 ID %d" % item_entry.magic_id
+        else:
+            special_effect = "%s (魔法ID %d)" % [special_effect, item_entry.magic_id]
+        if item_entry.magic_use_mp > 0:
+            special_effect = "%s, 消耗MP %d" % [special_effect, item_entry.magic_use_mp]
+    if not special_effect.is_empty():
+        lines.append(special_effect)
+    return "\n".join(lines) if not lines.is_empty() else "无额外说明"
+
+func _extract_character_weapon_special_effect(effect_string: String) -> String:
+    var effect_parts := effect_string.replace("\t", "  ").split("  ", false)
+    if effect_parts.size() <= 1:
+        return ""
+    var special_parts: Array[String] = []
+    for part_index in range(1, effect_parts.size()):
+        var part := str(effect_parts[part_index]).strip_edges()
+        if not part.is_empty():
+            special_parts.append(part)
+    return " ".join(special_parts)
+
+func _format_signed_modifier(value: int) -> String:
+    return "+%d" % value if value > 0 else str(value)
+
+func _character_profession_label(profession: int) -> String:
+    match profession:
+        GPB.CharacterProfession.CharacterProfession_Fighter:
+            return "战士"
+        GPB.CharacterProfession.CharacterProfession_Wizard:
+            return "巫师"
+        GPB.CharacterProfession.CharacterProfession_Hunter:
+            return "猎人"
+        _:
+            return "未知"
+
+func _character_element_label(attribute: int) -> String:
+    match attribute:
+        1:
+            return "地"
+        2:
+            return "水"
+        3:
+            return "火"
+        4:
+            return "风"
+        _:
+            return "无"
+
+func _calculate_character_item_detail_position(slot_screen_rect: Rect2i, detail_size: Vector2i, screen_rect: Rect2i) -> Vector2i:
+    var detail_position := Vector2i(
+        slot_screen_rect.end.x + CHARACTER_ITEM_DETAIL_OFFSET.x,
+        slot_screen_rect.position.y + CHARACTER_ITEM_DETAIL_OFFSET.y
+    )
+    if screen_rect.size.x <= 0 or screen_rect.size.y <= 0:
+        return detail_position
+    if detail_position.x + detail_size.x > screen_rect.end.x:
+        detail_position.x = slot_screen_rect.position.x - detail_size.x - CHARACTER_ITEM_DETAIL_OFFSET.x
+    detail_position.x = clampi(
+        detail_position.x,
+        screen_rect.position.x,
+        maxi(screen_rect.position.x, screen_rect.end.x - detail_size.x)
+    )
+    detail_position.y = clampi(
+        detail_position.y,
+        screen_rect.position.y,
+        maxi(screen_rect.position.y, screen_rect.end.y - detail_size.y)
+    )
+    return detail_position
+
+func _hide_character_item_detail() -> void:
+    _character_item_hovered_slot_index = -1
+    if _character_item_highlight_tween != null:
+        _character_item_highlight_tween.kill()
+        _character_item_highlight_tween = null
+    if _character_item_highlight != null:
+        _character_item_highlight.visible = false
+        _character_item_highlight.modulate.a = 1.0
+        if _character_item_highlight.get_parent() != self:
+            _character_item_highlight.reparent(self, false)
+    if _character_item_detail_window != null:
+        _character_item_detail_window.hide()
+
+func _show_character_item_bag() -> void:
+    _hide_character_item_detail()
+    _cancel_character_equipment_drag()
+    assert(_character_item_bag_icons.size() == int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount), "角色随身物品图标层数量与协议容量不一致.")
+    for slot_index in range(_character_item_bag_icons.size()):
+        _character_item_bag_icons[slot_index].texture = null
+        _character_item_bag_item_ids[slot_index] = 0
+        _character_item_bag_equipment_uuids[slot_index] = 0
+        _character_item_bag_equipment_records[slot_index] = null
+    _character_item_bag_has_capacity_for_weapon = false
+
+    if _character_record == null or _character_record.get_item_bag() == null:
+        return
+
+    var item_bag = _character_record.get_item_bag()
+    var equipment_record_map: Dictionary = _character_record.get_item_bag().get_equipment_record_map()
+    _character_item_bag_has_capacity_for_weapon = item_bag.get_item_count_map().size() + equipment_record_map.size() < _character_item_bag_icons.size()
+    if equipment_record_map.size() > _character_item_bag_icons.size():
+        push_error("角色背包装备数量超过协议容量: actual:%d max:%d" % [equipment_record_map.size(), _character_item_bag_icons.size()])
+
+    var equipment_uuid_list: Array[int] = []
+    for raw_equipment_uuid in equipment_record_map.keys():
+        equipment_uuid_list.append(int(raw_equipment_uuid))
+    equipment_uuid_list.sort()
+
+    var slot_index := 0
+    for equipment_uuid in equipment_uuid_list:
+        if slot_index >= _character_item_bag_icons.size():
+            break
+        var equipment_record = equipment_record_map.get(equipment_uuid)
+        if equipment_record == null or equipment_uuid <= 0 or int(equipment_record.get_uuid()) != equipment_uuid:
+            push_error("角色背包装备记录非法: uuid:%d" % equipment_uuid)
+            continue
+        var item_id := int(equipment_record.get_asset_id())
+        if item_id < int(GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start) or item_id > int(GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_End):
+            push_error("角色背包装备不是有效武器: uuid:%d item:%d" % [equipment_uuid, item_id])
+            continue
+        var item_entry := GCfgMgr.item_config.get_by_id(item_id)
+        if item_entry == null:
+            push_error("角色背包装备引用不存在的道具配置: uuid:%d item:%d" % [equipment_uuid, item_id])
+            continue
+        var item_texture := item_entry.get_texture()
+        if item_texture == null:
+            push_error("角色背包装备没有可显示纹理: uuid:%d item:%d" % [equipment_uuid, item_id])
+            continue
+        _character_item_bag_icons[slot_index].texture = item_texture
+        _character_item_bag_item_ids[slot_index] = item_id
+        _character_item_bag_equipment_uuids[slot_index] = equipment_uuid
+        _character_item_bag_equipment_records[slot_index] = equipment_record
+        slot_index += 1
+
+func _show_character_equipment() -> void:
+    _character_weapon_icon.texture = null
+    _character_weapon_record = null
+    if _character_record == null or _character_record.get_equipment() == null:
+        return
+    var weapon_record = _character_record.get_equipment().get_weapon()
+    if weapon_record == null:
+        return
+    var item_id := int(weapon_record.get_asset_id())
+    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+    if item_entry == null or not item_entry.is_weapon() or int(weapon_record.get_uuid()) <= 0:
+        push_error("角色已装备武器记录无效: item:%d uuid:%d" % [item_id, int(weapon_record.get_uuid())])
+        return
+    var item_texture := item_entry.get_texture()
+    if item_texture == null:
+        push_error("角色已装备武器没有可显示纹理: item:%d uuid:%d" % [item_id, int(weapon_record.get_uuid())])
+        return
+    _character_weapon_icon.texture = item_texture
+    _character_weapon_record = weapon_record
+
+func _use_character_exp_layout() -> void:
+    if exp_margin.get_parent() != character_stats_column:
+        exp_margin.reparent(character_stats_column, false)
+    character_stats_column.move_child(exp_margin, character_stats_grid.get_index() + 1)
+    exp_margin.add_theme_constant_override("margin_left", 0)
+    exp_margin.add_theme_constant_override("margin_right", 0)
+    exp_row.anchor_right = 1.0
+    exp_row.offset_right = 0.0
+    exp_row.add_theme_constant_override("separation", 4)
+    exp_label.custom_minimum_size.x = 28.0
+    exp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+func _use_pet_exp_layout() -> void:
+    if exp_margin.get_parent() != detail_content:
+        exp_margin.reparent(detail_content, false)
+    detail_content.move_child(exp_margin, growth_matrix_panel.get_index() + 1)
+    exp_margin.add_theme_constant_override("margin_left", 4)
+    exp_margin.add_theme_constant_override("margin_right", 4)
+    exp_row.anchor_right = 0.4
+    exp_row.offset_right = 20.0
+    exp_row.add_theme_constant_override("separation", 5)
+    exp_label.custom_minimum_size.x = 42.0
+    exp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 # 角色和宠物详情切换时保留相同的属性区和经验行高度, 避免 VBoxContainer 重新分配预览区域产生跳动.
 func _stabilize_detail_layout() -> void:
@@ -937,6 +1608,7 @@ func show_character(
     character_attribute_add_pending: bool = false,
     character_attribute_reset_enabled: bool = false,
     character_attribute_reset_pending: bool = false,
+    character_effective_attribute = null,
 ) -> int:
     _reset_panel_data()
     _character_attribute_add_enabled = character_attribute_add_enabled
@@ -944,6 +1616,7 @@ func show_character(
     _character_attribute_reset_enabled = character_attribute_reset_enabled
     _character_attribute_reset_pending = character_attribute_reset_pending
     _character_record = character_record
+    _character_effective_attribute = character_effective_attribute
     _pet_warehouse_record_map = pet_warehouse_record_map.duplicate()
     _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = (
         CHARACTER_SELECTION_KEY if preferred_carried_asset_key == 0 else preferred_carried_asset_key
@@ -1059,11 +1732,30 @@ func _build_character_data(character_record) -> Dictionary:
         display_name = entry.name
     var rebirth_count := int(base_record.get_rebirth_count())
 
-    # 角色面板属性必须与战斗开场快照使用同一套公式, 这里只做只读派生, 不写回角色档案.
+    # 角色面板优先显示服务器下发的有效属性; 本地公式只用于有效属性尚未到达时的只读占位, 不写回角色档案.
     var durability := vitality * 4 + strength + toughness + dexterity
     var attack := maxi(1, int(float(strength) + float(toughness) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05))
     var defense := maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05))
     var agility := maxi(1, dexterity)
+    var charm := int(base_record.get_charm())
+    var earth := int(base_record.get_earth())
+    var water := int(base_record.get_water())
+    var fire := int(base_record.get_fire())
+    var wind := int(base_record.get_wind())
+    var weapon_type := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    if _character_effective_attribute != null and int(_character_effective_attribute.get_character_uuid()) == character_uuid:
+        var effective_elemental = _character_effective_attribute.get_elemental()
+        durability = int(_character_effective_attribute.get_max_hp())
+        attack = int(_character_effective_attribute.get_attack())
+        defense = int(_character_effective_attribute.get_defense())
+        agility = int(_character_effective_attribute.get_agility())
+        charm = int(_character_effective_attribute.get_effective_charm())
+        weapon_type = int(_character_effective_attribute.get_weapon_type())
+        if effective_elemental != null:
+            earth = int(effective_elemental.get_earth())
+            water = int(effective_elemental.get_water())
+            fire = int(effective_elemental.get_fire())
+            wind = int(effective_elemental.get_wind())
 
     return {
         "valid": true,
@@ -1092,13 +1784,14 @@ func _build_character_data(character_record) -> Dictionary:
         "attack": attack,
         "defense": defense,
         "agility": agility,
-        "charm": int(base_record.get_charm()),
+        "charm": charm,
         "duel_point": int(base_record.get_duel_point()),
         "available_point": int(base_record.get_available_point()),
-        "earth": int(base_record.get_earth()),
-        "water": int(base_record.get_water()),
-        "fire": int(base_record.get_fire()),
-        "wind": int(base_record.get_wind()),
+        "earth": earth,
+        "water": water,
+        "fire": fire,
+        "wind": wind,
+        "weapon_type": weapon_type,
         "tooltip": "%s · %s" % [entry.name, entry.color],
     }
 
@@ -1764,14 +2457,13 @@ func _show_detail(data: Dictionary) -> void:
     _show_pet_detail(data)
 
 func _show_character_detail(data: Dictionary) -> void:
-    summary_vbox.move_child(pet_identity_label, 0)
-    pet_name_label.text = str(data["display_name"])
-    pet_name_label.add_theme_color_override("font_color", data["name_color"] as Color)
-    pet_identity_label.text = "%s · %s" % [str(data["config_name"]), str(data["family_name"])]
-    pet_identity_label.visible = true
+    pet_name_label.text = ""
+    pet_name_label.visible = false
+    pet_identity_label.text = ""
+    pet_identity_label.visible = false
     pet_preview_identity_panel.visible = false
     grade_badge.visible = false
-    mini_grid.visible = true
+    mini_grid.visible = false
     combat_power_label.visible = false
     combat_power_value.visible = false
     loyalty_label.visible = false
@@ -1790,9 +2482,13 @@ func _show_character_detail(data: Dictionary) -> void:
     skill_area_panel.visible = false
     growth_matrix_panel.visible = false
     growth_grid.visible = false
+    character_equipment_grid.visible = true
+    character_lower_row.visible = true
     character_stats_grid.visible = true
+    character_item_bag_grid.visible = true
     character_dp_label.visible = true
     exp_row.visible = true
+    _use_character_exp_layout()
     _show_experience(data)
     _update_exp_add_button(data)
     character_durability_value.text = str(int(data["max_hp"]))
@@ -1807,11 +2503,15 @@ func _show_character_detail(data: Dictionary) -> void:
     character_dp_label.text = "DP:%d" % int(data["duel_point"])
     _update_character_attribute_add_buttons(data)
     _update_character_attribute_reset_button(data)
+    _show_character_equipment()
+    _show_character_item_bag()
     _show_preview(data)
 
 func _show_pet_detail(data: Dictionary) -> void:
+    _hide_character_item_detail()
     summary_vbox.move_child(pet_name_label, 0)
     pet_name_label.text = str(data["display_name"])
+    pet_name_label.visible = true
     pet_name_label.add_theme_color_override("font_color", data["name_color"] as Color)
     var identity_text := "%s·%s" % [str(data["family_name"]), str(data["config_name"])]
     pet_identity_label.text = identity_text
@@ -1842,10 +2542,14 @@ func _show_pet_detail(data: Dictionary) -> void:
     skill_area_panel.visible = true
     growth_matrix_panel.visible = true
     growth_grid.visible = true
+    character_equipment_grid.visible = false
+    character_lower_row.visible = false
     character_stats_grid.visible = false
+    character_item_bag_grid.visible = false
     character_available_point_label.visible = false
     character_dp_label.visible = false
     exp_row.visible = true
+    _use_pet_exp_layout()
     _show_experience(data)
     _update_exp_add_button(data)
     _show_growth_table(data)
@@ -2172,6 +2876,11 @@ func _show_empty(message: String) -> void:
 func _reset_panel_data() -> void:
     _clear_visible_pet_list()
     _character_record = null
+    _character_effective_attribute = null
+    _character_weapon_record = null
+    if _character_weapon_icon != null:
+        _character_weapon_icon.texture = null
+    _cancel_character_equipment_drag()
     _pet_warehouse_record_map.clear()
     _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = CHARACTER_SELECTION_KEY
     _selected_asset_key_by_tab[ASSET_PET_WAREHOUSE_TAB_INDEX] = 0
@@ -2620,7 +3329,8 @@ func _show_character_preview(data: Dictionary) -> void:
     var entry: ConfigCharacter.Entry = data["entry"] as ConfigCharacter.Entry
     _preview_asset_id = int(data["character_id"])
     _preview_direction = GPB.AssetDirection.AssetDirection_Down
-    var preview_weapon := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var preview_weapon := Constants.character_animation_weapon_type(int(data.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)))
+    _preview_character_weapon_type = preview_weapon
     var play_info := entry.get_play_info(_preview_direction, preview_weapon, GPB.CharacterAction.CharacterAction_Stand)
     var preview_bounds := _calculate_preview_bounds(entry, play_info.ids)
     if preview_bounds.size.x <= 0.0 or preview_bounds.size.y <= 0.0:
@@ -2654,7 +3364,7 @@ func _on_preview_area_gui_input(event: InputEvent) -> void:
     if _preview_player is CharacterFramePlayer:
         (_preview_player as CharacterFramePlayer).play_character(
             _preview_asset_id,
-            GPB.CharacterWeaponType.CharacterWeaponType_Unarmed,
+            _preview_character_weapon_type,
             _preview_direction,
             GPB.CharacterAction.CharacterAction_Stand,
             Vector2.ZERO

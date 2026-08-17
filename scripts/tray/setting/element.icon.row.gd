@@ -15,7 +15,7 @@ const ELEMENT_FRAME_IDS := [
     [8704, 8703, 8702],
     [8707, 8706, 8705],
     [8710, 8709, 8708],
-    [8713, 8712, 8711],
+    [347513, 347512, 347511],
 ]
 const ICON_SIZE_SMALL := 0
 const ICON_SIZE_MEDIUM := 1
