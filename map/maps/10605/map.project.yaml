@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 10605
+display_name: "东柯尔克的坑道５楼"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

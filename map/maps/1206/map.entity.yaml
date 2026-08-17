@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 1206
+npcs:
+  - {"id":3,"name":"柯尔克的村长","x":23,"y":16,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 20,21","x":20,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":54,"y":92}}]}
+  - {"id":2,"name":"传送格 21,21","x":21,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":55,"y":92}}]}
+interactives:
+  - {"id":4,"name":"","x":20,"y":21,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":21,"y":21,"visual":{"type":"none"}}

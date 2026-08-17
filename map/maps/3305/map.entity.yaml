@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 3305
+npcs:
+  - {"id":3,"name":"小孩","x":16,"y":12,"visual":{"type":"static","frame_id":5857},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"村庄的年轻人","x":18,"y":14,"visual":{"type":"static","frame_id":5940},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"乌鲁力的护士","x":21,"y":16,"visual":{"type":"static","frame_id":5934},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"乌鲁力的药师","x":21,"y":19,"visual":{"type":"static","frame_id":5934},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"乌鲁力的医生","x":13,"y":13,"visual":{"type":"static","frame_id":5933},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 11,15","x":11,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":59,"y":45}}]}
+  - {"id":2,"name":"传送格 11,16","x":11,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":59,"y":45}}]}
+interactives:
+  - {"id":8,"name":"","x":11,"y":15,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":11,"y":16,"visual":{"type":"none"}}

@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 7036
+npcs:
+  - {"id":3,"name":"庄园武器商人","x":6,"y":8,"visual":{"type":"static","frame_id":242490},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"庄园防具商人","x":3,"y":3,"visual":{"type":"static","frame_id":242493},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,5","x":0,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7030,"x":47,"y":67}}]}
+  - {"id":2,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7030,"x":47,"y":68}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20701
+display_name: "拉多拉的大洞窟１楼"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

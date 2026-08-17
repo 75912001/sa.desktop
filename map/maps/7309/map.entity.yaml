@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7309
+npcs:
+  - {"id":3,"name":"弗烈顿合成店","x":13,"y":10,"visual":{"type":"static","frame_id":242452},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"弗烈顿合成店","x":11,"y":10,"visual":{"type":"static","frame_id":242452},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"弗烈顿料理店","x":10,"y":25,"visual":{"type":"static","frame_id":242433},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,14","x":0,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":48,"y":122}}]}
+  - {"id":2,"name":"传送格 0,15","x":0,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":48,"y":123}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5500
+display_name: "避难洞窟"
+width: 50
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 15]

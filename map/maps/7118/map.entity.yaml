@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 7118
+npcs:
+  - {"id":3,"name":"塔耳塔素材店","x":19,"y":8,"visual":{"type":"static","frame_id":242350},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"塔耳塔米店","x":19,"y":18,"visual":{"type":"static","frame_id":242359},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"塔耳塔蔬菜店","x":19,"y":24,"visual":{"type":"static","frame_id":232682},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"塔耳塔蔬菜店","x":19,"y":21,"visual":{"type":"static","frame_id":232682},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"塔耳塔素材屋","x":19,"y":33,"visual":{"type":"static","frame_id":5913},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"塔耳塔素材屋","x":19,"y":31,"visual":{"type":"static","frame_id":5913},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,22","x":0,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":26,"y":29}}]}
+  - {"id":2,"name":"传送格 0,23","x":0,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":26,"y":30}}]}
+interactives: []

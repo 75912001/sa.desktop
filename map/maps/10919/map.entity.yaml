@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 10919
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 17,14","x":17,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10918,"x":10,"y":22}}]}
+interactives:
+  - {"id":2,"name":"","x":17,"y":14,"visual":{"type":"none"}}

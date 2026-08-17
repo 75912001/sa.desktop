@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 6005
+npcs:
+  - {"id":3,"name":"奇努伊的护士","x":20,"y":14,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"奇努伊的药师","x":17,"y":13,"visual":{"type":"static","frame_id":5869},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"奇努伊的医生","x":13,"y":15,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":43,"y":67}}]}
+  - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":44,"y":67}}]}
+interactives:
+  - {"id":6,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":16,"y":21,"visual":{"type":"none"}}

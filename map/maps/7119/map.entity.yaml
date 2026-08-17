@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 7119
+npcs:
+  - {"id":3,"name":"塔耳塔金飞快递","x":17,"y":6,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"送货解说员","x":22,"y":4,"visual":{"type":"static","frame_id":5882},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"旅馆贩卖部店员","x":12,"y":6,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"道具寄放店","x":15,"y":6,"visual":{"type":"static","frame_id":242331},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"奥薇雅","x":21,"y":10,"visual":{"type":"static","frame_id":242395},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 17,24","x":17,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":28,"y":12}}]}
+  - {"id":2,"name":"传送格 18,24","x":18,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":29,"y":12}}]}
+interactives: []

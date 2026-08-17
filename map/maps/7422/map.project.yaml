@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7422
+display_name: "地图 7422"
+width: 16
+height: 18
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [8, 9]

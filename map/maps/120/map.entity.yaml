@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 120
+npcs:
+  - {"id":5,"name":"房子主人","x":19,"y":15,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":549,"y":637}}]}
+  - {"id":2,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":549,"y":638}}]}
+interactives:
+  - {"id":3,"name":"","x":10,"y":17,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":10,"y":16,"visual":{"type":"none"}}

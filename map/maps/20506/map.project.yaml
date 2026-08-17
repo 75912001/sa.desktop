@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20506
+display_name: "阿鲁姆山的洞窟地下６楼"
+width: 60
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 30]

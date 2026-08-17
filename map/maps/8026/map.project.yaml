@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8026
+display_name: "地图 8026"
+width: 75
+height: 75
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [37, 37]

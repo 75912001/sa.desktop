@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20309
+display_name: "拉多拉山山顶"
+width: 120
+height: 140
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [60, 70]

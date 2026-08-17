@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 20803
+npcs:
+  - {"id":3,"name":"守卫","x":25,"y":31,"visual":{"type":"static","frame_id":5929},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"守卫","x":15,"y":38,"visual":{"type":"static","frame_id":5891},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 37,4","x":37,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20804,"x":33,"y":4}}]}
+  - {"id":2,"name":"传送格 21,7","x":21,"y":7,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20802,"x":5,"y":40}}]}
+interactives:
+  - {"id":5,"name":"","x":21,"y":7,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":37,"y":4,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 10005
+npcs:
+  - {"id":3,"name":"地底下的肉铺","x":35,"y":9,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 47,23","x":47,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10004,"x":24,"y":33}}]}
+  - {"id":2,"name":"传送格 19,26","x":19,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10006,"x":17,"y":3}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 21006
+display_name: "琉璃的洞窟６楼|13"
+width: 65
+height: 65
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [32, 32]

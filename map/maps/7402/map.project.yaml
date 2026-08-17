@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7402
+display_name: "凯拉村"
+width: 200
+height: 150
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [100, 75]

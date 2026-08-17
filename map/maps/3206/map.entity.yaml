@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 3206
+npcs:
+  - {"id":3,"name":"多多的村长","x":19,"y":22,"visual":{"type":"static","frame_id":5846},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,20","x":10,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":53,"y":64}}]}
+  - {"id":2,"name":"传送格 10,21","x":10,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":53,"y":64}}]}
+interactives:
+  - {"id":4,"name":"","x":10,"y":20,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":10,"y":21,"visual":{"type":"none"}}

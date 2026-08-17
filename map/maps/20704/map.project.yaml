@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20704
+display_name: "拉多拉的大洞窟３楼"
+width: 20
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 10]

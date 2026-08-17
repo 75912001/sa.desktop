@@ -1,0 +1,27 @@
+format: sa-map-entity-v2
+map_id: 400
+npcs:
+  - {"id":18,"name":"洞窟的守门人","x":95,"y":120,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"洞窟的守门人","x":98,"y":120,"visual":{"type":"static","frame_id":5922},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"洞窟守门人","x":85,"y":102,"visual":{"type":"static","frame_id":5922},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"洞窟守门人","x":88,"y":102,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 110,43","x":110,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8218,"x":17,"y":35}}]}
+  - {"id":2,"name":"传送格 66,45","x":66,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":63,"y":28}}]}
+  - {"id":3,"name":"传送格 67,45","x":67,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":64,"y":28}}]}
+  - {"id":4,"name":"传送格 79,78","x":79,"y":78,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":75,"y":60}}]}
+  - {"id":5,"name":"传送格 79,79","x":79,"y":79,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":75,"y":61}}]}
+  - {"id":6,"name":"传送格 79,80","x":79,"y":80,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":75,"y":62}}]}
+  - {"id":7,"name":"传送格 33,98","x":33,"y":98,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":30,"y":79}}]}
+  - {"id":8,"name":"传送格 34,98","x":34,"y":98,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":31,"y":79}}]}
+  - {"id":9,"name":"传送格 87,101","x":87,"y":101,"trigger":"step","selection":"first_match","destinations":[{"condition":"night","target":{"map_id":42,"x":11,"y":8}}]}
+  - {"id":10,"name":"传送格 96,119","x":96,"y":119,"trigger":"step","selection":"first_match","destinations":[{"condition":"morning","target":{"map_id":41,"x":11,"y":8}}]}
+  - {"id":11,"name":"传送格 97,119","x":97,"y":119,"trigger":"step","selection":"first_match","destinations":[{"condition":"noon","target":{"map_id":41,"x":11,"y":8}}]}
+  - {"id":12,"name":"传送格 98,119","x":98,"y":119,"trigger":"step","selection":"first_match","destinations":[{"condition":"morning","target":{"map_id":41,"x":11,"y":8}}]}
+  - {"id":13,"name":"传送格 97,120","x":97,"y":120,"trigger":"step","selection":"first_match","destinations":[{"condition":"morning","target":{"map_id":41,"x":11,"y":8}}]}
+interactives:
+  - {"id":14,"name":"","x":97,"y":119,"visual":{"type":"none"}}
+  - {"id":15,"name":"","x":98,"y":119,"visual":{"type":"none"}}
+  - {"id":16,"name":"","x":97,"y":120,"visual":{"type":"none"}}
+  - {"id":17,"name":"","x":96,"y":119,"visual":{"type":"none"}}
+  - {"id":20,"name":"","x":87,"y":101,"visual":{"type":"none"}}

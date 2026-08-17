@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 3306
+npcs:
+  - {"id":3,"name":"乌鲁力的村长","x":19,"y":16,"visual":{"type":"static","frame_id":5931},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,20","x":15,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":54,"y":43}}]}
+  - {"id":2,"name":"传送格 16,20","x":16,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":54,"y":43}}]}
+interactives:
+  - {"id":4,"name":"","x":15,"y":20,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":16,"y":20,"visual":{"type":"none"}}

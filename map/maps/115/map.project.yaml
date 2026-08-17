@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 115
+display_name: "小房间３"
+width: 11
+height: 11
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [5, 5]

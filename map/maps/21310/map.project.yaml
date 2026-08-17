@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 21310
+display_name: "水苍的洞窟 地下10楼"
+width: 60
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 30]

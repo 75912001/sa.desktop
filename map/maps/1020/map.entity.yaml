@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 1020
+npcs:
+  - {"id":2,"name":"道场的柜台","x":18,"y":12,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"看板","x":14,"y":9,"visual":{"type":"static","frame_id":4798},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 4,12","x":4,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1000,"x":96,"y":116}}]}
+interactives:
+  - {"id":4,"name":"","x":4,"y":12,"visual":{"type":"none"}}

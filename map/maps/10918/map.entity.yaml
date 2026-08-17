@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 10918
+npcs:
+  - {"id":2,"name":"ＳＢＣ事务员","x":10,"y":23,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 25,22","x":25,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10917,"x":84,"y":25}}]}
+interactives: []

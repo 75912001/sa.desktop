@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 4006
+display_name: "卡鲁他那村的村长家"
+width: 30
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 20]

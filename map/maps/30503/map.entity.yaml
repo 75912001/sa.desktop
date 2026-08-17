@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 30503
+npcs:
+  - {"id":2,"name":"守人","x":26,"y":5,"visual":{"type":"static","frame_id":5922},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 26,34","x":26,"y":34,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30504,"x":22,"y":5}}]}
+interactives:
+  - {"id":3,"name":"","x":26,"y":34,"visual":{"type":"none"}}

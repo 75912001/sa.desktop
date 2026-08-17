@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7406
+npcs:
+  - {"id":3,"name":"亚伊欧医生","x":26,"y":13,"visual":{"type":"static","frame_id":242560},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"亚伊欧药剂师","x":24,"y":13,"visual":{"type":"static","frame_id":242560},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"美容师","x":17,"y":14,"visual":{"type":"static","frame_id":242389},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 20,21","x":20,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":129,"y":104}}]}
+  - {"id":2,"name":"传送格 21,21","x":21,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":130,"y":104}}]}
+interactives: []

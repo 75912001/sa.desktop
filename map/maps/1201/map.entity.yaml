@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 1201
+npcs:
+  - {"id":3,"name":"柯尔克的武器店","x":14,"y":13,"visual":{"type":"static","frame_id":5862},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"柯尔克的防具店","x":17,"y":13,"visual":{"type":"static","frame_id":5865},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":51,"y":72}}]}
+  - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":52,"y":72}}]}
+interactives:
+  - {"id":5,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":16,"y":21,"visual":{"type":"none"}}

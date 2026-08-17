@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 8123
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 88,12","x":88,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8122,"x":24,"y":68}}]}
+interactives: []

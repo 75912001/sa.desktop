@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 10806
+display_name: "霍特尔的洞窟５楼"
+width: 60
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 20]

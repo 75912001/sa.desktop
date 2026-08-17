@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5576
+display_name: "波拉山谷"
+width: 100
+height: 100
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [50, 50]

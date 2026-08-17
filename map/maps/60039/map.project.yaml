@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60039
+display_name: "碧霄洞窟第三层"
+width: 70
+height: 70
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [35, 35]

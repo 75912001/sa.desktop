@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7310
+npcs:
+  - {"id":3,"name":"弗烈顿护士","x":3,"y":5,"visual":{"type":"static","frame_id":242426},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"弗烈顿药剂师","x":9,"y":2,"visual":{"type":"static","frame_id":244083},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"弗烈顿美容师","x":17,"y":9,"visual":{"type":"static","frame_id":242427},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,8","x":0,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":49,"y":97}}]}
+  - {"id":2,"name":"传送格 0,9","x":0,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":49,"y":98}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7009
+display_name: "宠物店"
+width: 18
+height: 16
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [9, 8]

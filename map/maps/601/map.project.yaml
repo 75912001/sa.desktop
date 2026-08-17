@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 601
+display_name: "缘分占卜师的房间"
+width: 30
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 15]

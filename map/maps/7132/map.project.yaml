@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7132
+display_name: "塔耳塔战士团餐厅"
+width: 20
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 10]

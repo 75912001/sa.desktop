@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 7010
+npcs:
+  - {"id":3,"name":"伊甸医者","x":3,"y":5,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"伊甸美容师","x":16,"y":9,"visual":{"type":"static","frame_id":242388},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"伊甸园药剂师","x":6,"y":2,"visual":{"type":"static","frame_id":5869},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 8,17","x":8,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":154,"y":142}}]}
+  - {"id":2,"name":"传送格 9,17","x":9,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":155,"y":142}}]}
+interactives:
+  - {"id":5,"name":"","x":8,"y":17,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":9,"y":17,"visual":{"type":"none"}}

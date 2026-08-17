@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5034
+display_name: "地图 5034"
+width: 35
+height: 35
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [17, 17]

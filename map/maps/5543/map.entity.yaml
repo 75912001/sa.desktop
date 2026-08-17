@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 5543
+npcs:
+  - {"id":4,"name":"打工少年","x":43,"y":42,"visual":{"type":"static","frame_id":5890},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 29,13","x":29,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":409,"y":622}}]}
+  - {"id":2,"name":"传送格 30,13","x":30,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":410,"y":622}}]}
+  - {"id":3,"name":"传送格 31,13","x":31,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":411,"y":622}}]}
+interactives: []

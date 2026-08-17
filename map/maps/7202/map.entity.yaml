@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7202
+npcs:
+  - {"id":3,"name":"尼克斯鱼店","x":23,"y":14,"visual":{"type":"static","frame_id":242486},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"尼克斯鱼店","x":11,"y":7,"visual":{"type":"static","frame_id":242489},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"尼克斯米店","x":5,"y":7,"visual":{"type":"static","frame_id":242491},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,10","x":0,"y":10,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":30,"y":92}}]}
+  - {"id":2,"name":"传送格 0,11","x":0,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":30,"y":92}}]}
+interactives: []

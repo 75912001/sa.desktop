@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8031
+display_name: "弗烈顿庄园族长家"
+width: 20
+height: 34
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 17]

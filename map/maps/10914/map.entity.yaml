@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 10914
+npcs:
+  - {"id":3,"name":"武道家","x":36,"y":35,"visual":{"type":"static","frame_id":5909},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"ＳＢＣ的护士小姐","x":15,"y":25,"visual":{"type":"static","frame_id":5904},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 7,4","x":7,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10915,"x":6,"y":7}}]}
+  - {"id":2,"name":"传送格 17,53","x":17,"y":53,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10913,"x":35,"y":31}}]}
+interactives: []

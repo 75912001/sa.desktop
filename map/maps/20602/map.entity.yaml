@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 20602
+npcs:
+  - {"id":3,"name":"旅人","x":60,"y":39,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 64,3","x":64,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20601,"x":49,"y":4}}]}
+  - {"id":2,"name":"传送格 22,39","x":22,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20603,"x":9,"y":4}}]}
+interactives: []

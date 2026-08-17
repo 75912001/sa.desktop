@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 9006
+display_name: "地图 9006"
+width: 30
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 25]

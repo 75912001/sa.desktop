@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 4007
+npcs:
+  - {"id":4,"name":"竞技场的留言版","x":90,"y":62,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"麦克风","x":48,"y":56,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 47,76","x":47,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
+  - {"id":2,"name":"传送格 48,76","x":48,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
+  - {"id":3,"name":"传送格 49,76","x":49,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
+interactives:
+  - {"id":6,"name":"","x":47,"y":76,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":48,"y":76,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":49,"y":76,"visual":{"type":"none"}}

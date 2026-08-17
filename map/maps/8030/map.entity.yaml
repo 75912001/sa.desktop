@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 8030
+npcs:
+  - {"id":4,"name":"看板","x":28,"y":62,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"家族守门员","x":54,"y":64,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"家族对战向导","x":14,"y":52,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"家族召唤员","x":17,"y":53,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"看板","x":58,"y":33,"visual":{"type":"static","frame_id":4764},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 38,26","x":38,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8038,"x":10,"y":19}}]}
+  - {"id":2,"name":"传送格 64,35","x":64,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":705,"x":175,"y":279}}]}
+  - {"id":3,"name":"传送格 64,36","x":64,"y":36,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":705,"x":175,"y":280}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20603
+display_name: "强恩一族的洞窟３楼"
+width: 50
+height: 70
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 35]

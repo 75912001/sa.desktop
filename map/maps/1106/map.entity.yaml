@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 1106
+npcs:
+  - {"id":3,"name":"柯奥的村长","x":20,"y":14,"visual":{"type":"static","frame_id":5847},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 20,21","x":20,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1100,"x":54,"y":93}}]}
+  - {"id":2,"name":"传送格 21,21","x":21,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1100,"x":55,"y":93}}]}
+interactives:
+  - {"id":4,"name":"","x":21,"y":21,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":20,"y":21,"visual":{"type":"none"}}

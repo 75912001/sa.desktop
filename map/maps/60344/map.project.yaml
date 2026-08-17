@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60344
+display_name: "火山道场医务室"
+width: 15
+height: 15
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [7, 7]

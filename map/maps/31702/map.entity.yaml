@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 31702
+npcs:
+  - {"id":3,"name":"＜火比火风年长＞","x":24,"y":18,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"看板","x":8,"y":16,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"＜火风比水火重８８ＫＧ＞","x":20,"y":43,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"看板","x":37,"y":9,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"看板","x":42,"y":26,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"看板","x":16,"y":14,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"看板","x":37,"y":43,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 20,2","x":20,"y":2,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31701,"x":11,"y":4}}]}
+  - {"id":2,"name":"传送格 37,41","x":37,"y":41,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31703,"x":45,"y":41}}]}
+interactives: []

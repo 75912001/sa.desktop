@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 3005
+npcs:
+  - {"id":3,"name":"加加的护士","x":18,"y":17,"visual":{"type":"static","frame_id":5904},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"加加的药师","x":18,"y":20,"visual":{"type":"static","frame_id":5905},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"加加的医师","x":18,"y":12,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"美容师","x":13,"y":13,"visual":{"type":"static","frame_id":5912},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":83,"y":106}}]}
+  - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":83,"y":106}}]}
+interactives:
+  - {"id":7,"name":"","x":10,"y":15,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":10,"y":16,"visual":{"type":"none"}}

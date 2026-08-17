@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 30604
+display_name: "蛙洞地下4楼"
+width: 100
+height: 100
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [50, 50]

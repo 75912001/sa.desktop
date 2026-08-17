@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 7014
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 0,5","x":0,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":168}}]}
+  - {"id":2,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":169}}]}
+  - {"id":3,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":173}}]}
+  - {"id":4,"name":"传送格 0,13","x":0,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":174}}]}
+  - {"id":5,"name":"传送格 0,19","x":0,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":179}}]}
+  - {"id":6,"name":"传送格 0,20","x":0,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":180}}]}
+interactives:
+  - {"id":7,"name":"","x":0,"y":5,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":0,"y":6,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":0,"y":12,"visual":{"type":"none"}}
+  - {"id":10,"name":"","x":0,"y":13,"visual":{"type":"none"}}
+  - {"id":11,"name":"","x":0,"y":19,"visual":{"type":"none"}}
+  - {"id":12,"name":"","x":0,"y":20,"visual":{"type":"none"}}

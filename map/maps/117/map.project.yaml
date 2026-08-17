@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 117
+display_name: "迷宫"
+width: 300
+height: 200
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [150, 100]

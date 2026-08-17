@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5504
+display_name: "水坝洞窟底层"
+width: 20
+height: 200
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 100]

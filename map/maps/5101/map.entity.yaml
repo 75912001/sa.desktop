@@ -1,0 +1,24 @@
+format: sa-map-entity-v2
+map_id: 5101
+npcs:
+  - {"id":8,"name":"达那的武器店","x":39,"y":7,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"达那的防具店","x":34,"y":4,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"达那的道具店","x":13,"y":9,"visual":{"type":"static","frame_id":5895},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"达那的肉店","x":42,"y":26,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"达那的传言板","x":25,"y":24,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 49,36","x":49,"y":36,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5103,"x":0,"y":21}}]}
+  - {"id":2,"name":"传送格 49,37","x":49,"y":37,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5103,"x":0,"y":22}}]}
+  - {"id":3,"name":"传送格 18,47","x":18,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":30,"y":26}}]}
+  - {"id":4,"name":"传送格 19,47","x":19,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":30,"y":26}}]}
+  - {"id":5,"name":"传送格 40,49","x":40,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":33,"y":26}}]}
+  - {"id":6,"name":"传送格 41,49","x":41,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":33,"y":26}}]}
+  - {"id":7,"name":"传送格 42,49","x":42,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":33,"y":26}}]}
+interactives:
+  - {"id":13,"name":"","x":18,"y":47,"visual":{"type":"none"}}
+  - {"id":14,"name":"","x":19,"y":47,"visual":{"type":"none"}}
+  - {"id":15,"name":"","x":40,"y":49,"visual":{"type":"none"}}
+  - {"id":16,"name":"","x":41,"y":49,"visual":{"type":"none"}}
+  - {"id":17,"name":"","x":42,"y":49,"visual":{"type":"none"}}
+  - {"id":18,"name":"","x":49,"y":36,"visual":{"type":"none"}}
+  - {"id":19,"name":"","x":49,"y":37,"visual":{"type":"none"}}

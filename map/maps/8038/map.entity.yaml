@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 8038
+npcs:
+  - {"id":3,"name":"弗烈顿庄园武器商人","x":12,"y":3,"visual":{"type":"static","frame_id":242445},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"弗烈顿庄园武器商人","x":12,"y":10,"visual":{"type":"static","frame_id":242456},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"弗烈顿庄园武器商人","x":9,"y":3,"visual":{"type":"static","frame_id":244082},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 9,19","x":9,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8030,"x":38,"y":26}}]}
+  - {"id":2,"name":"传送格 10,19","x":10,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8030,"x":38,"y":26}}]}
+interactives: []

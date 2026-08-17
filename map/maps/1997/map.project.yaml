@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 1997
+display_name: "融合宠研究中心"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

@@ -1,0 +1,15 @@
+format: sa-map-entity-v2
+map_id: 20301
+npcs:
+  - {"id":8,"name":"拉特拉的守门人","x":200,"y":39,"visual":{"type":"static","frame_id":126018},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"看板","x":239,"y":116,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"看板","x":71,"y":13,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 18,6","x":18,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":421,"y":577}},{"condition":"always","target":{"map_id":200,"x":421,"y":578}}]}
+  - {"id":2,"name":"传送格 275,21","x":275,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20302,"x":58,"y":32}}]}
+  - {"id":3,"name":"传送格 240,24","x":240,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20302,"x":8,"y":31}}]}
+  - {"id":4,"name":"传送格 228,27","x":228,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20302,"x":65,"y":6}}]}
+  - {"id":5,"name":"传送格 254,30","x":254,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20302,"x":8,"y":43}}]}
+  - {"id":6,"name":"传送格 200,40","x":200,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20301,"x":200,"y":37}}]}
+  - {"id":7,"name":"传送格 281,125","x":281,"y":125,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":501,"y":647}},{"condition":"always","target":{"map_id":200,"x":502,"y":647}}]}
+interactives: []

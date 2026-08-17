@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 31909
+display_name: "吉鲁采石场８楼"
+width: 20
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 15]

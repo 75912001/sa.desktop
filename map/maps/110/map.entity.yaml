@@ -1,0 +1,41 @@
+format: sa-map-entity-v2
+map_id: 110
+npcs:
+  - {"id":14,"name":"留言版","x":22,"y":21,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"房间1留言版","x":8,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"房间2留言版","x":14,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"房间3留言版","x":20,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"大厅留言版","x":26,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"结婚会场留言版","x":32,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"萨姆吉尔向导","x":37,"y":20,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"玛丽那丝向导","x":37,"y":24,"visual":{"type":"static","frame_id":5913},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"加加向导","x":37,"y":28,"visual":{"type":"static","frame_id":5876},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"卡鲁它那向导","x":37,"y":32,"visual":{"type":"static","frame_id":5879},"movement":{"type":"fixed"}}
+  - {"id":36,"name":"斗技场向导","x":38,"y":37,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,1","x":6,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":113,"x":4,"y":10}}]}
+  - {"id":2,"name":"传送格 7,1","x":7,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":113,"x":5,"y":10}}]}
+  - {"id":3,"name":"传送格 12,1","x":12,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":114,"x":4,"y":10}}]}
+  - {"id":4,"name":"传送格 13,1","x":13,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":114,"x":5,"y":10}}]}
+  - {"id":5,"name":"传送格 18,1","x":18,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":115,"x":4,"y":10}}]}
+  - {"id":6,"name":"传送格 19,1","x":19,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":115,"x":5,"y":10}}]}
+  - {"id":7,"name":"传送格 24,1","x":24,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":111,"x":12,"y":21}}]}
+  - {"id":8,"name":"传送格 25,1","x":25,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":111,"x":13,"y":21}}]}
+  - {"id":9,"name":"传送格 30,1","x":30,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":112,"x":5,"y":19}}]}
+  - {"id":10,"name":"传送格 31,1","x":31,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":112,"x":5,"y":19}}]}
+  - {"id":11,"name":"传送格 36,1","x":36,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":116,"x":23,"y":40}}]}
+  - {"id":12,"name":"传送格 37,1","x":37,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":116,"x":23,"y":40}}]}
+  - {"id":13,"name":"传送格 41,3","x":41,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":132,"x":1,"y":12}}]}
+interactives:
+  - {"id":24,"name":"","x":6,"y":1,"visual":{"type":"none"}}
+  - {"id":25,"name":"","x":7,"y":1,"visual":{"type":"none"}}
+  - {"id":26,"name":"","x":12,"y":1,"visual":{"type":"none"}}
+  - {"id":27,"name":"","x":13,"y":1,"visual":{"type":"none"}}
+  - {"id":28,"name":"","x":18,"y":1,"visual":{"type":"none"}}
+  - {"id":29,"name":"","x":19,"y":1,"visual":{"type":"none"}}
+  - {"id":30,"name":"","x":24,"y":1,"visual":{"type":"none"}}
+  - {"id":31,"name":"","x":25,"y":1,"visual":{"type":"none"}}
+  - {"id":32,"name":"","x":30,"y":1,"visual":{"type":"none"}}
+  - {"id":33,"name":"","x":31,"y":1,"visual":{"type":"none"}}
+  - {"id":34,"name":"","x":36,"y":1,"visual":{"type":"none"}}
+  - {"id":35,"name":"","x":37,"y":1,"visual":{"type":"none"}}

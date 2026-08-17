@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 20807
+npcs:
+  - {"id":5,"name":"守卫","x":11,"y":37,"visual":{"type":"static","frame_id":5890},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 11,35","x":11,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20807,"x":9,"y":37}}]}
+  - {"id":2,"name":"传送格 12,36","x":12,"y":36,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20807,"x":9,"y":37}}]}
+  - {"id":3,"name":"传送格 5,38","x":5,"y":38,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20806,"x":46,"y":12}}]}
+  - {"id":4,"name":"传送格 45,41","x":45,"y":41,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":452,"y":745}}]}
+interactives:
+  - {"id":6,"name":"","x":11,"y":35,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":12,"y":36,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":5,"y":38,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":45,"y":41,"visual":{"type":"none"}}

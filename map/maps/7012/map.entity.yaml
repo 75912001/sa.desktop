@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 7012
+npcs:
+  - {"id":3,"name":"旅馆贩卖部店员","x":8,"y":4,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"伊甸金飞快递","x":2,"y":4,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"送货解说员","x":0,"y":7,"visual":{"type":"static","frame_id":232677},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"莉雅","x":6,"y":4,"visual":{"type":"static","frame_id":242395},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 13,24","x":13,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":38,"y":115}}]}
+  - {"id":2,"name":"传送格 14,24","x":14,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":39,"y":115}}]}
+interactives:
+  - {"id":4,"name":"","x":13,"y":24,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":14,"y":24,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 6000
+display_name: "奇努伊村"
+width: 92
+height: 117
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [46, 58]

@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 7116
+npcs:
+  - {"id":3,"name":"塔耳塔的肉店","x":8,"y":5,"visual":{"type":"static","frame_id":242351},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,14","x":6,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":9,"y":14}}]}
+  - {"id":2,"name":"传送格 7,14","x":7,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":10,"y":14}}]}
+interactives: []

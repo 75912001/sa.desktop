@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 20602
+display_name: "强恩一族的洞窟２楼"
+width: 70
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [35, 25]

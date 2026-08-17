@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 1404
+npcs:
+  - {"id":3,"name":"卡坦的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1400,"x":74,"y":89}}]}
+  - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1400,"x":75,"y":89}}]}
+interactives:
+  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}

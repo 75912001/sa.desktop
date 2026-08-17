@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8003
+display_name: "史东尔洞窟地下三楼|5"
+width: 80
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [40, 30]

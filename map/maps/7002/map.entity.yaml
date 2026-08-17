@@ -1,0 +1,34 @@
+format: sa-map-entity-v2
+map_id: 7002
+npcs:
+  - {"id":6,"name":"游乐场兔女郎","x":32,"y":44,"visual":{"type":"static","frame_id":242394},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"游乐场兔女郎","x":9,"y":28,"visual":{"type":"static","frame_id":242395},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"游乐场兔女郎","x":9,"y":51,"visual":{"type":"static","frame_id":242394},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"游乐场兔女郎","x":32,"y":32,"visual":{"type":"static","frame_id":242396},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"游乐场兔女郎","x":54,"y":28,"visual":{"type":"static","frame_id":242397},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"游乐场职员","x":8,"y":9,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"游乐场职员","x":28,"y":63,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"游乐场职员","x":41,"y":66,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":14,"name":"游乐场兔女郎","x":58,"y":61,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"游乐场兔女郎","x":58,"y":73,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"游乐场兔女郎","x":39,"y":28,"visual":{"type":"static","frame_id":232664},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"游乐场职员","x":17,"y":55,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"游乐场兔女郎","x":21,"y":55,"visual":{"type":"static","frame_id":242395},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"游乐场职员","x":8,"y":70,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"游乐场兔女郎","x":8,"y":59,"visual":{"type":"static","frame_id":242394},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"游乐场兔女郎","x":8,"y":20,"visual":{"type":"static","frame_id":242396},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"游乐场职员","x":56,"y":33,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"游乐场职员","x":56,"y":42,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":29,"name":"彩卷兑换员","x":32,"y":38,"visual":{"type":"static","frame_id":242388},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 42,27","x":42,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7003,"x":14,"y":29}}]}
+  - {"id":2,"name":"传送格 43,27","x":43,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7003,"x":15,"y":29}}]}
+  - {"id":3,"name":"传送格 0,39","x":0,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":70,"y":111}}]}
+  - {"id":4,"name":"传送格 0,40","x":0,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":70,"y":112}}]}
+  - {"id":5,"name":"传送格 0,41","x":0,"y":41,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":70,"y":113}}]}
+interactives:
+  - {"id":24,"name":"","x":0,"y":39,"visual":{"type":"none"}}
+  - {"id":25,"name":"","x":0,"y":40,"visual":{"type":"none"}}
+  - {"id":26,"name":"","x":0,"y":41,"visual":{"type":"none"}}
+  - {"id":27,"name":"","x":42,"y":27,"visual":{"type":"none"}}
+  - {"id":28,"name":"","x":43,"y":27,"visual":{"type":"none"}}

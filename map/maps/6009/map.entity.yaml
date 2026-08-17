@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 6009
+npcs:
+  - {"id":3,"name":"奇努伊的武器店","x":27,"y":25,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"奇努伊的防具店","x":27,"y":35,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"奇努伊的道具店","x":27,"y":16,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,25","x":10,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":55,"y":70}}]}
+  - {"id":2,"name":"传送格 10,26","x":10,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":55,"y":71}}]}
+interactives:
+  - {"id":6,"name":"","x":10,"y":25,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":10,"y":26,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 4032
+display_name: "卡鲁它那庄园PK场"
+width: 32
+height: 32
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [16, 16]

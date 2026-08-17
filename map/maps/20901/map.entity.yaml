@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 20901
+npcs:
+  - {"id":3,"name":"洞窟管理员的长女","x":21,"y":13,"visual":{"type":"static","frame_id":5883},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"洞窟管理员的三男","x":16,"y":17,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"管理员的太太","x":8,"y":19,"visual":{"type":"static","frame_id":5867},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"外卖肉店","x":44,"y":22,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,8","x":0,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":336,"y":653}}]}
+  - {"id":2,"name":"传送格 0,9","x":0,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":336,"y":653}}]}
+interactives: []

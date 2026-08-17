@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 2915
+display_name: "03的魔王"
+width: 15
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [7, 10]

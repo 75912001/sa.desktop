@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 2020
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 11,9","x":11,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":811,"x":30,"y":29}},{"condition":"always","target":{"map_id":811,"x":29,"y":29}}]}
+  - {"id":2,"name":"传送格 12,9","x":12,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":811,"x":28,"y":29}}]}
+  - {"id":3,"name":"传送格 4,12","x":4,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":75,"y":51}}]}
+interactives:
+  - {"id":4,"name":"","x":4,"y":12,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":12,"y":9,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":11,"y":9,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":11,"y":9,"visual":{"type":"none"}}

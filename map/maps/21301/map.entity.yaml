@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 21301
+npcs:
+  - {"id":2,"name":"看门人","x":8,"y":3,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 37,12","x":37,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21302,"x":36,"y":32}}]}
+interactives: []

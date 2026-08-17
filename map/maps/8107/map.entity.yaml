@@ -1,0 +1,15 @@
+format: sa-map-entity-v2
+map_id: 8107
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 19,5","x":19,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":32,"y":5}}]}
+  - {"id":2,"name":"传送格 32,5","x":32,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":19,"y":5}}]}
+  - {"id":3,"name":"传送格 4,9","x":4,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8106,"x":25,"y":3}}]}
+  - {"id":4,"name":"传送格 8,25","x":8,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":13,"y":35}}]}
+  - {"id":5,"name":"传送格 9,25","x":9,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":15,"y":44}}]}
+  - {"id":6,"name":"传送格 12,35","x":12,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":8,"y":51}}]}
+  - {"id":7,"name":"传送格 13,35","x":13,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":8,"y":25}}]}
+  - {"id":8,"name":"传送格 15,44","x":15,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":9,"y":25}}]}
+  - {"id":9,"name":"传送格 31,45","x":31,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8108,"x":33,"y":28}}]}
+  - {"id":10,"name":"传送格 8,51","x":8,"y":51,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8107,"x":12,"y":35}}]}
+interactives: []

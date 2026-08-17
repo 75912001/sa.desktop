@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60062
+display_name: "斯洛克洞窟第五层|14"
+width: 50
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 20]

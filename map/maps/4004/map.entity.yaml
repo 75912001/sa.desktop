@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 4004
+npcs:
+  - {"id":2,"name":"卡鲁它那的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 11,17","x":11,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":103,"y":45}}]}
+interactives:
+  - {"id":3,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":16,"y":21,"visual":{"type":"none"}}

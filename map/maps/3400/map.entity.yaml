@@ -1,0 +1,38 @@
+format: sa-map-entity-v2
+map_id: 3400
+npcs:
+  - {"id":17,"name":"警卫（哥哥）","x":54,"y":63,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"警卫（弟弟）","x":54,"y":61,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"看板","x":69,"y":62,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"奇喀喀的传言板","x":57,"y":57,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"少女","x":63,"y":46,"visual":{"type":"static","frame_id":5913},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"奇喀喀的储存点","x":65,"y":48,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 60,40","x":60,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":139,"y":1007}}]}
+  - {"id":2,"name":"传送格 61,40","x":61,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":140,"y":1007}}]}
+  - {"id":3,"name":"传送格 53,49","x":53,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3403,"x":15,"y":21}}]}
+  - {"id":4,"name":"传送格 54,49","x":54,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3403,"x":16,"y":21}}]}
+  - {"id":5,"name":"传送格 59,54","x":59,"y":54,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3405,"x":10,"y":11}}]}
+  - {"id":6,"name":"传送格 59,55","x":59,"y":55,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3405,"x":10,"y":12}}]}
+  - {"id":7,"name":"传送格 47,57","x":47,"y":57,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3404,"x":15,"y":21}}]}
+  - {"id":8,"name":"传送格 48,57","x":48,"y":57,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3404,"x":16,"y":21}}]}
+  - {"id":9,"name":"传送格 54,62","x":54,"y":62,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3406,"x":10,"y":15}}]}
+  - {"id":10,"name":"传送格 51,73","x":51,"y":73,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3409,"x":10,"y":25}}]}
+  - {"id":11,"name":"传送格 51,74","x":51,"y":74,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3409,"x":10,"y":26}}]}
+  - {"id":12,"name":"传送格 59,75","x":59,"y":75,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3412,"x":10,"y":15}}]}
+  - {"id":13,"name":"传送格 59,76","x":59,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3412,"x":10,"y":16}}]}
+  - {"id":14,"name":"传送格 46,79","x":46,"y":79,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":124,"y":1047}}]}
+  - {"id":15,"name":"传送格 46,80","x":46,"y":80,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":124,"y":1048}}]}
+  - {"id":16,"name":"传送格 46,81","x":46,"y":81,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":124,"y":1049}}]}
+interactives:
+  - {"id":23,"name":"","x":53,"y":49,"visual":{"type":"none"}}
+  - {"id":24,"name":"","x":54,"y":49,"visual":{"type":"none"}}
+  - {"id":25,"name":"","x":47,"y":57,"visual":{"type":"none"}}
+  - {"id":26,"name":"","x":48,"y":57,"visual":{"type":"none"}}
+  - {"id":27,"name":"","x":59,"y":54,"visual":{"type":"none"}}
+  - {"id":28,"name":"","x":59,"y":55,"visual":{"type":"none"}}
+  - {"id":29,"name":"","x":51,"y":73,"visual":{"type":"none"}}
+  - {"id":30,"name":"","x":51,"y":74,"visual":{"type":"none"}}
+  - {"id":31,"name":"","x":54,"y":62,"visual":{"type":"none"}}
+  - {"id":32,"name":"","x":59,"y":75,"visual":{"type":"none"}}
+  - {"id":33,"name":"","x":59,"y":76,"visual":{"type":"none"}}

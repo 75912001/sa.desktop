@@ -1,0 +1,13 @@
+format: sa-map-entity-v2
+map_id: 1022
+npcs:
+  - {"id":4,"name":"道场护士","x":6,"y":3,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"道场的药师","x":3,"y":3,"visual":{"type":"static","frame_id":5869},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,14","x":6,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1020,"x":12,"y":9}}]}
+  - {"id":2,"name":"传送格 7,14","x":7,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1020,"x":12,"y":9}}]}
+  - {"id":3,"name":"传送格 8,14","x":8,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1020,"x":12,"y":9}}]}
+interactives:
+  - {"id":6,"name":"","x":6,"y":14,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":7,"y":14,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":8,"y":14,"visual":{"type":"none"}}

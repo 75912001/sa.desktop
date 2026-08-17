@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 3209
+npcs:
+  - {"id":3,"name":"多多的武器店","x":27,"y":25,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"多多的防具店","x":27,"y":36,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"多多的道具店","x":27,"y":16,"visual":{"type":"static","frame_id":5876},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"特产品贩卖员","x":14,"y":14,"visual":{"type":"static","frame_id":5912},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"巫女","x":16,"y":14,"visual":{"type":"static","frame_id":126012},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,25","x":10,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":61,"y":46}}]}
+  - {"id":2,"name":"传送格 10,26","x":10,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":61,"y":47}}]}
+interactives:
+  - {"id":8,"name":"","x":10,"y":25,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":10,"y":26,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 7308
+npcs:
+  - {"id":3,"name":"弗烈顿肉店","x":3,"y":5,"visual":{"type":"static","frame_id":242455},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 4,14","x":4,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":37,"y":95}}]}
+  - {"id":2,"name":"传送格 5,14","x":5,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":38,"y":95}}]}
+interactives: []

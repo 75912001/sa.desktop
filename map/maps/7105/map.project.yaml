@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7105
+display_name: "塔耳塔地城东南区"
+width: 40
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [20, 20]

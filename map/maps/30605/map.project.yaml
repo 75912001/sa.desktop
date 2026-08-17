@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 30605
+display_name: "蛙洞地下5楼"
+width: 15
+height: 25
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [7, 12]

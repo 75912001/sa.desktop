@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 7410
+npcs:
+  - {"id":3,"name":"肉店","x":18,"y":18,"visual":{"type":"static","frame_id":242570},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":65,"y":81}}]}
+  - {"id":2,"name":"传送格 10,18","x":10,"y":18,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":65,"y":82}}]}
+interactives: []

@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 7203
+npcs:
+  - {"id":3,"name":"亚伊欧金飞快递","x":19,"y":10,"visual":{"type":"static","frame_id":242418},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"送货解说员","x":18,"y":6,"visual":{"type":"static","frame_id":232677},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"旅馆贩卖部店员","x":11,"y":9,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"道具寄放店","x":6,"y":9,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"芙雅","x":8,"y":9,"visual":{"type":"static","frame_id":242395},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 16,37","x":16,"y":37,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":18,"y":47}}]}
+  - {"id":2,"name":"传送格 17,37","x":17,"y":37,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":18,"y":47}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 11005
+npcs:
+  - {"id":3,"name":"外送中的女性","x":41,"y":30,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 7,27","x":7,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11006,"x":43,"y":3}}]}
+  - {"id":2,"name":"传送格 45,30","x":45,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11004,"x":45,"y":3}}]}
+interactives: []

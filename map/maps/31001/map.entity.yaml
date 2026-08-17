@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 31001
+npcs:
+  - {"id":4,"name":"加特洛的民众","x":26,"y":34,"visual":{"type":"static","frame_id":5893},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"加特洛的民众","x":26,"y":13,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"加特洛的民众","x":37,"y":5,"visual":{"type":"static","frame_id":5895},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"加特洛的民众","x":11,"y":25,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 7,4","x":7,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31002,"x":8,"y":5}}]}
+  - {"id":2,"name":"传送格 24,49","x":24,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":383,"y":432}}]}
+  - {"id":3,"name":"传送格 25,49","x":25,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":383,"y":432}}]}
+interactives: []

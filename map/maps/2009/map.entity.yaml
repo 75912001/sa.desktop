@@ -1,0 +1,18 @@
+format: sa-map-entity-v2
+map_id: 2009
+npcs:
+  - {"id":3,"name":"委托书贩售员","x":20,"y":12,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"超商的肉店","x":27,"y":15,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"超商的鱼店","x":27,"y":17,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"蔬果店（之１）","x":27,"y":23,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"蔬菜店（之２）","x":27,"y":26,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"水果店","x":27,"y":29,"visual":{"type":"static","frame_id":5861},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"玛丽娜丝的米店","x":27,"y":34,"visual":{"type":"static","frame_id":5930},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"地方特产品贩卖员","x":27,"y":37,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"寄放店","x":17,"y":34,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,25","x":10,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":73,"y":106}}]}
+  - {"id":2,"name":"传送格 10,26","x":10,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":73,"y":106}}]}
+interactives:
+  - {"id":12,"name":"","x":10,"y":25,"visual":{"type":"none"}}
+  - {"id":13,"name":"","x":10,"y":26,"visual":{"type":"none"}}

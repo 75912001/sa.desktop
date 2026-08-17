@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 51100
+display_name: "地图 51100"
+width: 160
+height: 160
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [80, 80]

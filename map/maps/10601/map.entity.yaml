@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 10601
+npcs:
+  - {"id":5,"name":"矿工","x":31,"y":37,"visual":{"type":"static","frame_id":5885},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"矿工","x":22,"y":5,"visual":{"type":"static","frame_id":5862},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"矿工","x":43,"y":4,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"矿工","x":10,"y":43,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"矿工","x":7,"y":27,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"矿工","x":30,"y":12,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"矿工","x":18,"y":7,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"矿工","x":7,"y":6,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 45,43","x":45,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10602,"x":7,"y":41}}]}
+  - {"id":2,"name":"传送格 27,49","x":27,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":411,"y":339}}]}
+  - {"id":3,"name":"传送格 28,49","x":28,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":411,"y":339}}]}
+  - {"id":4,"name":"传送格 29,49","x":29,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":411,"y":339}}]}
+interactives: []

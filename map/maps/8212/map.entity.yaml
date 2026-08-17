@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 8212
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 76,12","x":76,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":2,"name":"传送格 134,23","x":134,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":3,"name":"传送格 197,29","x":197,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":4,"name":"传送格 86,47","x":86,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":5,"name":"传送格 199,69","x":199,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":6,"name":"传送格 132,70","x":132,"y":70,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":7,"name":"传送格 92,82","x":92,"y":82,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":8,"name":"传送格 17,129","x":17,"y":129,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":9,"name":"传送格 151,138","x":151,"y":138,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":10,"name":"传送格 191,141","x":191,"y":141,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":11,"name":"传送格 191,147","x":191,"y":147,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":12,"name":"传送格 18,150","x":18,"y":150,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+interactives: []

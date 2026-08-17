@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 5542
+npcs:
+  - {"id":4,"name":"胡椒商人","x":23,"y":32,"visual":{"type":"static","frame_id":5880},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"考古队队员","x":39,"y":22,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"考古队队员","x":31,"y":32,"visual":{"type":"static","frame_id":5893},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 29,11","x":29,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":224,"y":430}}]}
+  - {"id":2,"name":"传送格 30,11","x":30,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":225,"y":430}}]}
+  - {"id":3,"name":"传送格 31,11","x":31,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5540,"x":226,"y":430}}]}
+interactives: []

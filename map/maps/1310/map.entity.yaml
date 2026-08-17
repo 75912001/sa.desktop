@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 1310
+npcs:
+  - {"id":3,"name":"营养剂研究名人","x":16,"y":16,"visual":{"type":"static","frame_id":5910},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":68,"y":44}}]}
+  - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":68,"y":45}}]}
+interactives:
+  - {"id":4,"name":"","x":10,"y":15,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":10,"y":16,"visual":{"type":"none"}}

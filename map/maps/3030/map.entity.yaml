@@ -1,0 +1,20 @@
+format: sa-map-entity-v2
+map_id: 3030
+npcs:
+  - {"id":12,"name":"家族守门员","x":56,"y":22,"visual":{"type":"static","frame_id":5924},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"家族对战向导","x":62,"y":38,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+  - {"id":14,"name":"家族召唤员","x":62,"y":42,"visual":{"type":"static","frame_id":5929},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"看板","x":17,"y":44,"visual":{"type":"static","frame_id":4764},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 29,21","x":29,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3038,"x":0,"y":5}},{"condition":"always","target":{"map_id":3038,"x":0,"y":5}}]}
+  - {"id":2,"name":"传送格 29,22","x":29,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3038,"x":0,"y":6}},{"condition":"always","target":{"map_id":3038,"x":0,"y":6}}]}
+  - {"id":3,"name":"传送格 14,39","x":14,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":350}}]}
+  - {"id":4,"name":"传送格 14,40","x":14,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":351}}]}
+  - {"id":5,"name":"传送格 14,41","x":14,"y":41,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":352}}]}
+  - {"id":6,"name":"传送格 14,42","x":14,"y":42,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":353}}]}
+  - {"id":7,"name":"传送格 14,43","x":14,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":354}}]}
+  - {"id":8,"name":"传送格 14,44","x":14,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":355}}]}
+  - {"id":9,"name":"传送格 14,45","x":14,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":356}}]}
+  - {"id":10,"name":"传送格 14,46","x":14,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":357}}]}
+  - {"id":11,"name":"传送格 14,47","x":14,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":496,"y":358}}]}
+interactives: []

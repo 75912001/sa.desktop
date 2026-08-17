@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 111
+npcs:
+  - {"id":3,"name":"麦克风","x":12,"y":11,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 12,21","x":12,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":24,"y":1}}]}
+  - {"id":2,"name":"传送格 13,21","x":13,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":25,"y":1}}]}
+interactives:
+  - {"id":4,"name":"","x":12,"y":21,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":13,"y":21,"visual":{"type":"none"}}

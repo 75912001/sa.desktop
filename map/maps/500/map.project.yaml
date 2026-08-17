@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 500
+display_name: "五十年前波拉岛"
+width: 800
+height: 800
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [400, 400]

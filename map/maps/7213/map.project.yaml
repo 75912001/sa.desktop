@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7213
+display_name: "地图 7213"
+width: 11
+height: 11
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [5, 5]

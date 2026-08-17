@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 159
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 16,13","x":16,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":708,"x":272,"y":178}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60004
+display_name: "西方沙漠洞穴外通道"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

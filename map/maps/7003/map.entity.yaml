@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 7003
+npcs:
+  - {"id":3,"name":"游乐场职员","x":5,"y":13,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"游乐场职员","x":24,"y":13,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 14,29","x":14,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7002,"x":42,"y":28}}]}
+  - {"id":2,"name":"传送格 15,29","x":15,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7002,"x":43,"y":28}}]}
+interactives:
+  - {"id":5,"name":"","x":14,"y":29,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":15,"y":29,"visual":{"type":"none"}}

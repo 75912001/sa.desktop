@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 30691
+npcs:
+  - {"id":2,"name":"天空之岛的储存点","x":87,"y":60,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 52,71","x":52,"y":71,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":180,"y":99}}]}
+interactives: []

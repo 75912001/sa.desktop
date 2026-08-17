@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 148
+display_name: "魔王秘境"
+width: 18
+height: 18
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [9, 9]

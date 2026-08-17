@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5510
+display_name: "龙穴门口"
+width: 60
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 30]

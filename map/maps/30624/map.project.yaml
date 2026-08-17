@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 30624
+display_name: "封印迷宫地下四楼"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

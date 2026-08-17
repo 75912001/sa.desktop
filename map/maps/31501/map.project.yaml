@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 31501
+display_name: "奇努伊的海底通路|10"
+width: 40
+height: 120
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [20, 60]

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8221
+display_name: "暗灵法师试练洞窟"
+width: 160
+height: 100
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [80, 50]

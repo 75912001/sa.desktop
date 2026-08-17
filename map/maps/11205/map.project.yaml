@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 11205
+display_name: "玄黄的洞窟地下５楼|14"
+width: 70
+height: 70
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [35, 35]

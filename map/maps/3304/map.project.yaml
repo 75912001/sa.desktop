@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 3304
+display_name: "乌鲁力的肉店"
+width: 30
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 15]

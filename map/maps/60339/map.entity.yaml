@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 60339
+npcs:
+  - {"id":3,"name":"看板","x":26,"y":42,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 23,6","x":23,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60338,"x":45,"y":3}}]}
+  - {"id":2,"name":"传送格 45,28","x":45,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60340,"x":45,"y":28}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7100
+display_name: "塔耳塔地城入口"
+width: 30
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 15]

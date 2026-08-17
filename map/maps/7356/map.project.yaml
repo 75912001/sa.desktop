@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7356
+display_name: "蒙达村的民房"
+width: 20
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 10]

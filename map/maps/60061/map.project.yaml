@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60061
+display_name: "斯洛克洞窟第四层之一|14"
+width: 90
+height: 90
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [45, 45]

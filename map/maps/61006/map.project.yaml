@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 61006
+display_name: "魔域前哨营地医院"
+width: 20
+height: 18
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 9]

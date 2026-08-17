@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 7409
+npcs:
+  - {"id":3,"name":"料理商人","x":23,"y":14,"visual":{"type":"static","frame_id":242559},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"料理商人","x":20,"y":14,"visual":{"type":"static","frame_id":242559},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"材料商人","x":16,"y":14,"visual":{"type":"static","frame_id":242571},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"材料商人","x":13,"y":14,"visual":{"type":"static","frame_id":242571},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,28","x":10,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":81,"y":73}}]}
+  - {"id":2,"name":"传送格 10,29","x":10,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":81,"y":74}}]}
+interactives: []

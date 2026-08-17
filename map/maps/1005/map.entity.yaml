@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 1005
+npcs:
+  - {"id":3,"name":"萨姆吉尔的护士","x":17,"y":13,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"萨姆吉尔的药剂师","x":14,"y":14,"visual":{"type":"static","frame_id":5869},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"美容师","x":25,"y":15,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1000,"x":104,"y":71}}]}
+  - {"id":2,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1000,"x":104,"y":72}}]}
+interactives:
+  - {"id":6,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":15,"y":21,"visual":{"type":"none"}}

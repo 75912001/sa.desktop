@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 40
+npcs:
+  - {"id":2,"name":"海底通路的通关处","x":1,"y":8,"visual":{"type":"static","frame_id":5924},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"海底通路的通关处","x":13,"y":1,"visual":{"type":"static","frame_id":5924},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"海底通路的通关处","x":12,"y":18,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,3","x":6,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":6000,"x":32,"y":68}}]}
+interactives: []

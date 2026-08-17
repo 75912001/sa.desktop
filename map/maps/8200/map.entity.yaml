@@ -1,0 +1,16 @@
+format: sa-map-entity-v2
+map_id: 8200
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 149,3","x":149,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":2,"name":"传送格 216,6","x":216,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":396,"y":186}},{"condition":"always","target":{"map_id":100,"x":396,"y":187}}]}
+  - {"id":3,"name":"传送格 19,17","x":19,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":4,"name":"传送格 69,18","x":69,"y":18,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":5,"name":"传送格 133,64","x":133,"y":64,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":6,"name":"传送格 72,68","x":72,"y":68,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":7,"name":"传送格 194,84","x":194,"y":84,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}},{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":8,"name":"传送格 25,86","x":25,"y":86,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":9,"name":"传送格 196,139","x":196,"y":139,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":10,"name":"传送格 143,150","x":143,"y":150,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+  - {"id":11,"name":"传送格 71,151","x":71,"y":151,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
+interactives: []

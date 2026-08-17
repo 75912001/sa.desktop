@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 20601
+npcs:
+  - {"id":4,"name":"旅人","x":22,"y":17,"visual":{"type":"static","frame_id":5889},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"看板","x":6,"y":11,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"看板","x":24,"y":43,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 49,4","x":49,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20602,"x":64,"y":3}}]}
+  - {"id":2,"name":"传送格 9,59","x":9,"y":59,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":285,"y":926}}]}
+  - {"id":3,"name":"传送格 10,59","x":10,"y":59,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":285,"y":926}}]}
+interactives: []

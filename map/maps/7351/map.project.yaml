@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7351
+display_name: "12年前蒙达村"
+width: 110
+height: 110
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [55, 55]

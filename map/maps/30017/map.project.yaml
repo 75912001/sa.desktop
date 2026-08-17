@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 30017
+display_name: "火山裂缝通道"
+width: 49
+height: 99
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [24, 49]

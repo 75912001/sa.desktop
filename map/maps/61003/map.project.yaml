@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 61003
+display_name: "炙热洞窟"
+width: 80
+height: 80
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [40, 40]

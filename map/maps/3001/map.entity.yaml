@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 3001
+npcs:
+  - {"id":3,"name":"加加的武器店","x":18,"y":14,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"加加的防具店","x":18,"y":19,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":68,"y":103}}]}
+  - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":68,"y":103}}]}
+interactives:
+  - {"id":5,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":16,"y":21,"visual":{"type":"none"}}

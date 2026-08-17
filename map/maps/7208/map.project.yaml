@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7208
+display_name: "尼克斯民房"
+width: 14
+height: 14
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [7, 7]

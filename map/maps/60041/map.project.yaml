@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60041
+display_name: "伊甸地下通道第二层"
+width: 50
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 20]

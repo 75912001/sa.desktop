@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 7016
+npcs:
+  - {"id":5,"name":"威利","x":4,"y":10,"visual":{"type":"static","frame_id":126017},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"扎克","x":17,"y":16,"visual":{"type":"static","frame_id":242398},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,9","x":0,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":112,"y":62}}]}
+  - {"id":2,"name":"传送格 0,10","x":0,"y":10,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":112,"y":63}}]}
+interactives:
+  - {"id":3,"name":"","x":0,"y":9,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":0,"y":10,"visual":{"type":"none"}}

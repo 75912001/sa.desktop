@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 4005
+display_name: "卡鲁它那的医院"
+width: 30
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 15]

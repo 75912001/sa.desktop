@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 1042
+npcs:
+  - {"id":1,"name":"家族对战服务员","x":17,"y":29,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"}}
+warps: []
+interactives: []

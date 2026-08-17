@@ -1,0 +1,40 @@
+format: sa-map-entity-v2
+map_id: 3100
+npcs:
+  - {"id":17,"name":"村里的小孩","x":64,"y":40,"visual":{"type":"static","frame_id":5855},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"村里的小女孩","x":55,"y":43,"visual":{"type":"static","frame_id":5873},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"警卫","x":58,"y":61,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"警卫","x":58,"y":64,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"塔姆塔姆的留言版","x":40,"y":87,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"村庄的年轻人","x":61,"y":70,"visual":{"type":"static","frame_id":5890},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"看板","x":84,"y":84,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":24,"name":"塔姆塔姆的传言板","x":59,"y":45,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":25,"name":"少女","x":83,"y":72,"visual":{"type":"static","frame_id":5913},"movement":{"type":"fixed"}}
+  - {"id":26,"name":"塔姆塔姆的储存点","x":83,"y":70,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 44,55","x":44,"y":55,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3110,"x":15,"y":21}}]}
+  - {"id":2,"name":"传送格 59,62","x":59,"y":62,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3106,"x":10,"y":20}}]}
+  - {"id":3,"name":"传送格 59,63","x":59,"y":63,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3106,"x":10,"y":21}}]}
+  - {"id":4,"name":"传送格 44,69","x":44,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3103,"x":15,"y":21}}]}
+  - {"id":5,"name":"传送格 61,72","x":61,"y":72,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3105,"x":10,"y":15}}]}
+  - {"id":6,"name":"传送格 32,77","x":32,"y":77,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":426,"y":92}}]}
+  - {"id":7,"name":"传送格 85,77","x":85,"y":77,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":481,"y":92}}]}
+  - {"id":8,"name":"传送格 32,78","x":32,"y":78,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":426,"y":93}}]}
+  - {"id":9,"name":"传送格 41,78","x":41,"y":78,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3109,"x":10,"y":25}}]}
+  - {"id":10,"name":"传送格 85,78","x":85,"y":78,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":481,"y":93}}]}
+  - {"id":11,"name":"传送格 32,79","x":32,"y":79,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":426,"y":94}}]}
+  - {"id":12,"name":"传送格 41,79","x":41,"y":79,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3109,"x":10,"y":26}}]}
+  - {"id":13,"name":"传送格 85,79","x":85,"y":79,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":481,"y":94}}]}
+  - {"id":14,"name":"传送格 85,80","x":85,"y":80,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":481,"y":95}}]}
+  - {"id":15,"name":"传送格 52,84","x":52,"y":84,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3104,"x":10,"y":15}}]}
+  - {"id":16,"name":"传送格 52,85","x":52,"y":85,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3104,"x":10,"y":16}}]}
+interactives:
+  - {"id":27,"name":"","x":44,"y":69,"visual":{"type":"none"}}
+  - {"id":28,"name":"","x":61,"y":72,"visual":{"type":"none"}}
+  - {"id":29,"name":"","x":41,"y":78,"visual":{"type":"none"}}
+  - {"id":30,"name":"","x":41,"y":79,"visual":{"type":"none"}}
+  - {"id":31,"name":"","x":59,"y":62,"visual":{"type":"none"}}
+  - {"id":32,"name":"","x":59,"y":63,"visual":{"type":"none"}}
+  - {"id":33,"name":"","x":52,"y":84,"visual":{"type":"none"}}
+  - {"id":34,"name":"","x":52,"y":85,"visual":{"type":"none"}}
+  - {"id":35,"name":"","x":44,"y":55,"visual":{"type":"none"}}

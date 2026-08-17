@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 30504
+npcs:
+  - {"id":3,"name":"巴那姆湖的看守者","x":10,"y":11,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 22,5","x":22,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30503,"x":26,"y":34}}]}
+  - {"id":2,"name":"传送格 22,19","x":22,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":388,"y":337}}]}
+interactives:
+  - {"id":4,"name":"","x":22,"y":5,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":22,"y":19,"visual":{"type":"none"}}

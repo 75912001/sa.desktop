@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 2006
+npcs:
+  - {"id":5,"movement":{"type":"fixed"},"name":"玛丽娜斯鱼村村长","visual":{"frame_id":5847,"type":"static"},"x":19,"y":10}
+warps:
+  - {"destinations":[{"condition":"always","target":{"map_id":1998,"x":9,"y":19}}],"id":1,"name":"传送格 19,3","selection":"first_match","trigger":"step","x":19,"y":3}
+  - {"destinations":[{"condition":"always","target":{"map_id":1998,"x":9,"y":19}}],"id":2,"name":"传送格 20,3","selection":"first_match","trigger":"step","x":20,"y":3}
+  - {"destinations":[{"condition":"always","target":{"map_id":2000,"x":57,"y":48}}],"id":3,"name":"传送格 21,21","selection":"first_match","trigger":"step","x":21,"y":21}
+  - {"destinations":[{"condition":"always","target":{"map_id":2000,"x":58,"y":48}}],"id":4,"name":"传送格 22,21","selection":"first_match","trigger":"step","x":22,"y":21}
+interactives: []

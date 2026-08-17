@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 5579
+npcs:
+  - {"id":3,"name":"飞龙航空向导罗丽","x":20,"y":16,"visual":{"type":"static","frame_id":242388},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"往伊甸园","x":12,"y":14,"visual":{"type":"static","frame_id":126000},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"往伊甸园","x":16,"y":14,"visual":{"type":"static","frame_id":126000},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 14,23","x":14,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5578,"x":31,"y":18}}]}
+  - {"id":2,"name":"传送格 15,23","x":15,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5578,"x":32,"y":18}}]}
+interactives:
+  - {"id":6,"name":"","x":14,"y":23,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":15,"y":23,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60316
+display_name: "火精灵火山洞窟"
+width: 45
+height: 35
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [22, 17]

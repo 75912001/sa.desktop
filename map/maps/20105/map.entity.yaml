@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 20105
+npcs:
+  - {"id":2,"name":"看板","x":26,"y":48,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"看板","x":31,"y":32,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"哈罗山顶上的肉铺","x":31,"y":46,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 25,33","x":25,"y":33,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20104,"x":23,"y":19}}]}
+interactives: []

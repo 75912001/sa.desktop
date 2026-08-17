@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7206
+npcs:
+  - {"id":3,"name":"饰品贩卖部店员","x":22,"y":15,"visual":{"type":"static","frame_id":242522},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"素材贩卖部店员","x":10,"y":6,"visual":{"type":"static","frame_id":242523},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"素材贩卖部店员","x":14,"y":7,"visual":{"type":"static","frame_id":242523},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 7,16","x":7,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":17,"y":73}}]}
+  - {"id":2,"name":"传送格 7,17","x":7,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":17,"y":74}}]}
+interactives: []

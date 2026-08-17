@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7135
+display_name: "贫民洞窟地下通道"
+width: 15
+height: 15
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [7, 7]

@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 3008
+npcs:
+  - {"id":3,"name":"道场留言版","x":19,"y":13,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"道场技屋","x":28,"y":23,"visual":{"type":"static","frame_id":5898},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"道场的商人","x":28,"y":17,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"加加道场师傅","x":28,"y":20,"visual":{"type":"static","frame_id":5930},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"道场传言板","x":19,"y":13,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 13,20","x":13,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3020,"x":12,"y":9}}]}
+  - {"id":2,"name":"传送格 13,21","x":13,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3020,"x":12,"y":9}}]}
+interactives:
+  - {"id":8,"name":"","x":13,"y":20,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":13,"y":21,"visual":{"type":"none"}}

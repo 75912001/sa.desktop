@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60342
+display_name: "火山道场第二十一层"
+width: 25
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [12, 10]

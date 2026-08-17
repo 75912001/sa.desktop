@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8231
+display_name: "香普尔山山洞第二层|5"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

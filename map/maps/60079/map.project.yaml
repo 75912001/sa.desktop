@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60079
+display_name: "水龙洞窟之三"
+width: 50
+height: 100
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 50]

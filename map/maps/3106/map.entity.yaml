@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 3106
+npcs:
+  - {"id":3,"name":"塔姆塔姆的村长","x":18,"y":20,"visual":{"type":"static","frame_id":5846},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,20","x":10,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":59,"y":62}}]}
+  - {"id":2,"name":"传送格 10,21","x":10,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":59,"y":63}}]}
+interactives:
+  - {"id":4,"name":"","x":10,"y":20,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":10,"y":21,"visual":{"type":"none"}}

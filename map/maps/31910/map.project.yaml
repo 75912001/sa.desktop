@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 31910
+display_name: "真知之间"
+width: 20
+height: 20
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 10]

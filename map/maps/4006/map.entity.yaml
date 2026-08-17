@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 4006
+npcs:
+  - {"id":3,"name":"卡鲁它那的村长","x":17,"y":20,"visual":{"type":"static","frame_id":5846},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"村长宅的厨师","x":16,"y":27,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,20","x":10,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":103,"y":111}}]}
+  - {"id":2,"name":"传送格 10,21","x":10,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":103,"y":112}}]}
+interactives:
+  - {"id":5,"name":"","x":10,"y":20,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":10,"y":21,"visual":{"type":"none"}}

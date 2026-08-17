@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 3000
+display_name: "加加村"
+width: 150
+height: 150
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [75, 75]

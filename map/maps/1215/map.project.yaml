@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 1215
+display_name: "普拓洞穴地下二楼"
+width: 50
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [25, 25]

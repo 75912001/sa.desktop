@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 7401
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 23,49","x":23,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":87,"y":133}}]}
+  - {"id":2,"name":"传送格 24,49","x":24,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":88,"y":133}}]}
+  - {"id":3,"name":"传送格 25,49","x":25,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":89,"y":133}}]}
+interactives: []

@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 2005
+npcs:
+  - {"id":3,"name":"玛丽娜丝的护士","x":23,"y":9,"visual":{"type":"static","frame_id":370432},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"玛丽娜丝的药师","x":29,"y":9,"visual":{"type":"static","frame_id":370432},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"玛丽娜丝的医生","x":26,"y":10,"visual":{"type":"static","frame_id":370434},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":66,"y":81}}]}
+  - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":66,"y":82}}]}
+interactives:
+  - {"id":6,"name":"","x":10,"y":15,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":10,"y":16,"visual":{"type":"none"}}

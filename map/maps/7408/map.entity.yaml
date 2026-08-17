@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 7408
+npcs:
+  - {"id":3,"name":"武器店员","x":16,"y":14,"visual":{"type":"static","frame_id":244112},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"道具店员","x":14,"y":14,"visual":{"type":"static","frame_id":242577},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":131,"y":79}}]}
+  - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7400,"x":132,"y":79}}]}
+interactives: []

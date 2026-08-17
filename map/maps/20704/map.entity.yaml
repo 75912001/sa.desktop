@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 20704
+npcs:
+  - {"id":2,"name":"本部联络员","x":14,"y":14,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,3","x":15,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20702,"x":4,"y":2}}]}
+interactives: []

@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 201
+npcs:
+  - {"id":3,"name":"看板","x":12,"y":20,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"看板","x":16,"y":17,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"牧场的公告栏","x":17,"y":27,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"看板","x":9,"y":10,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"看板","x":11,"y":10,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,19","x":6,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":328,"y":660}}]}
+  - {"id":2,"name":"传送格 6,20","x":6,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":328,"y":661}}]}
+interactives:
+  - {"id":8,"name":"","x":6,"y":19,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":6,"y":20,"visual":{"type":"none"}}

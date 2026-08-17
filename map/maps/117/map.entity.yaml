@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 117
+npcs:
+  - {"id":1,"name":"监狱医生","x":234,"y":12,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"护士长","x":234,"y":14,"visual":{"type":"static","frame_id":5866},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"监狱的通关处","x":6,"y":5,"visual":{"type":"static","frame_id":5924},"movement":{"type":"fixed"}}
+warps: []
+interactives: []

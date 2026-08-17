@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 10007
+npcs:
+  - {"id":3,"name":"阿布的留言版","x":23,"y":43,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"看板","x":24,"y":9,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"阿布之泉的卖水人","x":38,"y":24,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"阿布之泉的卖水人","x":39,"y":35,"visual":{"type":"static","frame_id":5929},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"阿布的肉铺","x":21,"y":35,"visual":{"type":"static","frame_id":5872},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 34,8","x":34,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":191,"y":425}}]}
+  - {"id":2,"name":"传送格 41,48","x":41,"y":48,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10006,"x":14,"y":91}}]}
+interactives: []

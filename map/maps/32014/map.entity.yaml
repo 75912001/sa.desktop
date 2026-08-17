@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 32014
+npcs:
+  - {"id":5,"name":"漆黑的储存点","x":51,"y":9,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 8,8","x":8,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32013,"x":40,"y":23}}]}
+  - {"id":2,"name":"传送格 31,35","x":31,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32015,"x":31,"y":35}}]}
+interactives:
+  - {"id":3,"name":"","x":8,"y":8,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":31,"y":35,"visual":{"type":"none"}}

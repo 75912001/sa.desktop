@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 31701
+npcs:
+  - {"id":4,"name":"看板","x":35,"y":39,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"看板","x":8,"y":22,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"看板","x":13,"y":22,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"看板","x":46,"y":34,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"看板　＜最强者并非最重＞","x":43,"y":9,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"看板","x":27,"y":13,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"看板","x":41,"y":43,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"看板","x":38,"y":7,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"看板","x":10,"y":8,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 11,4","x":11,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31702,"x":20,"y":2}}]}
+  - {"id":2,"name":"传送格 28,49","x":28,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":343,"y":191}}]}
+  - {"id":3,"name":"传送格 29,49","x":29,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":343,"y":191}}]}
+interactives: []

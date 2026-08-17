@@ -1,0 +1,28 @@
+format: sa-map-entity-v2
+map_id: 3300
+npcs:
+  - {"id":12,"name":"村庄的年轻人","x":57,"y":44,"visual":{"type":"static","frame_id":5941},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"看板","x":51,"y":35,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":14,"name":"乌鲁力的传言板","x":67,"y":56,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"少女","x":69,"y":44,"visual":{"type":"static","frame_id":5938},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"乌鲁力的储存点","x":71,"y":51,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 54,43","x":54,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3306,"x":15,"y":20}}]}
+  - {"id":2,"name":"传送格 59,45","x":59,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3305,"x":11,"y":15}}]}
+  - {"id":3,"name":"传送格 73,45","x":73,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":549,"y":745}}]}
+  - {"id":4,"name":"传送格 73,46","x":73,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":549,"y":746}}]}
+  - {"id":5,"name":"传送格 51,60","x":51,"y":60,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3303,"x":15,"y":20}}]}
+  - {"id":6,"name":"传送格 48,64","x":48,"y":64,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3304,"x":11,"y":15}}]}
+  - {"id":7,"name":"传送格 48,65","x":48,"y":65,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3304,"x":11,"y":16}}]}
+  - {"id":8,"name":"传送格 43,66","x":43,"y":66,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":517,"y":766}}]}
+  - {"id":9,"name":"传送格 43,67","x":43,"y":67,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":517,"y":767}}]}
+  - {"id":10,"name":"传送格 54,70","x":54,"y":70,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3309,"x":11,"y":15}}]}
+  - {"id":11,"name":"传送格 54,71","x":54,"y":71,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3309,"x":11,"y":16}}]}
+interactives:
+  - {"id":17,"name":"","x":51,"y":60,"visual":{"type":"none"}}
+  - {"id":18,"name":"","x":48,"y":64,"visual":{"type":"none"}}
+  - {"id":19,"name":"","x":48,"y":65,"visual":{"type":"none"}}
+  - {"id":20,"name":"","x":59,"y":45,"visual":{"type":"none"}}
+  - {"id":21,"name":"","x":54,"y":43,"visual":{"type":"none"}}
+  - {"id":22,"name":"","x":54,"y":70,"visual":{"type":"none"}}
+  - {"id":23,"name":"","x":54,"y":71,"visual":{"type":"none"}}

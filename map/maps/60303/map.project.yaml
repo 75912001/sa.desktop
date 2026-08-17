@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60303
+display_name: "蒙达山山洞通道"
+width: 10
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [5, 15]

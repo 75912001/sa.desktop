@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 61010
+display_name: "诡异洞窟"
+width: 60
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 30]

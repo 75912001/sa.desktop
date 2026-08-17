@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 8014
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 66,13","x":66,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8013,"x":26,"y":5}}]}
+interactives: []

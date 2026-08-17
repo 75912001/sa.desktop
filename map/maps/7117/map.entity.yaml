@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 7117
+npcs:
+  - {"id":3,"name":"塔耳塔防具店员","x":11,"y":15,"visual":{"type":"static","frame_id":242344},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"塔耳塔武器店员","x":11,"y":8,"visual":{"type":"static","frame_id":242340},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,11","x":0,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7105,"x":17,"y":12}}]}
+  - {"id":2,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7105,"x":17,"y":13}}]}
+interactives: []

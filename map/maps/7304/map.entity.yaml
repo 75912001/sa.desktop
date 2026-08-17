@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 7304
+npcs:
+  - {"id":3,"name":"弗烈顿防具店员","x":15,"y":9,"visual":{"type":"static","frame_id":242458},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"弗烈顿武器店员","x":2,"y":9,"visual":{"type":"static","frame_id":244082},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 8,19","x":8,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":47,"y":38}}]}
+  - {"id":2,"name":"传送格 9,19","x":9,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":48,"y":38}}]}
+interactives: []

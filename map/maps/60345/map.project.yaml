@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60345
+display_name: "地图 60345"
+width: 46
+height: 45
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [23, 22]

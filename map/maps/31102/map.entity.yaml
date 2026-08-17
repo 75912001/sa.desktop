@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 31102
+npcs:
+  - {"id":3,"name":"美鲁娜的民众","x":10,"y":4,"visual":{"type":"static","frame_id":5884},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"美鲁娜的民众","x":40,"y":3,"visual":{"type":"static","frame_id":5878},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"美鲁娜的民众","x":46,"y":6,"visual":{"type":"static","frame_id":5874},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"美鲁娜的民众","x":44,"y":12,"visual":{"type":"static","frame_id":5882},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"美鲁娜的民众","x":43,"y":33,"visual":{"type":"static","frame_id":5881},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"美鲁娜的民众","x":44,"y":37,"visual":{"type":"static","frame_id":5876},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"美鲁娜的民众","x":11,"y":34,"visual":{"type":"static","frame_id":5920},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"美鲁娜的民众","x":15,"y":36,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"美鲁娜的民众","x":24,"y":20,"visual":{"type":"static","frame_id":5880},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"美鲁娜的民众","x":33,"y":24,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 8,4","x":8,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31101,"x":5,"y":3}}]}
+  - {"id":2,"name":"传送格 33,25","x":33,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31103,"x":0,"y":12}},{"condition":"always","target":{"map_id":31103,"x":0,"y":13}}]}
+interactives: []

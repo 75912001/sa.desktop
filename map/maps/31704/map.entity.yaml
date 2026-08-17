@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 31704
+npcs:
+  - {"id":3,"name":"看板","x":5,"y":25,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"看板","x":45,"y":37,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"看板","x":25,"y":30,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 5,5","x":5,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31703,"x":10,"y":4}}]}
+  - {"id":2,"name":"传送格 37,45","x":37,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31705,"x":7,"y":65}}]}
+interactives: []

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 30011
+display_name: "深红的洞窟地下５楼"
+width: 60
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 20]

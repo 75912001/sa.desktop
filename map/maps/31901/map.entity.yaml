@@ -1,0 +1,39 @@
+format: sa-map-entity-v2
+map_id: 31901
+npcs:
+  - {"id":5,"name":"看板","x":11,"y":43,"visual":{"type":"static","frame_id":4797},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"打工者","x":19,"y":16,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"采石场的青年","x":27,"y":37,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"","x":66,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"","x":65,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"","x":64,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"","x":63,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"","x":62,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"","x":61,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":14,"name":"","x":60,"y":3,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"","x":66,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"","x":65,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"","x":64,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"","x":63,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"","x":62,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"","x":61,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"","x":60,"y":4,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"","x":64,"y":5,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"","x":63,"y":5,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":24,"name":"","x":62,"y":5,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":25,"name":"","x":61,"y":5,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":26,"name":"","x":60,"y":5,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":27,"name":"","x":64,"y":6,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":28,"name":"","x":63,"y":6,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":29,"name":"","x":62,"y":6,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":30,"name":"","x":61,"y":6,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":31,"name":"","x":60,"y":6,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":32,"name":"","x":67,"y":20,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":33,"name":"","x":67,"y":21,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+  - {"id":34,"name":"","x":67,"y":22,"visual":{"type":"static","frame_id":6964},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 71,6","x":71,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31902,"x":0,"y":4}},{"condition":"always","target":{"map_id":31902,"x":0,"y":5}}]}
+  - {"id":2,"name":"传送格 0,43","x":0,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":239,"y":98}}]}
+  - {"id":3,"name":"传送格 0,44","x":0,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":239,"y":98}}]}
+  - {"id":4,"name":"传送格 29,59","x":29,"y":59,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31903,"x":15,"y":66}}]}
+interactives: []

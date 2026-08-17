@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 20903
+npcs:
+  - {"id":2,"name":"看板","x":27,"y":24,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"洞窟管理员的三男","x":5,"y":4,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"外卖肉店","x":18,"y":19,"visual":{"type":"static","frame_id":5865},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 28,24","x":28,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20901,"x":19,"y":16}}]}
+interactives: []

@@ -1,0 +1,24 @@
+format: sa-map-entity-v2
+map_id: 21014
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 15,4","x":15,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":180,"y":99}}]}
+  - {"id":2,"name":"传送格 11,11","x":11,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":3,"name":"传送格 12,11","x":12,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":4,"name":"传送格 13,11","x":13,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":5,"name":"传送格 14,11","x":14,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":6,"name":"传送格 15,11","x":15,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":7,"name":"传送格 16,11","x":16,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":8,"name":"传送格 17,11","x":17,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":9,"name":"传送格 18,11","x":18,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21014,"x":14,"y":18}}]}
+  - {"id":10,"name":"传送格 22,23","x":22,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21013,"x":17,"y":3}}]}
+interactives:
+  - {"id":11,"name":"","x":22,"y":23,"visual":{"type":"none"}}
+  - {"id":12,"name":"","x":11,"y":11,"visual":{"type":"none"}}
+  - {"id":13,"name":"","x":12,"y":11,"visual":{"type":"none"}}
+  - {"id":14,"name":"","x":13,"y":11,"visual":{"type":"none"}}
+  - {"id":15,"name":"","x":14,"y":11,"visual":{"type":"none"}}
+  - {"id":16,"name":"","x":15,"y":11,"visual":{"type":"none"}}
+  - {"id":17,"name":"","x":16,"y":11,"visual":{"type":"none"}}
+  - {"id":18,"name":"","x":17,"y":11,"visual":{"type":"none"}}
+  - {"id":19,"name":"","x":18,"y":11,"visual":{"type":"none"}}

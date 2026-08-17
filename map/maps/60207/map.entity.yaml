@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 60207
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 56,8","x":56,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60206,"x":56,"y":8}}]}
+interactives: []

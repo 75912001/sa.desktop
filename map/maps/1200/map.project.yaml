@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 1200
+display_name: "柯尔克村"
+width: 130
+height: 150
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [65, 75]

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 999
+display_name: "仙人的小屋"
+width: 200
+height: 200
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [100, 100]

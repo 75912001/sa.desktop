@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 30026
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 20,4","x":20,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30025,"x":28,"y":26}}]}
+  - {"id":2,"name":"传送格 25,7","x":25,"y":7,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30016,"x":29,"y":97}}]}
+  - {"id":3,"name":"传送格 24,17","x":24,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30025,"x":16,"y":7}}]}
+  - {"id":4,"name":"传送格 25,22","x":25,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30022,"x":29,"y":7}}]}
+interactives: []

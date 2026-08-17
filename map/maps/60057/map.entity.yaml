@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 60057
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 16,4","x":16,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":704,"x":85,"y":29}},{"condition":"always","target":{"map_id":704,"x":84,"y":29}}]}
+  - {"id":2,"name":"传送格 10,13","x":10,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60058,"x":22,"y":20}}]}
+interactives: []

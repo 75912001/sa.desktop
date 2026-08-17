@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 1212
+display_name: "柯尔克坑道管理事务所"
+width: 30
+height: 30
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [15, 15]

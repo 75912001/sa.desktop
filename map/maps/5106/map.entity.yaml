@@ -1,0 +1,16 @@
+format: sa-map-entity-v2
+map_id: 5106
+npcs:
+  - {"id":4,"name":"假占卜师","x":13,"y":16,"visual":{"type":"static","frame_id":5874},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"小孩","x":19,"y":13,"visual":{"type":"static","frame_id":5857},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"小孩","x":18,"y":17,"visual":{"type":"static","frame_id":5849},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"巫女","x":16,"y":12,"visual":{"type":"static","frame_id":126012},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"达那村的储存点","x":22,"y":36,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 15,49","x":15,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":22,"y":31}}]}
+  - {"id":2,"name":"传送格 16,49","x":16,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":22,"y":31}}]}
+  - {"id":3,"name":"传送格 17,49","x":17,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":22,"y":31}}]}
+interactives:
+  - {"id":9,"name":"","x":15,"y":49,"visual":{"type":"none"}}
+  - {"id":10,"name":"","x":16,"y":49,"visual":{"type":"none"}}
+  - {"id":11,"name":"","x":17,"y":49,"visual":{"type":"none"}}

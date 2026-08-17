@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 1205
+npcs:
+  - {"id":3,"name":"柯尔克的护士","x":13,"y":7,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"柯尔克的药师","x":14,"y":14,"visual":{"type":"static","frame_id":5905},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":61,"y":50}}]}
+  - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":61,"y":51}}]}
+interactives:
+  - {"id":5,"name":"","x":10,"y":15,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":10,"y":16,"visual":{"type":"none"}}

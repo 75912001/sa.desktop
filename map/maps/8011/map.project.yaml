@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8011
+display_name: "沙己夫洞窟地下二楼|5"
+width: 90
+height: 70
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [45, 35]

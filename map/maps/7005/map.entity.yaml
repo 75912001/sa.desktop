@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7005
+npcs:
+  - {"id":5,"name":"彩卷兑换员","x":7,"y":26,"visual":{"type":"static","frame_id":242388},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,25","x":0,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":87,"y":134}}]}
+  - {"id":2,"name":"传送格 0,26","x":0,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":87,"y":135}}]}
+interactives:
+  - {"id":3,"name":"","x":0,"y":25,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":0,"y":26,"visual":{"type":"none"}}

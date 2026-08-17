@@ -1,0 +1,7 @@
+format: sa-map-entity-v2
+map_id: 20710
+npcs:
+  - {"id":2,"name":"JBA人员","x":6,"y":3,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 6,28","x":6,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20709,"x":5,"y":4}}]}
+interactives: []

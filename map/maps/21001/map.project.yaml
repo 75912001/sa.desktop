@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 21001
+display_name: "琉璃的洞窟１楼|13"
+width: 85
+height: 85
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [42, 42]

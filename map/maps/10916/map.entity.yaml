@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 10916
+npcs:
+  - {"id":3,"name":"饲育员","x":17,"y":19,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"饲育员","x":5,"y":34,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 16,4","x":16,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10915,"x":51,"y":31}}]}
+  - {"id":2,"name":"传送格 16,72","x":16,"y":72,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10917,"x":19,"y":4}}]}
+interactives: []

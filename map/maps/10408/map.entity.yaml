@@ -1,0 +1,15 @@
+format: sa-map-entity-v2
+map_id: 10408
+npcs:
+  - {"id":5,"name":"村人","x":36,"y":29,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"村人","x":17,"y":25,"visual":{"type":"static","frame_id":5893},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"“欺骗”的商人","x":28,"y":24,"visual":{"type":"static","frame_id":5895},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"欺骗的特技店","x":18,"y":34,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"地底下的肉铺","x":18,"y":31,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"欺骗的公布栏","x":36,"y":34,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 22,4","x":22,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10407,"x":44,"y":16}}]}
+  - {"id":2,"name":"传送格 42,40","x":42,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1400,"x":79,"y":70}}]}
+interactives:
+  - {"id":3,"name":"","x":22,"y":4,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":42,"y":40,"visual":{"type":"none"}}

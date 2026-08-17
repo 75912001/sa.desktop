@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 810
+npcs:
+  - {"id":3,"name":"男生","x":29,"y":13,"visual":{"type":"static","frame_id":5853},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"男孩子","x":28,"y":13,"visual":{"type":"static","frame_id":5857},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"女生","x":33,"y":17,"visual":{"type":"static","frame_id":5855},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 28,27","x":28,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":809,"x":18,"y":13}},{"condition":"always","target":{"map_id":829,"x":18,"y":13}}]}
+  - {"id":2,"name":"传送格 29,27","x":29,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":809,"x":19,"y":13}},{"condition":"always","target":{"map_id":829,"x":19,"y":13}}]}
+interactives:
+  - {"id":6,"name":"","x":28,"y":27,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":29,"y":27,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":28,"y":27,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":29,"y":27,"visual":{"type":"none"}}

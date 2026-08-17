@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60065
+display_name: "萨伊洛山洞第三层|13"
+width: 80
+height: 70
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [40, 35]

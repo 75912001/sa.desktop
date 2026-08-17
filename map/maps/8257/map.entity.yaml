@@ -1,0 +1,16 @@
+format: sa-map-entity-v2
+map_id: 8257
+npcs:
+  - {"id":10,"name":"往瑞尔亚斯","x":4,"y":24,"visual":{"type":"static","frame_id":126001},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"往瑞尔亚斯","x":6,"y":24,"visual":{"type":"static","frame_id":126001},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 46,15","x":46,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":104,"x":48,"y":46}}]}
+  - {"id":2,"name":"传送格 15,25","x":15,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8257,"x":8,"y":28}}]}
+  - {"id":3,"name":"传送格 61,25","x":61,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7520,"x":16,"y":21}}]}
+  - {"id":4,"name":"传送格 8,28","x":8,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8257,"x":15,"y":25}}]}
+  - {"id":5,"name":"传送格 73,34","x":73,"y":34,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":900,"x":2,"y":23}}]}
+  - {"id":6,"name":"传送格 55,47","x":55,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8262,"x":0,"y":6}}]}
+  - {"id":7,"name":"传送格 55,48","x":55,"y":48,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8262,"x":0,"y":7}}]}
+  - {"id":8,"name":"传送格 34,51","x":34,"y":51,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7101,"x":4,"y":12}}]}
+  - {"id":9,"name":"传送格 34,52","x":34,"y":52,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7101,"x":4,"y":12}}]}
+interactives: []

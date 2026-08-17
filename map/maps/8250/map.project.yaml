@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8250
+display_name: "地图 8250"
+width: 60
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [30, 30]

@@ -1,0 +1,26 @@
+format: sa-map-entity-v2
+map_id: 5000
+npcs:
+  - {"id":11,"name":"福尔德的传言板","x":50,"y":23,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"福尔德的的储存点","x":47,"y":53,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 46,18","x":46,"y":18,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31301,"x":10,"y":10}}]}
+  - {"id":2,"name":"传送格 57,22","x":57,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":264,"y":416}}]}
+  - {"id":3,"name":"传送格 57,23","x":57,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":264,"y":417}}]}
+  - {"id":4,"name":"传送格 57,24","x":57,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":264,"y":418}}]}
+  - {"id":5,"name":"传送格 52,30","x":52,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5001,"x":10,"y":15}}]}
+  - {"id":6,"name":"传送格 28,33","x":28,"y":33,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":233,"y":427}}]}
+  - {"id":7,"name":"传送格 28,34","x":28,"y":34,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":233,"y":428}}]}
+  - {"id":8,"name":"传送格 28,35","x":28,"y":35,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":233,"y":429}}]}
+  - {"id":9,"name":"传送格 51,36","x":51,"y":36,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5003,"x":10,"y":15}}]}
+  - {"id":10,"name":"传送格 48,47","x":48,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5005,"x":10,"y":15}}]}
+interactives:
+  - {"id":13,"name":"","x":57,"y":22,"visual":{"type":"none"}}
+  - {"id":14,"name":"","x":57,"y":23,"visual":{"type":"none"}}
+  - {"id":15,"name":"","x":57,"y":24,"visual":{"type":"none"}}
+  - {"id":16,"name":"","x":28,"y":33,"visual":{"type":"none"}}
+  - {"id":17,"name":"","x":28,"y":34,"visual":{"type":"none"}}
+  - {"id":18,"name":"","x":28,"y":35,"visual":{"type":"none"}}
+  - {"id":19,"name":"","x":52,"y":30,"visual":{"type":"none"}}
+  - {"id":20,"name":"","x":51,"y":36,"visual":{"type":"none"}}
+  - {"id":21,"name":"","x":48,"y":47,"visual":{"type":"none"}}

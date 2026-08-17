@@ -1,0 +1,18 @@
+format: sa-map-entity-v2
+map_id: 10605
+npcs:
+  - {"id":2,"name":"收购矿石的商店","x":41,"y":24,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"坑道肉铺","x":36,"y":6,"visual":{"type":"static","frame_id":5865},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"看板","x":34,"y":7,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"看板","x":41,"y":26,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"看板","x":39,"y":30,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"矿工","x":7,"y":42,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"矿工","x":7,"y":32,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"矿工","x":3,"y":6,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"矿工","x":27,"y":40,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"矿工","x":43,"y":4,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"矿工","x":27,"y":22,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"矿工","x":25,"y":24,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 11,4","x":11,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10604,"x":4,"y":34}}]}
+interactives: []

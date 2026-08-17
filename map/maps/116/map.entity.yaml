@@ -1,0 +1,30 @@
+format: sa-map-entity-v2
+map_id: 116
+npcs:
+  - {"id":13,"name":"酒保","x":36,"y":33,"visual":{"type":"static","frame_id":5871},"movement":{"type":"fixed"}}
+  - {"id":14,"name":"兔女郎","x":26,"y":32,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+  - {"id":15,"name":"兔女郎","x":32,"y":37,"visual":{"type":"static","frame_id":5861},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"兔女郎","x":13,"y":32,"visual":{"type":"static","frame_id":5860},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"男孩子","x":4,"y":35,"visual":{"type":"static","frame_id":5857},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"女孩子","x":8,"y":36,"visual":{"type":"static","frame_id":5855},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"女孩子","x":15,"y":21,"visual":{"type":"static","frame_id":5877},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"村民","x":37,"y":20,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"看板","x":4,"y":2,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"工作人员","x":11,"y":16,"visual":{"type":"static","frame_id":5884},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"工作人员","x":12,"y":16,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":24,"name":"工作人员","x":11,"y":13,"visual":{"type":"static","frame_id":126018},"movement":{"type":"fixed"}}
+  - {"id":25,"name":"工作人员","x":12,"y":13,"visual":{"type":"static","frame_id":126015},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 2,6","x":2,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":116,"x":24,"y":18}}]}
+  - {"id":2,"name":"传送格 4,6","x":4,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":116,"x":27,"y":18}}]}
+  - {"id":3,"name":"传送格 6,6","x":6,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":116,"x":30,"y":18}}]}
+  - {"id":4,"name":"传送格 22,40","x":22,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":36,"y":1}}]}
+  - {"id":5,"name":"传送格 23,40","x":23,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":36,"y":1}}]}
+  - {"id":6,"name":"传送格 24,40","x":24,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":36,"y":1}}]}
+interactives:
+  - {"id":7,"name":"","x":23,"y":40,"visual":{"type":"none"}}
+  - {"id":8,"name":"","x":22,"y":40,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":24,"y":40,"visual":{"type":"none"}}
+  - {"id":10,"name":"","x":2,"y":6,"visual":{"type":"none"}}
+  - {"id":11,"name":"","x":4,"y":6,"visual":{"type":"none"}}
+  - {"id":12,"name":"","x":6,"y":6,"visual":{"type":"none"}}

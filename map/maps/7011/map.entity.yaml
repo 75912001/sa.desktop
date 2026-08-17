@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7011
+npcs:
+  - {"id":3,"name":"伊甸肉店店长","x":5,"y":3,"visual":{"type":"static","frame_id":5865},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 4,14","x":4,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":140,"y":142}}]}
+  - {"id":2,"name":"传送格 5,14","x":5,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":141,"y":142}}]}
+interactives:
+  - {"id":4,"name":"","x":4,"y":14,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":5,"y":14,"visual":{"type":"none"}}

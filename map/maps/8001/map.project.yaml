@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8001
+display_name: "史东尔洞窟地下一楼|5"
+width: 70
+height: 80
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [35, 40]

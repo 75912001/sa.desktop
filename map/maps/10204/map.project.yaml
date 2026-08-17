@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 10204
+display_name: "海底通路地下２楼|10"
+width: 200
+height: 50
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [100, 25]

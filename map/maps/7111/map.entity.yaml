@@ -1,0 +1,17 @@
+format: sa-map-entity-v2
+map_id: 7111
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 16,1","x":16,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7110,"x":5,"y":19}}]}
+  - {"id":2,"name":"传送格 17,1","x":17,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7110,"x":6,"y":19}}]}
+  - {"id":3,"name":"传送格 28,12","x":28,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7119,"x":17,"y":24}}]}
+  - {"id":4,"name":"传送格 29,12","x":29,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7119,"x":18,"y":24}}]}
+  - {"id":5,"name":"传送格 9,14","x":9,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7116,"x":6,"y":14}}]}
+  - {"id":6,"name":"传送格 10,14","x":10,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7116,"x":7,"y":14}}]}
+  - {"id":7,"name":"传送格 38,20","x":38,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7100,"x":0,"y":14}}]}
+  - {"id":8,"name":"传送格 38,21","x":38,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7100,"x":0,"y":15}}]}
+  - {"id":9,"name":"传送格 9,25","x":9,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7121,"x":4,"y":9}}]}
+  - {"id":10,"name":"传送格 10,25","x":10,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7121,"x":5,"y":9}}]}
+  - {"id":11,"name":"传送格 26,29","x":26,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7118,"x":0,"y":22}}]}
+  - {"id":12,"name":"传送格 26,30","x":26,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7118,"x":0,"y":23}}]}
+interactives: []

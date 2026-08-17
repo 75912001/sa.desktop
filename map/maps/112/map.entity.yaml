@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 112
+npcs:
+  - {"id":2,"name":"","x":5,"y":1,"visual":{"type":"static","frame_id":5396},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"使用时注意","x":1,"y":18,"visual":{"type":"static","frame_id":4797},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 5,19","x":5,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":30,"y":1}}]}
+interactives:
+  - {"id":4,"name":"","x":5,"y":19,"visual":{"type":"none"}}

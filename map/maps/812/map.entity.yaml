@@ -1,0 +1,6 @@
+format: sa-map-entity-v2
+map_id: 812
+npcs:
+  - {"id":1,"name":"女生","x":29,"y":28,"visual":{"type":"static","frame_id":5849},"movement":{"type":"fixed"}}
+warps: []
+interactives: []

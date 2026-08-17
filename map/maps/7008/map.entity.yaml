@@ -1,0 +1,9 @@
+format: sa-map-entity-v2
+map_id: 7008
+npcs:
+  - {"id":1,"name":"游乐场职员","x":18,"y":17,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"游乐场职员","x":7,"y":17,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"游乐场兔女郎","x":9,"y":5,"visual":{"type":"static","frame_id":242397},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"游乐场兔女郎","x":16,"y":5,"visual":{"type":"static","frame_id":242397},"movement":{"type":"fixed"}}
+warps: []
+interactives: []

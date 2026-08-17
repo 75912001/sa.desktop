@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 91
+display_name: "流冰回廊下层"
+width: 120
+height: 120
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [60, 60]

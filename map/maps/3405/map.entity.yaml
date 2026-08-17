@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 3405
+npcs:
+  - {"id":3,"name":"奇喀喀的护士","x":18,"y":12,"visual":{"type":"static","frame_id":5904},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"奇喀喀的药师","x":18,"y":9,"visual":{"type":"static","frame_id":5905},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"奇喀喀的医生","x":13,"y":8,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,11","x":10,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3400,"x":59,"y":54}}]}
+  - {"id":2,"name":"传送格 10,12","x":10,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3400,"x":59,"y":55}}]}
+interactives:
+  - {"id":6,"name":"","x":10,"y":11,"visual":{"type":"none"}}
+  - {"id":7,"name":"","x":10,"y":12,"visual":{"type":"none"}}

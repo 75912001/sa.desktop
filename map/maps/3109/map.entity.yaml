@@ -1,0 +1,14 @@
+format: sa-map-entity-v2
+map_id: 3109
+npcs:
+  - {"id":3,"name":"塔姆塔姆的武器店","x":27,"y":26,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"塔姆塔姆的防具店","x":27,"y":35,"visual":{"type":"static","frame_id":5864},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"塔姆塔姆的道具店","x":27,"y":14,"visual":{"type":"static","frame_id":5876},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"特产贩卖员","x":19,"y":13,"visual":{"type":"static","frame_id":5912},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"素材店","x":27,"y":15,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,25","x":10,"y":25,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":41,"y":78}}]}
+  - {"id":2,"name":"传送格 10,26","x":10,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":41,"y":79}}]}
+interactives:
+  - {"id":8,"name":"","x":10,"y":25,"visual":{"type":"none"}}
+  - {"id":9,"name":"","x":10,"y":26,"visual":{"type":"none"}}

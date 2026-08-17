@@ -1,0 +1,37 @@
+format: sa-map-entity-v2
+map_id: 3200
+npcs:
+  - {"id":15,"name":"酒吧服务生","x":79,"y":50,"visual":{"type":"static","frame_id":5871},"movement":{"type":"fixed"}}
+  - {"id":16,"name":"兔女郎","x":75,"y":53,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"兔女郎","x":76,"y":48,"visual":{"type":"static","frame_id":5860},"movement":{"type":"fixed"}}
+  - {"id":18,"name":"多多的医生","x":74,"y":48,"visual":{"type":"static","frame_id":5870},"movement":{"type":"fixed"}}
+  - {"id":19,"name":"村里的小孩","x":73,"y":50,"visual":{"type":"static","frame_id":5856},"movement":{"type":"fixed"}}
+  - {"id":20,"name":"村里的小孩","x":76,"y":49,"visual":{"type":"static","frame_id":5853},"movement":{"type":"fixed"}}
+  - {"id":21,"name":"多多的留言版","x":52,"y":53,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+  - {"id":22,"name":"看板","x":75,"y":58,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":23,"name":"多多的储存点","x":49,"y":60,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 59,40","x":59,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":542,"y":490}}]}
+  - {"id":2,"name":"传送格 60,40","x":60,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":543,"y":490}}]}
+  - {"id":3,"name":"传送格 38,43","x":38,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3205,"x":15,"y":21}}]}
+  - {"id":4,"name":"传送格 39,43","x":39,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3205,"x":16,"y":21}}]}
+  - {"id":5,"name":"传送格 48,43","x":48,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3203,"x":15,"y":21}}]}
+  - {"id":6,"name":"传送格 49,43","x":49,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3203,"x":16,"y":21}}]}
+  - {"id":7,"name":"传送格 27,44","x":27,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":509,"y":495}}]}
+  - {"id":8,"name":"传送格 27,45","x":27,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":509,"y":496}}]}
+  - {"id":9,"name":"传送格 27,46","x":27,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":509,"y":497}}]}
+  - {"id":10,"name":"传送格 61,46","x":61,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3209,"x":10,"y":25}}]}
+  - {"id":11,"name":"传送格 61,47","x":61,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3209,"x":10,"y":26}}]}
+  - {"id":12,"name":"传送格 53,64","x":53,"y":64,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3206,"x":10,"y":20}}]}
+  - {"id":13,"name":"传送格 58,73","x":58,"y":73,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3204,"x":10,"y":15}}]}
+  - {"id":14,"name":"传送格 58,74","x":58,"y":74,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3204,"x":10,"y":16}}]}
+interactives:
+  - {"id":24,"name":"","x":48,"y":43,"visual":{"type":"none"}}
+  - {"id":25,"name":"","x":49,"y":43,"visual":{"type":"none"}}
+  - {"id":26,"name":"","x":58,"y":73,"visual":{"type":"none"}}
+  - {"id":27,"name":"","x":58,"y":74,"visual":{"type":"none"}}
+  - {"id":28,"name":"","x":38,"y":43,"visual":{"type":"none"}}
+  - {"id":29,"name":"","x":39,"y":43,"visual":{"type":"none"}}
+  - {"id":30,"name":"","x":61,"y":46,"visual":{"type":"none"}}
+  - {"id":31,"name":"","x":61,"y":47,"visual":{"type":"none"}}
+  - {"id":32,"name":"","x":53,"y":64,"visual":{"type":"none"}}

@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 7305
+npcs:
+  - {"id":3,"name":"弗烈顿金飞快递","x":8,"y":4,"visual":{"type":"static","frame_id":242417},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"送货解说员","x":10,"y":9,"visual":{"type":"static","frame_id":5882},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"旅馆贩卖部店员","x":6,"y":4,"visual":{"type":"static","frame_id":242438},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"道具寄放店","x":17,"y":18,"visual":{"type":"static","frame_id":242446},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"希雅","x":21,"y":9,"visual":{"type":"static","frame_id":242429},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":80,"y":36}}]}
+  - {"id":2,"name":"传送格 0,13","x":0,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7300,"x":80,"y":36}}]}
+interactives: []

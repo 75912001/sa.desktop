@@ -1,0 +1,12 @@
+format: sa-map-entity-v2
+map_id: 21009
+npcs:
+  - {"id":7,"name":"看板","x":46,"y":43,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 28,3","x":28,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21008,"x":34,"y":29}}]}
+  - {"id":2,"name":"传送格 45,40","x":45,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21009,"x":39,"y":40}}]}
+  - {"id":3,"name":"传送格 47,47","x":47,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21010,"x":48,"y":48}}]}
+interactives:
+  - {"id":4,"name":"","x":28,"y":3,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":47,"y":47,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":45,"y":40,"visual":{"type":"none"}}

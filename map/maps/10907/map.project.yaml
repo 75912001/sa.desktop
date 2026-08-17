@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 10907
+display_name: "柯尔克的大坑道地下６楼"
+width: 20
+height: 60
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 30]

@@ -1,0 +1,8 @@
+format: sa-map-entity-v2
+map_id: 20706
+npcs:
+  - {"id":3,"name":"饲育员","x":21,"y":19,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 46,13","x":46,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20707,"x":7,"y":3}}]}
+  - {"id":2,"name":"传送格 34,22","x":34,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20705,"x":15,"y":2}}]}
+interactives: []

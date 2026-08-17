@@ -1,0 +1,18 @@
+format: sa-map-entity-v2
+map_id: 2030
+npcs:
+  - {"id":10,"name":"家族守门员","x":56,"y":27,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":11,"name":"家族对战向导","x":61,"y":45,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+  - {"id":12,"name":"家族召唤员","x":59,"y":43,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"}}
+  - {"id":13,"name":"看板","x":62,"y":61,"visual":{"type":"static","frame_id":4765},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 34,40","x":34,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2035,"x":5,"y":11}}]}
+  - {"id":2,"name":"传送格 35,40","x":35,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2035,"x":6,"y":11}}]}
+  - {"id":3,"name":"传送格 65,63","x":65,"y":63,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":74,"y":586}}]}
+  - {"id":4,"name":"传送格 64,64","x":64,"y":64,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":73,"y":587}}]}
+  - {"id":5,"name":"传送格 65,64","x":65,"y":64,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":73,"y":587}}]}
+  - {"id":6,"name":"传送格 63,65","x":63,"y":65,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":72,"y":588}}]}
+  - {"id":7,"name":"传送格 64,65","x":64,"y":65,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":72,"y":588}}]}
+  - {"id":8,"name":"传送格 62,66","x":62,"y":66,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":71,"y":589}}]}
+  - {"id":9,"name":"传送格 63,66","x":63,"y":66,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":71,"y":589}}]}
+interactives: []

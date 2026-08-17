@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 121
+npcs:
+  - {"id":5,"name":"山上的老人","x":23,"y":15,"visual":{"type":"static","frame_id":5910},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":643,"y":676}}]}
+  - {"id":2,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":643,"y":677}}]}
+interactives:
+  - {"id":3,"name":"","x":10,"y":16,"visual":{"type":"none"}}
+  - {"id":4,"name":"","x":10,"y":17,"visual":{"type":"none"}}

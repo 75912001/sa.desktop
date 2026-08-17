@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 5561
+display_name: "浩瀚之洋"
+width: 200
+height: 200
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [100, 100]

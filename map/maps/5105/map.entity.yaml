@@ -1,0 +1,11 @@
+format: sa-map-entity-v2
+map_id: 5105
+npcs:
+  - {"id":3,"name":"达那的护士","x":26,"y":12,"visual":{"type":"static","frame_id":5904},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"达那的药师","x":22,"y":8,"visual":{"type":"static","frame_id":5867},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,22","x":0,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":43,"y":31}}]}
+  - {"id":2,"name":"传送格 0,23","x":0,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5100,"x":43,"y":31}}]}
+interactives:
+  - {"id":5,"name":"","x":0,"y":22,"visual":{"type":"none"}}
+  - {"id":6,"name":"","x":0,"y":23,"visual":{"type":"none"}}

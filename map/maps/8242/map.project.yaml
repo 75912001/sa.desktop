@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 8242
+display_name: "地图 8242"
+width: 40
+height: 40
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [20, 20]

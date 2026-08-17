@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 7016
+display_name: "伊甸训练所"
+width: 20
+height: 18
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 9]

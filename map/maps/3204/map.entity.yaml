@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 3204
+npcs:
+  - {"id":3,"name":"多多的肉店","x":18,"y":16,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":58,"y":73}}]}
+  - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":58,"y":74}}]}
+interactives:
+  - {"id":4,"name":"","x":10,"y":15,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":10,"y":16,"visual":{"type":"none"}}

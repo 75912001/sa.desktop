@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 7204
+npcs:
+  - {"id":3,"name":"尼克斯医者","x":3,"y":4,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"尼克斯药剂师","x":14,"y":4,"visual":{"type":"static","frame_id":5869},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"尼克斯美容师","x":14,"y":13,"visual":{"type":"static","frame_id":242389},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 0,8","x":0,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":63,"y":44}}]}
+  - {"id":2,"name":"传送格 0,9","x":0,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":63,"y":45}}]}
+interactives: []

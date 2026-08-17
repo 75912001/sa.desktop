@@ -1,0 +1,15 @@
+format: sa-map-entity-v2
+map_id: 10603
+npcs:
+  - {"id":3,"name":"矿工","x":30,"y":32,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"矿工","x":39,"y":23,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"崩塌","x":37,"y":26,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"}}
+  - {"id":6,"name":"矿工","x":39,"y":7,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"矿工","x":29,"y":5,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":8,"name":"矿工","x":6,"y":30,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":9,"name":"矿工","x":24,"y":15,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+  - {"id":10,"name":"矿工","x":15,"y":28,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 7,3","x":7,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10602,"x":5,"y":4}}]}
+  - {"id":2,"name":"传送格 7,45","x":7,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10604,"x":4,"y":3}}]}
+interactives: []

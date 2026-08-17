@@ -1,0 +1,27 @@
+format: sa-map-entity-v2
+map_id: 5100
+npcs: []
+warps:
+  - {"id":1,"name":"传送格 30,26","x":30,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5101,"x":18,"y":47}}]}
+  - {"id":2,"name":"传送格 33,26","x":33,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5101,"x":41,"y":49}}]}
+  - {"id":3,"name":"传送格 39,29","x":39,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5103,"x":23,"y":29}}]}
+  - {"id":4,"name":"传送格 22,31","x":22,"y":31,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5106,"x":16,"y":49}}]}
+  - {"id":5,"name":"传送格 43,31","x":43,"y":31,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5105,"x":0,"y":22}}]}
+  - {"id":6,"name":"传送格 50,37","x":50,"y":37,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":511,"y":151}}]}
+  - {"id":7,"name":"传送格 50,38","x":50,"y":38,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":511,"y":152}}]}
+  - {"id":8,"name":"传送格 50,39","x":50,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":511,"y":153}}]}
+  - {"id":9,"name":"传送格 38,53","x":38,"y":53,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":498,"y":168}}]}
+  - {"id":10,"name":"传送格 39,53","x":39,"y":53,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":499,"y":168}}]}
+  - {"id":11,"name":"传送格 40,53","x":40,"y":53,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":500,"y":168}}]}
+interactives:
+  - {"id":12,"name":"","x":50,"y":37,"visual":{"type":"none"}}
+  - {"id":13,"name":"","x":50,"y":38,"visual":{"type":"none"}}
+  - {"id":14,"name":"","x":50,"y":39,"visual":{"type":"none"}}
+  - {"id":15,"name":"","x":38,"y":53,"visual":{"type":"none"}}
+  - {"id":16,"name":"","x":39,"y":53,"visual":{"type":"none"}}
+  - {"id":17,"name":"","x":40,"y":53,"visual":{"type":"none"}}
+  - {"id":18,"name":"","x":43,"y":31,"visual":{"type":"none"}}
+  - {"id":19,"name":"","x":30,"y":26,"visual":{"type":"none"}}
+  - {"id":20,"name":"","x":33,"y":26,"visual":{"type":"none"}}
+  - {"id":21,"name":"","x":39,"y":29,"visual":{"type":"none"}}
+  - {"id":22,"name":"","x":22,"y":31,"visual":{"type":"none"}}

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 6036
+display_name: "庄园专用贩卖店一"
+width: 20
+height: 12
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [10, 6]

@@ -1,0 +1,8 @@
+format: sa-map-project-v2
+map_id: 60016
+display_name: "幻影之界第三层"
+width: 25
+height: 25
+map_source: map.source.bin
+entities: map.entity.yaml
+default_position: [12, 12]

@@ -1,0 +1,10 @@
+format: sa-map-entity-v2
+map_id: 30502
+npcs:
+  - {"id":3,"name":"守人","x":45,"y":41,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+warps:
+  - {"id":1,"name":"传送格 16,3","x":16,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30511,"x":44,"y":32}}]}
+  - {"id":2,"name":"传送格 31,30","x":31,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30501,"x":33,"y":35}}]}
+interactives:
+  - {"id":4,"name":"","x":16,"y":3,"visual":{"type":"none"}}
+  - {"id":5,"name":"","x":31,"y":30,"visual":{"type":"none"}}
