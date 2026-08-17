@@ -40,6 +40,8 @@ var loop := Constants.ANIMATION_DEFAULT_LOOP
 var elapsed := 0.0
 # 每次注入新序列都会递增, 用于识别帧信号回调是否在当前 `_process()` 中切换了动作.
 var _play_serial := 0
+# 战斗弓在当前发射帧结束后回退动作序列游标. -1表示下一次仍按普通顺序推进.
+var _next_frame_index := -1
 # 是否绘制调试辅助线. 主流程通常关闭, 偏移测试页可以打开.
 # guides_visible 改变后必须 queue_redraw(), 因为辅助线是在 `_draw()` 里即时绘制的.
 var guides_visible := false
@@ -57,6 +59,7 @@ func play(source_atlas: Texture2D, source_frame_by_id: Dictionary[int, TexturePa
     loop = should_loop
     # 新序列始终从第一帧开始播放, 让动作切换结果稳定且容易理解.
     frame_index = 0
+    _next_frame_index = -1
     elapsed = 0.0
     playing = true
     queue_redraw()
@@ -89,6 +92,22 @@ func get_current_frame_rect() -> Rect2:
         return Rect2()
     return Rect2(-frame.anchor_position, frame.region.size)
 
+# 返回当前帧相对动画锚点的只读绘制数据. 地图运行时用它把人物视觉提交到
+# 原版统一世界队列, 动画播放器仍独立负责动作切换、时间推进和帧事件.
+func get_current_frame_draw_data() -> Dictionary:
+    if atlas == null or frame_ids.is_empty() or frame_index < 0 or frame_index >= frame_ids.size():
+        return {}
+    var frame_id := int(frame_ids[frame_index])
+    var frame := frame_by_id.get(frame_id, null) as TexturePackerFrame
+    if frame == null:
+        return {}
+    return {
+        "frame_id": frame_id,
+        "texture": atlas,
+        "region": frame.region,
+        "top_left_from_anchor": -frame.anchor_position,
+    }
+
 # 开启辅助线. 辅助线由 `_draw()` 绘制, 所以状态变化后需要请求重绘.
 func enable_guides() -> void:
     guides_visible = true
@@ -110,9 +129,18 @@ func step_frame(delta_frames: int) -> void:
     playing = false
     # posmod 支持负数步进, 上一帧从第 0 帧继续向前会绕到最后一帧.
     frame_index = posmod(frame_index + delta_frames, frame_ids.size())
+    _next_frame_index = -1
     elapsed = 0.0
     queue_redraw()
     frame_entered.emit(frame_index + 1, int(frame_ids[frame_index]))
+
+# 指定下一次自动推进应回到当前序列游标之前的第几项. 原版弓在发射后把
+# “下一项”游标减3, 因而第12项发射后会依次重播第10, 11, 12项.
+func rewind_sequence_cursor_after_current(entry_count: int) -> void:
+    assert(entry_count > 0, "动画序列回退项数必须为正数: %d." % entry_count)
+    if entry_count <= 0 or frame_ids.is_empty():
+        return
+    _next_frame_index = maxi(0, frame_index + 1 - entry_count)
 
 # Godot 每帧调用 `_process`.
 # 这里用累计时间决定是否切换到下一帧, `speed` 表示每秒播放多少帧.
@@ -129,7 +157,11 @@ func _process(delta: float) -> void:
     var frame_time := 1.0 / speed
     while elapsed >= frame_time:
         elapsed -= frame_time
-        frame_index += 1
+        if _next_frame_index >= 0:
+            frame_index = _next_frame_index
+            _next_frame_index = -1
+        else:
+            frame_index += 1
         if frame_index >= frame_ids.size():
             if loop:
                 # 循环动画回到第一帧, 常用于站立, 行走和测试页连续预览.

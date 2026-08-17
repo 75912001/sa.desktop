@@ -12,12 +12,17 @@ var attack_impact_sound_ids: Array[int] = []
 # 当前动作配置的 1-based 攻击动作声音帧及对应音效ID; 非攻击动作为空.
 var attack_action_sound_frame_numbers: Array[int] = []
 var attack_action_sound_ids: Array[int] = []
+# 当前Throw动作的原版投射物释放帧和动作音效元数据; 非Throw动作为0和空数组.
+var throw_release_frame_number := 0
+var throw_action_sound_frame_numbers: Array[int] = []
+var throw_action_sound_ids: Array[int] = []
 # 当前实际角色 sprite 的战斗占位半径, 每次播放时随武器对应 sprite 刷新.
 var combat_radius: int
 
 # 按角色 ID 直接播放一个动作.
 # target_anchor_position 使用父节点或窗口内容坐标系, 表示角色锚点要落到的位置.
 func play_character(character_id: int, weapon: int, direction: int, action: int, target_anchor_position: Vector2) -> bool:
+    weapon = Constants.character_animation_weapon_type(weapon)
     # 角色显示必须同时具备方向, 武器和动作. 任意 Unknown 都表示调用方边界转换失败.
     assert(direction != GPB.AssetDirection.AssetDirection_Unknow, "角色动画显示方向未知: character=%d direction=%d" % [character_id, direction])
     assert(weapon != GPB.CharacterWeaponType.CharacterWeaponType_Unknow, "角色武器类型未知: character=%d weapon=%d" % [character_id, weapon])
@@ -39,6 +44,9 @@ func play_character(character_id: int, weapon: int, direction: int, action: int,
     attack_action_sound_ids = play_info.attack_action_sound_ids.duplicate()
     attack_impact_frame_numbers = play_info.attack_impact_frame_numbers.duplicate()
     attack_impact_sound_ids = play_info.attack_impact_sound_ids.duplicate()
+    throw_release_frame_number = play_info.throw_release_frame_number
+    throw_action_sound_frame_numbers = play_info.throw_action_sound_frame_numbers.duplicate()
+    throw_action_sound_ids = play_info.throw_action_sound_ids.duplicate()
 
     # FramePlayer 的局部原点就是动画锚点, 战斗站位可以直接写到节点 position.
     play(
