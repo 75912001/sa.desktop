@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 
-const MAIN_SCENE := preload("res://addons/make_map/make.map.tscn")
+const MAIN_SCENE := preload("res://addons/make_map/make.map.v2.tscn")
 
 var main_screen: Control
 
