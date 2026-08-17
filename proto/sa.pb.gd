@@ -701,8 +701,8 @@ enum AssetType {
 enum AssetID {
 	AssetID_Unspecified = 0,
 	AssetID_Stone = 3490000,
-	AssetID_Shell = 3490001,
-	AssetID_Diamond = 3490002
+	AssetID_Silver = 3490001,
+	AssetID_Gold = 3490002
 }
 
 enum AssetIDRange {
@@ -1152,7 +1152,7 @@ class EquipmentRecord:
 			service.field = __key
 			data[__key.tag] = service
 
-			__value = PBField.new("value", PB_DATA_TYPE.UINT64, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64])
+			__value = PBField.new("value", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
 			__value.is_map_field = true
 			service = PBServiceField.new()
 			service.field = __value
@@ -1182,7 +1182,7 @@ class EquipmentRecord:
 			return __value.value
 		func clear_value() -> void:
 			data[2].state = PB_SERVICE_STATE.UNFILLED
-			__value.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64]
+			__value.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
 		func set_value(value : int) -> void:
 			__value.value = value
 
@@ -1298,6 +1298,21 @@ class EquipmentRecord:
 
 enum EquipmentRecordBase {
 	EquipmentRecordBase_Unknow = 0,
+	EquipmentRecordBase_AttackModifier = 1,
+	EquipmentRecordBase_DefenceModifier = 2,
+	EquipmentRecordBase_QuickModifier = 3,
+	EquipmentRecordBase_MaxHPModifier = 4,
+	EquipmentRecordBase_MaxMPModifier = 5,
+	EquipmentRecordBase_LuckModifier = 6,
+	EquipmentRecordBase_CharmModifier = 7,
+	EquipmentRecordBase_AvoidModifier = 8,
+	EquipmentRecordBase_PoisonResistanceModifier = 9,
+	EquipmentRecordBase_ParalysisResistanceModifier = 10,
+	EquipmentRecordBase_SleepResistanceModifier = 11,
+	EquipmentRecordBase_StoneResistanceModifier = 12,
+	EquipmentRecordBase_DrunkResistanceModifier = 13,
+	EquipmentRecordBase_ConfusionResistanceModifier = 14,
+	EquipmentRecordBase_CriticalModifier = 15,
 	EquipmentRecordBase_DamagePercent = 10000,
 	EquipmentRecordBase_CritRate = 10001,
 	EquipmentRecordBase_CritDamageBonusRate = 10002
@@ -2045,6 +2060,396 @@ class CharacterLuckState:
 		__last_refresh_timestamp_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
 	func set_last_refresh_timestamp_ms(value : int) -> void:
 		__last_refresh_timestamp_ms.value = value
+
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+
+class CharacterEffectiveAttribute:
+	extends RefCounted
+	func _init():
+		var service
+
+		__character_uuid = PBField.new("character_uuid", PB_DATA_TYPE.UINT64, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64])
+		service = PBServiceField.new()
+		service.field = __character_uuid
+		data[__character_uuid.tag] = service
+
+		__max_hp = PBField.new("max_hp", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		service = PBServiceField.new()
+		service.field = __max_hp
+		data[__max_hp.tag] = service
+
+		__attack = PBField.new("attack", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		service = PBServiceField.new()
+		service.field = __attack
+		data[__attack.tag] = service
+
+		__defense = PBField.new("defense", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __defense
+		data[__defense.tag] = service
+
+		__agility = PBField.new("agility", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 5, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __agility
+		data[__agility.tag] = service
+
+		__max_mp = PBField.new("max_mp", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 6, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		service = PBServiceField.new()
+		service.field = __max_mp
+		data[__max_mp.tag] = service
+
+		__effective_luck = PBField.new("effective_luck", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 10, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		service = PBServiceField.new()
+		service.field = __effective_luck
+		data[__effective_luck.tag] = service
+
+		__effective_charm = PBField.new("effective_charm", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 11, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		service = PBServiceField.new()
+		service.field = __effective_charm
+		data[__effective_charm.tag] = service
+
+		__effective_avoid = PBField.new("effective_avoid", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 12, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __effective_avoid
+		data[__effective_avoid.tag] = service
+
+		__critical_modifier = PBField.new("critical_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 13, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __critical_modifier
+		data[__critical_modifier.tag] = service
+
+		__poison_resistance_modifier = PBField.new("poison_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 20, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __poison_resistance_modifier
+		data[__poison_resistance_modifier.tag] = service
+
+		__paralysis_resistance_modifier = PBField.new("paralysis_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 21, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __paralysis_resistance_modifier
+		data[__paralysis_resistance_modifier.tag] = service
+
+		__sleep_resistance_modifier = PBField.new("sleep_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 22, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __sleep_resistance_modifier
+		data[__sleep_resistance_modifier.tag] = service
+
+		__stone_resistance_modifier = PBField.new("stone_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 23, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __stone_resistance_modifier
+		data[__stone_resistance_modifier.tag] = service
+
+		__drunk_resistance_modifier = PBField.new("drunk_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 24, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __drunk_resistance_modifier
+		data[__drunk_resistance_modifier.tag] = service
+
+		__confusion_resistance_modifier = PBField.new("confusion_resistance_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 25, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __confusion_resistance_modifier
+		data[__confusion_resistance_modifier.tag] = service
+
+		__elemental = PBField.new("elemental", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 30, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __elemental
+		service.func_ref = Callable(self, "new_elemental")
+		data[__elemental.tag] = service
+
+		__other_damage_modifier = PBField.new("other_damage_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 31, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __other_damage_modifier
+		data[__other_damage_modifier.tag] = service
+
+		__other_defense_modifier = PBField.new("other_defense_modifier", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 32, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __other_defense_modifier
+		data[__other_defense_modifier.tag] = service
+
+		__weapon_type = PBField.new("weapon_type", PB_DATA_TYPE.ENUM, PB_RULE.OPTIONAL, 40, true, DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM])
+		service = PBServiceField.new()
+		service.field = __weapon_type
+		data[__weapon_type.tag] = service
+
+	var data = {}
+
+	var __character_uuid: PBField
+	func has_character_uuid() -> bool:
+		if __character_uuid.value != null:
+			return true
+		return false
+	func get_character_uuid() -> int:
+		return __character_uuid.value
+	func clear_character_uuid() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__character_uuid.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64]
+	func set_character_uuid(value : int) -> void:
+		__character_uuid.value = value
+
+	var __max_hp: PBField
+	func has_max_hp() -> bool:
+		if __max_hp.value != null:
+			return true
+		return false
+	func get_max_hp() -> int:
+		return __max_hp.value
+	func clear_max_hp() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__max_hp.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+	func set_max_hp(value : int) -> void:
+		__max_hp.value = value
+
+	var __attack: PBField
+	func has_attack() -> bool:
+		if __attack.value != null:
+			return true
+		return false
+	func get_attack() -> int:
+		return __attack.value
+	func clear_attack() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__attack.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+	func set_attack(value : int) -> void:
+		__attack.value = value
+
+	var __defense: PBField
+	func has_defense() -> bool:
+		if __defense.value != null:
+			return true
+		return false
+	func get_defense() -> int:
+		return __defense.value
+	func clear_defense() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__defense.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_defense(value : int) -> void:
+		__defense.value = value
+
+	var __agility: PBField
+	func has_agility() -> bool:
+		if __agility.value != null:
+			return true
+		return false
+	func get_agility() -> int:
+		return __agility.value
+	func clear_agility() -> void:
+		data[5].state = PB_SERVICE_STATE.UNFILLED
+		__agility.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_agility(value : int) -> void:
+		__agility.value = value
+
+	var __max_mp: PBField
+	func has_max_mp() -> bool:
+		if __max_mp.value != null:
+			return true
+		return false
+	func get_max_mp() -> int:
+		return __max_mp.value
+	func clear_max_mp() -> void:
+		data[6].state = PB_SERVICE_STATE.UNFILLED
+		__max_mp.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+	func set_max_mp(value : int) -> void:
+		__max_mp.value = value
+
+	var __effective_luck: PBField
+	func has_effective_luck() -> bool:
+		if __effective_luck.value != null:
+			return true
+		return false
+	func get_effective_luck() -> int:
+		return __effective_luck.value
+	func clear_effective_luck() -> void:
+		data[10].state = PB_SERVICE_STATE.UNFILLED
+		__effective_luck.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+	func set_effective_luck(value : int) -> void:
+		__effective_luck.value = value
+
+	var __effective_charm: PBField
+	func has_effective_charm() -> bool:
+		if __effective_charm.value != null:
+			return true
+		return false
+	func get_effective_charm() -> int:
+		return __effective_charm.value
+	func clear_effective_charm() -> void:
+		data[11].state = PB_SERVICE_STATE.UNFILLED
+		__effective_charm.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+	func set_effective_charm(value : int) -> void:
+		__effective_charm.value = value
+
+	var __effective_avoid: PBField
+	func has_effective_avoid() -> bool:
+		if __effective_avoid.value != null:
+			return true
+		return false
+	func get_effective_avoid() -> int:
+		return __effective_avoid.value
+	func clear_effective_avoid() -> void:
+		data[12].state = PB_SERVICE_STATE.UNFILLED
+		__effective_avoid.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_effective_avoid(value : int) -> void:
+		__effective_avoid.value = value
+
+	var __critical_modifier: PBField
+	func has_critical_modifier() -> bool:
+		if __critical_modifier.value != null:
+			return true
+		return false
+	func get_critical_modifier() -> int:
+		return __critical_modifier.value
+	func clear_critical_modifier() -> void:
+		data[13].state = PB_SERVICE_STATE.UNFILLED
+		__critical_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_critical_modifier(value : int) -> void:
+		__critical_modifier.value = value
+
+	var __poison_resistance_modifier: PBField
+	func has_poison_resistance_modifier() -> bool:
+		if __poison_resistance_modifier.value != null:
+			return true
+		return false
+	func get_poison_resistance_modifier() -> int:
+		return __poison_resistance_modifier.value
+	func clear_poison_resistance_modifier() -> void:
+		data[20].state = PB_SERVICE_STATE.UNFILLED
+		__poison_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_poison_resistance_modifier(value : int) -> void:
+		__poison_resistance_modifier.value = value
+
+	var __paralysis_resistance_modifier: PBField
+	func has_paralysis_resistance_modifier() -> bool:
+		if __paralysis_resistance_modifier.value != null:
+			return true
+		return false
+	func get_paralysis_resistance_modifier() -> int:
+		return __paralysis_resistance_modifier.value
+	func clear_paralysis_resistance_modifier() -> void:
+		data[21].state = PB_SERVICE_STATE.UNFILLED
+		__paralysis_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_paralysis_resistance_modifier(value : int) -> void:
+		__paralysis_resistance_modifier.value = value
+
+	var __sleep_resistance_modifier: PBField
+	func has_sleep_resistance_modifier() -> bool:
+		if __sleep_resistance_modifier.value != null:
+			return true
+		return false
+	func get_sleep_resistance_modifier() -> int:
+		return __sleep_resistance_modifier.value
+	func clear_sleep_resistance_modifier() -> void:
+		data[22].state = PB_SERVICE_STATE.UNFILLED
+		__sleep_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_sleep_resistance_modifier(value : int) -> void:
+		__sleep_resistance_modifier.value = value
+
+	var __stone_resistance_modifier: PBField
+	func has_stone_resistance_modifier() -> bool:
+		if __stone_resistance_modifier.value != null:
+			return true
+		return false
+	func get_stone_resistance_modifier() -> int:
+		return __stone_resistance_modifier.value
+	func clear_stone_resistance_modifier() -> void:
+		data[23].state = PB_SERVICE_STATE.UNFILLED
+		__stone_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_stone_resistance_modifier(value : int) -> void:
+		__stone_resistance_modifier.value = value
+
+	var __drunk_resistance_modifier: PBField
+	func has_drunk_resistance_modifier() -> bool:
+		if __drunk_resistance_modifier.value != null:
+			return true
+		return false
+	func get_drunk_resistance_modifier() -> int:
+		return __drunk_resistance_modifier.value
+	func clear_drunk_resistance_modifier() -> void:
+		data[24].state = PB_SERVICE_STATE.UNFILLED
+		__drunk_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_drunk_resistance_modifier(value : int) -> void:
+		__drunk_resistance_modifier.value = value
+
+	var __confusion_resistance_modifier: PBField
+	func has_confusion_resistance_modifier() -> bool:
+		if __confusion_resistance_modifier.value != null:
+			return true
+		return false
+	func get_confusion_resistance_modifier() -> int:
+		return __confusion_resistance_modifier.value
+	func clear_confusion_resistance_modifier() -> void:
+		data[25].state = PB_SERVICE_STATE.UNFILLED
+		__confusion_resistance_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_confusion_resistance_modifier(value : int) -> void:
+		__confusion_resistance_modifier.value = value
+
+	var __elemental: PBField
+	func has_elemental() -> bool:
+		if __elemental.value != null:
+			return true
+		return false
+	func get_elemental() -> ElementalPoints:
+		return __elemental.value
+	func clear_elemental() -> void:
+		data[30].state = PB_SERVICE_STATE.UNFILLED
+		__elemental.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_elemental() -> ElementalPoints:
+		__elemental.value = ElementalPoints.new()
+		return __elemental.value
+
+	var __other_damage_modifier: PBField
+	func has_other_damage_modifier() -> bool:
+		if __other_damage_modifier.value != null:
+			return true
+		return false
+	func get_other_damage_modifier() -> int:
+		return __other_damage_modifier.value
+	func clear_other_damage_modifier() -> void:
+		data[31].state = PB_SERVICE_STATE.UNFILLED
+		__other_damage_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_other_damage_modifier(value : int) -> void:
+		__other_damage_modifier.value = value
+
+	var __other_defense_modifier: PBField
+	func has_other_defense_modifier() -> bool:
+		if __other_defense_modifier.value != null:
+			return true
+		return false
+	func get_other_defense_modifier() -> int:
+		return __other_defense_modifier.value
+	func clear_other_defense_modifier() -> void:
+		data[32].state = PB_SERVICE_STATE.UNFILLED
+		__other_defense_modifier.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_other_defense_modifier(value : int) -> void:
+		__other_defense_modifier.value = value
+
+	var __weapon_type: PBField
+	func has_weapon_type() -> bool:
+		if __weapon_type.value != null:
+			return true
+		return false
+	func get_weapon_type():
+		return __weapon_type.value
+	func clear_weapon_type() -> void:
+		data[40].state = PB_SERVICE_STATE.UNFILLED
+		__weapon_type.value = DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM]
+	func set_weapon_type(value) -> void:
+		__weapon_type.value = value
 
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -2912,6 +3317,12 @@ class CharacterOnlineRes:
 		service.func_ref = Callable(self, "new_luck_state")
 		data[__luck_state.tag] = service
 
+		__effective_attribute = PBField.new("effective_attribute", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __effective_attribute
+		service.func_ref = Callable(self, "new_effective_attribute")
+		data[__effective_attribute.tag] = service
+
 	var data = {}
 
 	var __character_uuid: PBField
@@ -2940,6 +3351,20 @@ class CharacterOnlineRes:
 	func new_luck_state() -> CharacterLuckState:
 		__luck_state.value = CharacterLuckState.new()
 		return __luck_state.value
+
+	var __effective_attribute: PBField
+	func has_effective_attribute() -> bool:
+		if __effective_attribute.value != null:
+			return true
+		return false
+	func get_effective_attribute() -> CharacterEffectiveAttribute:
+		return __effective_attribute.value
+	func clear_effective_attribute() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__effective_attribute.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_effective_attribute() -> CharacterEffectiveAttribute:
+		__effective_attribute.value = CharacterEffectiveAttribute.new()
+		return __effective_attribute.value
 
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -3211,6 +3636,12 @@ class CharacterBaseChangedNotify:
 		service.func_ref = Callable(self, "new_character_base_record")
 		data[__character_base_record.tag] = service
 
+		__effective_attribute = PBField.new("effective_attribute", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __effective_attribute
+		service.func_ref = Callable(self, "new_effective_attribute")
+		data[__effective_attribute.tag] = service
+
 	var data = {}
 
 	var __character_base_record: PBField
@@ -3226,6 +3657,20 @@ class CharacterBaseChangedNotify:
 	func new_character_base_record() -> CharacterBaseRecord:
 		__character_base_record.value = CharacterBaseRecord.new()
 		return __character_base_record.value
+
+	var __effective_attribute: PBField
+	func has_effective_attribute() -> bool:
+		if __effective_attribute.value != null:
+			return true
+		return false
+	func get_effective_attribute() -> CharacterEffectiveAttribute:
+		return __effective_attribute.value
+	func clear_effective_attribute() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__effective_attribute.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_effective_attribute() -> CharacterEffectiveAttribute:
+		__effective_attribute.value = CharacterEffectiveAttribute.new()
+		return __effective_attribute.value
 
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -3669,6 +4114,226 @@ class CharacterAttributeResetRes:
 		elif limit == -1 && result > 0:
 			return PB_ERR.PARSE_INCOMPLETE
 		return result
+
+class CharacterEquipmentReplaceReq:
+	extends RefCounted
+	func _init():
+		var service
+
+		__character_uuid = PBField.new("character_uuid", PB_DATA_TYPE.UINT64, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64])
+		service = PBServiceField.new()
+		service.field = __character_uuid
+		data[__character_uuid.tag] = service
+
+		__equipment_type = PBField.new("equipment_type", PB_DATA_TYPE.ENUM, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM])
+		service = PBServiceField.new()
+		service.field = __equipment_type
+		data[__equipment_type.tag] = service
+
+		__equipment_uuid = PBField.new("equipment_uuid", PB_DATA_TYPE.UINT64, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64])
+		service = PBServiceField.new()
+		service.field = __equipment_uuid
+		data[__equipment_uuid.tag] = service
+
+	var data = {}
+
+	var __character_uuid: PBField
+	func has_character_uuid() -> bool:
+		if __character_uuid.value != null:
+			return true
+		return false
+	func get_character_uuid() -> int:
+		return __character_uuid.value
+	func clear_character_uuid() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__character_uuid.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64]
+	func set_character_uuid(value : int) -> void:
+		__character_uuid.value = value
+
+	var __equipment_type: PBField
+	func has_equipment_type() -> bool:
+		if __equipment_type.value != null:
+			return true
+		return false
+	func get_equipment_type():
+		return __equipment_type.value
+	func clear_equipment_type() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__equipment_type.value = DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM]
+	func set_equipment_type(value) -> void:
+		__equipment_type.value = value
+
+	var __equipment_uuid: PBField
+	func has_equipment_uuid() -> bool:
+		if __equipment_uuid.value != null:
+			return true
+		return false
+	func get_equipment_uuid() -> int:
+		return __equipment_uuid.value
+	func clear_equipment_uuid() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__equipment_uuid.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64]
+	func set_equipment_uuid(value : int) -> void:
+		__equipment_uuid.value = value
+
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+
+class CharacterEquipmentReplaceRes:
+	extends RefCounted
+	func _init():
+		var service
+
+		__character_uuid = PBField.new("character_uuid", PB_DATA_TYPE.UINT64, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64])
+		service = PBServiceField.new()
+		service.field = __character_uuid
+		data[__character_uuid.tag] = service
+
+		__equipment_type = PBField.new("equipment_type", PB_DATA_TYPE.ENUM, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM])
+		service = PBServiceField.new()
+		service.field = __equipment_type
+		data[__equipment_type.tag] = service
+
+		__item_bag = PBField.new("item_bag", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 10, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __item_bag
+		service.func_ref = Callable(self, "new_item_bag")
+		data[__item_bag.tag] = service
+
+		__equipment = PBField.new("equipment", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 11, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __equipment
+		service.func_ref = Callable(self, "new_equipment")
+		data[__equipment.tag] = service
+
+		__effective_attribute = PBField.new("effective_attribute", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 12, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __effective_attribute
+		service.func_ref = Callable(self, "new_effective_attribute")
+		data[__effective_attribute.tag] = service
+
+	var data = {}
+
+	var __character_uuid: PBField
+	func has_character_uuid() -> bool:
+		if __character_uuid.value != null:
+			return true
+		return false
+	func get_character_uuid() -> int:
+		return __character_uuid.value
+	func clear_character_uuid() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__character_uuid.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT64]
+	func set_character_uuid(value : int) -> void:
+		__character_uuid.value = value
+
+	var __equipment_type: PBField
+	func has_equipment_type() -> bool:
+		if __equipment_type.value != null:
+			return true
+		return false
+	func get_equipment_type():
+		return __equipment_type.value
+	func clear_equipment_type() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__equipment_type.value = DEFAULT_VALUES_3[PB_DATA_TYPE.ENUM]
+	func set_equipment_type(value) -> void:
+		__equipment_type.value = value
+
+	var __item_bag: PBField
+	func has_item_bag() -> bool:
+		if __item_bag.value != null:
+			return true
+		return false
+	func get_item_bag() -> ItemContainerRecord:
+		return __item_bag.value
+	func clear_item_bag() -> void:
+		data[10].state = PB_SERVICE_STATE.UNFILLED
+		__item_bag.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_item_bag() -> ItemContainerRecord:
+		__item_bag.value = ItemContainerRecord.new()
+		return __item_bag.value
+
+	var __equipment: PBField
+	func has_equipment() -> bool:
+		if __equipment.value != null:
+			return true
+		return false
+	func get_equipment() -> CharacterEquipmentRecord:
+		return __equipment.value
+	func clear_equipment() -> void:
+		data[11].state = PB_SERVICE_STATE.UNFILLED
+		__equipment.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_equipment() -> CharacterEquipmentRecord:
+		__equipment.value = CharacterEquipmentRecord.new()
+		return __equipment.value
+
+	var __effective_attribute: PBField
+	func has_effective_attribute() -> bool:
+		if __effective_attribute.value != null:
+			return true
+		return false
+	func get_effective_attribute() -> CharacterEffectiveAttribute:
+		return __effective_attribute.value
+	func clear_effective_attribute() -> void:
+		data[12].state = PB_SERVICE_STATE.UNFILLED
+		__effective_attribute.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_effective_attribute() -> CharacterEffectiveAttribute:
+		__effective_attribute.value = CharacterEffectiveAttribute.new()
+		return __effective_attribute.value
+
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+
+enum CharacterWeaponType {
+	CharacterWeaponType_Unknow = 0,
+	CharacterWeaponType_Unarmed = 1,
+	CharacterWeaponType_Axe = 2,
+	CharacterWeaponType_Bow = 3,
+	CharacterWeaponType_Spear = 4,
+	CharacterWeaponType_Stick = 5,
+	CharacterWeaponType_Claw = 6,
+	CharacterWeaponType_Boomerang = 7,
+	CharacterWeaponType_ThrowingAxe = 8,
+	CharacterWeaponType_ThrowingStone = 9,
+	CharacterWeaponType_Max = 10
+}
 
 class ItemElement:
 	extends RefCounted
@@ -6362,12 +7027,12 @@ class CombatUnitAttribute:
 		service.field = __attack
 		data[__attack.tag] = service
 
-		__defense = PBField.new("defense", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		__defense = PBField.new("defense", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
 		service = PBServiceField.new()
 		service.field = __defense
 		data[__defense.tag] = service
 
-		__agility = PBField.new("agility", PB_DATA_TYPE.UINT32, PB_RULE.OPTIONAL, 5, true, DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32])
+		__agility = PBField.new("agility", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 5, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
 		service = PBServiceField.new()
 		service.field = __agility
 		data[__agility.tag] = service
@@ -6436,7 +7101,7 @@ class CombatUnitAttribute:
 		return __defense.value
 	func clear_defense() -> void:
 		data[4].state = PB_SERVICE_STATE.UNFILLED
-		__defense.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+		__defense.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
 	func set_defense(value : int) -> void:
 		__defense.value = value
 
@@ -6449,7 +7114,7 @@ class CombatUnitAttribute:
 		return __agility.value
 	func clear_agility() -> void:
 		data[5].state = PB_SERVICE_STATE.UNFILLED
-		__agility.value = DEFAULT_VALUES_3[PB_DATA_TYPE.UINT32]
+		__agility.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
 	func set_agility(value : int) -> void:
 		__agility.value = value
 
@@ -12393,6 +13058,8 @@ enum MsgID {
 	CharacterAttributeAddRes_CMD = 4108,
 	CharacterAttributeResetReq_CMD = 4109,
 	CharacterAttributeResetRes_CMD = 4110,
+	CharacterEquipmentReplaceReq_CMD = 4111,
+	CharacterEquipmentReplaceRes_CMD = 4112,
 	CombatAutoEncounterSetReq_CMD = 1048577,
 	CombatAutoEncounterSetRes_CMD = 1048578,
 	CombatBattleStartNotify_CMD = 1048580,
@@ -12999,6 +13666,13 @@ class AccountRecordRes:
 		service.func_ref = Callable(self, "new_account_record")
 		data[__account_record.tag] = service
 
+		var __character_effective_attribute_list_default: Array[CharacterEffectiveAttribute] = []
+		__character_effective_attribute_list = PBField.new("character_effective_attribute_list", PB_DATA_TYPE.MESSAGE, PB_RULE.REPEATED, 2, true, __character_effective_attribute_list_default)
+		service = PBServiceField.new()
+		service.field = __character_effective_attribute_list
+		service.func_ref = Callable(self, "add_character_effective_attribute_list")
+		data[__character_effective_attribute_list.tag] = service
+
 	var data = {}
 
 	var __account_record: PBField
@@ -13014,6 +13688,17 @@ class AccountRecordRes:
 	func new_account_record() -> AccountRecord:
 		__account_record.value = AccountRecord.new()
 		return __account_record.value
+
+	var __character_effective_attribute_list: PBField
+	func get_character_effective_attribute_list() -> Array[CharacterEffectiveAttribute]:
+		return __character_effective_attribute_list.value
+	func clear_character_effective_attribute_list() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__character_effective_attribute_list.value.clear()
+	func add_character_effective_attribute_list() -> CharacterEffectiveAttribute:
+		var element = CharacterEffectiveAttribute.new()
+		__character_effective_attribute_list.value.append(element)
+		return element
 
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -13217,15 +13902,5 @@ class AccountRobotPingRes:
 		elif limit == -1 && result > 0:
 			return PB_ERR.PARSE_INCOMPLETE
 		return result
-
-enum CharacterWeaponType {
-	CharacterWeaponType_Unknow = 0,
-	CharacterWeaponType_Unarmed = 1,
-	CharacterWeaponType_Axe = 2,
-	CharacterWeaponType_Bow = 3,
-	CharacterWeaponType_Spear = 4,
-	CharacterWeaponType_Stick = 5,
-	CharacterWeaponType_Max = 6
-}
 
 ################ USER DATA END #################
