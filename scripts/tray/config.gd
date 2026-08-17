@@ -1,6 +1,16 @@
 class_name TrayConfig
 extends Node
 
+const MAP_DISPLAY_MODE_TRANSPARENT := "透明背景"
+const MAP_DISPLAY_MODE_MARINAS := "玛丽娜丝村"
+const MAP_DISPLAY_MODES: Array[String] = [
+    MAP_DISPLAY_MODE_TRANSPARENT,
+    MAP_DISPLAY_MODE_MARINAS,
+]
+
+# 地图显示模式成功写回配置后发出, 已创建的游戏页据此原地切换背景, 无需重新登录角色.
+signal map_display_mode_changed(mode: String)
+
 # 托盘配置 helper.
 # 该节点由 GTray 在运行期创建, 只负责 `tray.yaml` 的初始化, 读取, 校验, 归一化和写回.
 # 真实托盘 UI, 菜单窗口和选项窗口都由 TrayController 负责, 这里不创建任何 Control 或 Window,
@@ -140,6 +150,15 @@ func get_window_click_through() -> bool:
     var login := _data_setting_login()
     return bool(login["click_through"])
 
+# 读取当前显示模式真正应用到 Windows 窗口的鼠标穿透状态.
+# 持久化字段是透明背景的用户偏好; 地图背景需要接收选格和移动输入, 因此始终强制关闭实际穿透.
+func get_effective_window_click_through() -> bool:
+    _ensure_config_loaded()
+    return (
+        bool(_data_setting_login()["click_through"])
+        and str(_data_setting_window()["map_display_mode"]) == MAP_DISPLAY_MODE_TRANSPARENT
+    )
+
 # 修改鼠标穿透状态并写回 tray.yaml.
 # Windows 原生穿透是否真正应用由 WindowController/WindowsClickThroughHelper 负责,
 # 配置层只记录设置窗口勾选状态, 便于重启后恢复.
@@ -188,12 +207,23 @@ func get_setting_state() -> Dictionary:
     _ensure_config_loaded()
     return _data_setting().duplicate(true)
 
+func get_map_display_mode() -> String:
+    _ensure_config_loaded()
+    return str(_data_setting_window()["map_display_mode"])
+
 # 修改设置窗口本地 UI 状态并立即写回 tray.yaml.
 # 调用方需要传入完整 setting 字典; 缺字段或类型错误会 assert, 避免半截状态被写入后下次启动难以定位.
 func set_setting_state(state: Dictionary) -> bool:
     _ensure_config_loaded()
-    data["setting"] = _normalize_setting_state(state)
-    return _save_config()
+    var previous_mode := get_map_display_mode()
+    var normalized_state := _normalize_setting_state(state)
+    data["setting"] = normalized_state
+    if not _save_config():
+        return false
+    var current_mode := str((normalized_state["window"] as Dictionary)["map_display_mode"])
+    if current_mode != previous_mode:
+        map_display_mode_changed.emit(current_mode)
+    return true
 
 # 角色级快速战斗和详细策略按服务器角色 UUID 保存, 避免多个角色共享同一套本地战斗行为.
 func get_character_quick_encounter(character_uuid: int) -> bool:
@@ -643,6 +673,9 @@ func _normalize_setting_state(state: Dictionary) -> Dictionary:
     var window_setting := normalized["window"] as Dictionary
     window_setting["scale"] = clampf(float(window_setting["scale"]), Constants.WINDOW_MIN_SCALE, Constants.WINDOW_MAX_SCALE)
     window_setting["opacity"] = clampf(float(window_setting["opacity"]), Constants.WINDOW_MIN_OPACITY, Constants.WINDOW_MAX_OPACITY)
+    var map_display_mode := str(window_setting["map_display_mode"])
+    assert(MAP_DISPLAY_MODES.has(map_display_mode), "地图显示模式非法: %s" % map_display_mode)
+    window_setting["map_display_mode"] = map_display_mode
     normalized["window"] = window_setting
     var combat := normalized["combat"] as Dictionary
     combat["characters"] = _normalize_character_combat_states(combat["characters"] as Array)
@@ -812,6 +845,7 @@ func _default_setting_state() -> Dictionary:
         "window": {
             "scale": 1.0,
             "opacity": 1.0,
+            "map_display_mode": MAP_DISPLAY_MODE_MARINAS,
         },
         "login": {
             "server_url": "http://127.0.0.1:30401",

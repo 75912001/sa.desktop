@@ -32,6 +32,8 @@ signal character_attribute_add_session_reset()
 signal character_attribute_reset_completed(character_uuid: int)
 signal character_attribute_reset_failed(character_uuid: int, message: String)
 signal character_attribute_reset_session_reset()
+signal character_equipment_replace_completed(character_uuid: int)
+signal character_equipment_replace_failed(character_uuid: int, message: String)
 signal character_runtime_changed(character_uuid: int)
 signal gm_command_message_received(character_uuid: int, message: String)
 signal combat_developer_log_changed(character_uuid: int, text: String)
@@ -63,6 +65,8 @@ func initialize() -> void:
 		tray_controller.account_login_completed.connect(_on_account_login_completed)
 	if not tray_controller.debug_border_changed.is_connected(_on_debug_border_changed):
 		tray_controller.debug_border_changed.connect(_on_debug_border_changed)
+	if not GTrayConfig.map_display_mode_changed.is_connected(_on_map_display_mode_changed):
+		GTrayConfig.map_display_mode_changed.connect(_on_map_display_mode_changed)
 	if not tray_controller.auto_encounter_changed.is_connected(_on_auto_encounter_changed):
 		tray_controller.auto_encounter_changed.connect(_on_auto_encounter_changed)
 	if not tray_controller.auto_combat_changed.is_connected(_on_auto_combat_changed):
@@ -71,12 +75,12 @@ func initialize() -> void:
 
 # 启动时把托盘配置应用到真实窗口, 然后保持主透明业务窗口隐藏.
 # GTrayConfig 负责读取配置, WindowController 只负责执行窗口操作.
-# 顺序上先缩放和移动, 再按 setting.login.click_through 设置穿透, 最后最小化窗口; 最小化不会覆盖穿透配置.
+# 顺序上先缩放和移动, 再按“透明背景才允许用户穿透偏好生效”的规则设置实际穿透, 最后最小化窗口.
 func _apply_window_config(window_controller: WindowController) -> void:
 	window_controller.set_scale(GTrayConfig.get_window_scale())
 	window_controller.set_position(GTrayConfig.get_window_position())
 	window_controller.set_opacity(GTrayConfig.get_window_opacity())
-	window_controller.set_click_through(GTrayConfig.get_window_click_through())
+	window_controller.set_click_through(GTrayConfig.get_effective_window_click_through())
 	window_controller.hide_window()
 
 # 设置全局页手动或自动登入完成 HTTP + gateway + AccountRecord 联网登录后只准备主窗口和 gateway.
@@ -119,7 +123,7 @@ func _apply_logged_in_window_config() -> void:
 	window_controller.set_scale(GTrayConfig.get_window_scale())
 	window_controller.set_position(GTrayConfig.get_window_position())
 	window_controller.set_opacity(GTrayConfig.get_window_opacity())
-	window_controller.set_click_through(GTrayConfig.get_window_click_through())
+	window_controller.set_click_through(GTrayConfig.get_effective_window_click_through())
 
 # 设置页勾选或取消调试边框后, 只通知主场景重绘.
 # 调试边框状态已经由 SettingDialogController 写入 tray.yaml, 这里不重复写配置.
@@ -127,6 +131,13 @@ func _on_debug_border_changed(_enabled: bool) -> void:
 	assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法刷新调试边框.")
 
 	GMainWindow.main_window.queue_redraw()
+
+# 显示模式改变时只重新计算实际鼠标穿透, 不改写用户保存的透明背景偏好.
+func _on_map_display_mode_changed(_mode: String) -> void:
+	assert(GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window), "GTray 缺少有效 MainWindow, 无法应用地图模式鼠标穿透.")
+	var window_controller := GMainWindow.main_window.window_controller as WindowController
+	assert(window_controller != null and is_instance_valid(window_controller), "GTray 缺少有效 WindowController, 无法应用地图模式鼠标穿透.")
+	window_controller.set_click_through(GTrayConfig.get_effective_window_click_through())
 
 func _on_auto_encounter_changed(character_uuid: int, enabled: bool) -> void:
 	_send_auto_encounter_set(character_uuid, enabled)
@@ -169,6 +180,9 @@ func _adopt_gateway_client(client) -> void:
 	_connect_gateway_signal(gateway_client.character_attribute_add_failed, _on_character_attribute_add_failed)
 	_connect_gateway_signal(gateway_client.character_attribute_reset_completed, _on_character_attribute_reset_completed)
 	_connect_gateway_signal(gateway_client.character_attribute_reset_failed, _on_character_attribute_reset_failed)
+	_connect_gateway_signal(gateway_client.character_equipment_replace_completed, _on_character_equipment_replace_completed)
+	_connect_gateway_signal(gateway_client.character_equipment_replace_failed, _on_character_equipment_replace_failed)
+	_connect_gateway_signal(gateway_client.character_effective_attribute_received, _on_character_effective_attribute_received)
 	_connect_gateway_signal(gateway_client.pet_carry_status_set_completed, _on_pet_carry_status_set_completed)
 	_connect_gateway_signal(gateway_client.pet_warehouse_deposit_completed, _on_pet_warehouse_deposit_completed)
 	_connect_gateway_signal(gateway_client.pet_warehouse_withdraw_completed, _on_pet_warehouse_withdraw_completed)
@@ -330,6 +344,18 @@ func reset_character_attribute(character_uuid: int, character_attribute: Diction
 		_on_character_attribute_reset_failed(character_uuid, "角色战斗中, 无法重置角色属性.")
 		return
 	gateway_client.send_character_attribute_reset(character_uuid, character_attribute, available_point)
+
+func replace_character_equipment(character_uuid: int, equipment_type: int, equipment_uuid: int) -> void:
+	if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
+		_on_character_equipment_replace_failed(character_uuid, "gateway 尚未登录, 无法更换角色装备.")
+		return
+	if not is_character_online(character_uuid):
+		_on_character_equipment_replace_failed(character_uuid, "角色尚未上线, 无法更换装备.")
+		return
+	if is_character_in_combat(character_uuid):
+		_on_character_equipment_replace_failed(character_uuid, "角色战斗中, 无法更换装备.")
+		return
+	gateway_client.send_character_equipment_replace(character_uuid, equipment_type, equipment_uuid)
 
 func get_character_setting(character_uuid: int) -> Dictionary:
 	var setting_data = character_setting_by_uuid.get(int(character_uuid))
@@ -551,6 +577,25 @@ func _on_character_attribute_reset_failed(character_uuid: int, message: String) 
 	if GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window) and GMainWindow.main_window.has_method("show_floating_message"):
 		GMainWindow.main_window.call("show_floating_message", message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
 	character_attribute_reset_failed.emit(character_uuid, message)
+
+func _on_character_effective_attribute_received(effective_attribute) -> void:
+	var apply_error := GRecord.apply_character_effective_attribute(effective_attribute)
+	if not apply_error.is_empty():
+		push_warning(apply_error)
+
+func _on_character_equipment_replace_completed(response) -> void:
+	var character_uuid := 0 if response == null else int(response.get_character_uuid())
+	var apply_error := GRecord.apply_character_equipment_replace(response)
+	if not apply_error.is_empty():
+		_on_character_equipment_replace_failed(character_uuid, apply_error)
+		return
+	character_equipment_replace_completed.emit(character_uuid)
+
+func _on_character_equipment_replace_failed(character_uuid: int, message: String) -> void:
+	push_warning(message)
+	if GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window) and GMainWindow.main_window.has_method("show_floating_message"):
+		GMainWindow.main_window.call("show_floating_message", message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
+	character_equipment_replace_failed.emit(character_uuid, message)
 
 # GTray 只负责把网络成功增量交给权威档案入口, GRecord 应用成功后会单独发出跨模块信号.
 func _on_pet_carry_status_set_completed(character_uuid: int, change_list: Array) -> void:
