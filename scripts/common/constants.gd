@@ -249,3 +249,16 @@ const WEAPON_TYPE_BY_KEY := {
     "spear": Proto.CharacterWeaponType.CharacterWeaponType_Spear,
     "stick": Proto.CharacterWeaponType.CharacterWeaponType_Stick,
 }
+
+# 新增武器类型尚无独立角色图集时复用空手动作; 协议和战斗逻辑仍保留真实武器类型.
+static func character_animation_weapon_type(weapon_type: int) -> int:
+    if weapon_type in CHARACTER_WEAPON_TYPE_VALUES:
+        return weapon_type
+    if weapon_type in [
+        Proto.CharacterWeaponType.CharacterWeaponType_Claw,
+        Proto.CharacterWeaponType.CharacterWeaponType_Boomerang,
+        Proto.CharacterWeaponType.CharacterWeaponType_ThrowingAxe,
+        Proto.CharacterWeaponType.CharacterWeaponType_ThrowingStone,
+    ]:
+        return Proto.CharacterWeaponType.CharacterWeaponType_Unarmed
+    return Proto.CharacterWeaponType.CharacterWeaponType_Unarmed
