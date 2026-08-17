@@ -1,0 +1,24 @@
+{
+	"textures": [
+		{
+			"image": "资产.png",
+			"size": {
+				"w": 116,
+				"h": 125
+			},
+			"sprites": [
+				{"frameid": 6963, "region": {"x": 1, "y": 1, "w": 64, "h": 79}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-29, -57]},
+				{"frameid": 6965, "region": {"x": 1, "y": 82, "w": 32, "h": 42}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-13, -25]},
+				{"frameid": 6964, "region": {"x": 67, "y": 1, "w": 48, "h": 59}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-21, -40]},
+				{"frameid": 318831, "region": {"x": 35, "y": 82, "w": 40, "h": 30}, "margin": {"x": 0, "y": 0, "w": 0, "h": 0}, "offset": [-19, -15]},
+				{"frameid": 318832, "region": {"x": 77, "y": 62, "w": 38, "h": 29}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-19, -15]},
+				{"frameid": 6299, "region": {"x": 77, "y": 93, "w": 22, "h": 24}, "margin": {"x": 0, "y": 0, "w": 2, "h": 0}, "offset": [-11, -14]}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://www.codeandweb.com/texturepacker",
+		"version": "1.0",
+		"smartupdate": "$TexturePacker:SmartUpdate:18c3f9d88c3e6859164efb98503dd229:2f7692e00d4247407a8ab0de34f7658d:d85fa660e422654fd85a6ab81c83d802$"
+	}
+}
