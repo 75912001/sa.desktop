@@ -13,3 +13,6 @@
 
 # Local runtime tray state generated from config/tray.yaml.tpl.
 /tray.yaml
+
+# 地图发布二进制由Git内的map工作区重新生成, 不提交本地产物.
+/map/.build/

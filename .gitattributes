@@ -1,2 +1,7 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# 地图工作区的二进制格数据和全局图集由 Git LFS 管理, 避免普通 Git 历史持续膨胀.
+/map/maps/**/*.bin filter=lfs diff=lfs merge=lfs -text
+/map/atlas/**/*.png filter=lfs diff=lfs merge=lfs -text
+/map/atlas/**/*.tpsheet filter=lfs diff=lfs merge=lfs -text
