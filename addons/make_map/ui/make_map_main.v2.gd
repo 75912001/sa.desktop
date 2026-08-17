@@ -2,7 +2,7 @@
 class_name MakeMapMainV2
 extends Control
 
-const SETTINGS_PATH := "user://make_map_v2.settings.json"
+const WORKSPACE_ROOT := "res://map"
 const DEFAULT_MAP_ID := 2000
 const ENTITY_NAMES := {
     &"npcs": "NPC",
@@ -14,12 +14,12 @@ const TREE_KIND_GROUP := "group"
 const TREE_KIND_FRAME := "frame"
 const TREE_KIND_GLOBAL_FRAME := "global_frame"
 
-var runtime: SaMapRuntimeV2
+var workspace: SaMapRuntimeV2
 var catalog := MakeMapFrameCatalogV2.new()
 var document := MakeMapDocumentV2.new()
 var undo_redo := UndoRedo.new()
 var canvas: MakeMapCanvasV2
-var runtime_label: Label
+var workspace_label: Label
 var document_label: Label
 var coordinate_label: Label
 var status_label: Label
@@ -36,10 +36,6 @@ var preview_label: Label
 var entity_type_picker: OptionButton
 var entity_list: ItemList
 var entity_json_edit: CodeEdit
-var runtime_dialog: FileDialog
-var open_project_dialog: FileDialog
-var save_project_dialog: FileDialog
-var export_map_dialog: FileDialog
 var new_map_dialog: ConfirmationDialog
 var new_map_fields: Dictionary = {}
 var autosave_timer: Timer
@@ -57,23 +53,17 @@ var _layer_frame_counts: Dictionary = {
 
 func _ready() -> void:
     _build_interface()
-    _build_dialogs()
+    _build_new_map_dialog()
     _connect_document(document)
     canvas.set_catalog(catalog)
     canvas.set_document(document)
-    _set_status("请选择 v2 地图运行包, 或通过 SA_MAP_RUNTIME_ROOT 启动编辑器.")
+    _set_status("正在加载项目内 v2 地图工作区.")
 
 func activate_editor() -> void:
     if _activated:
         return
     _activated = true
-    var environment_root := OS.get_environment("SA_MAP_RUNTIME_ROOT").strip_edges()
-    if not environment_root.is_empty():
-        _configure_runtime(environment_root, false)
-        return
-    var saved_root := _load_saved_runtime_root()
-    if not saved_root.is_empty():
-        _configure_runtime(saved_root, false)
+    _configure_workspace()
 
 func shutdown_editor() -> void:
     if autosave_timer != null:
@@ -95,17 +85,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_interface() -> void:
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    root.size_flags_vertical = Control.SIZE_EXPAND_FILL
     root.add_theme_constant_override("separation", 4)
     add_child(root)
 
     var file_toolbar := HBoxContainer.new()
     root.add_child(file_toolbar)
-    _add_button(file_toolbar, "选择运行包", _show_runtime_dialog, "选择包含 runtime.summary.json 的 v2 完整资源包")
-    runtime_label = Label.new()
-    runtime_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    runtime_label.custom_minimum_size.x = 180
-    runtime_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    file_toolbar.add_child(runtime_label)
+    workspace_label = Label.new()
+    workspace_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    workspace_label.custom_minimum_size.x = 180
+    workspace_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    file_toolbar.add_child(workspace_label)
     file_toolbar.add_child(_label("地图 ID"))
     map_id_spin = SpinBox.new()
     map_id_spin.min_value = 1
@@ -113,12 +104,9 @@ func _build_interface() -> void:
     map_id_spin.value = DEFAULT_MAP_ID
     map_id_spin.custom_minimum_size.x = 110
     file_toolbar.add_child(map_id_spin)
-    _add_button(file_toolbar, "打开地图", _open_selected_runtime_map, "从完整 v2 运行包打开指定 map_id")
+    _add_button(file_toolbar, "打开地图", _open_selected_workspace_map, "从 v2 地图工作区打开指定 map_id")
     _add_button(file_toolbar, "新建", _show_new_map_dialog, "创建 frame_id v2 空地图")
-    _add_button(file_toolbar, "打开工程", _show_open_project_dialog, "打开 map.project.yaml 所在目录")
     _add_button(file_toolbar, "保存", _save_project, "保存 map.source.bin、map.entity.yaml 和 map.project.yaml")
-    _add_button(file_toolbar, "另存为", _show_save_project_dialog, "将当前地图保存为 v2 源工程")
-    _add_button(file_toolbar, "生成单图", _show_export_map_dialog, "生成 map.bin、map.entity.yaml 和 map.frame.id.yaml")
     document_label = Label.new()
     document_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     document_label.custom_minimum_size.x = 170
@@ -163,6 +151,7 @@ func _build_interface() -> void:
     edit_toolbar.add_child(zoom_label)
 
     var workspace := HSplitContainer.new()
+    workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
     root.add_child(workspace)
     workspace.add_child(_build_palette_panel())
@@ -200,6 +189,7 @@ func _build_interface() -> void:
 func _build_palette_panel() -> Control:
     var panel := VBoxContainer.new()
     panel.custom_minimum_size.x = 310
+    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     panel.add_child(_section_title("地图与 frame_id"))
     palette_search = LineEdit.new()
     palette_search.placeholder_text = "搜索 map_id、中文名或 frame_id"
@@ -226,6 +216,7 @@ func _build_palette_panel() -> Control:
 func _build_inspector_panel() -> Control:
     var panel := VBoxContainer.new()
     panel.custom_minimum_size.x = 330
+    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     panel.add_child(_section_title("显示层"))
     var visibility_grid := GridContainer.new()
     visibility_grid.columns = 2
@@ -263,17 +254,6 @@ func _build_inspector_panel() -> Control:
     panel.add_child(entity_json_edit)
     return panel
 
-func _build_dialogs() -> void:
-    runtime_dialog = _make_file_dialog("选择 v2 完整地图运行包", FileDialog.FILE_MODE_OPEN_DIR)
-    runtime_dialog.dir_selected.connect(_on_runtime_selected)
-    open_project_dialog = _make_file_dialog("打开 v2 地图工程目录", FileDialog.FILE_MODE_OPEN_DIR)
-    open_project_dialog.dir_selected.connect(_open_project)
-    save_project_dialog = _make_file_dialog("选择 v2 地图工程目录", FileDialog.FILE_MODE_OPEN_DIR)
-    save_project_dialog.dir_selected.connect(_save_project_as)
-    export_map_dialog = _make_file_dialog("选择单图运行文件输出目录", FileDialog.FILE_MODE_OPEN_DIR)
-    export_map_dialog.dir_selected.connect(_export_runtime_map_files)
-    _build_new_map_dialog()
-
 func _build_new_map_dialog() -> void:
     new_map_dialog = ConfirmationDialog.new()
     new_map_dialog.title = "新建 v2 地图"
@@ -303,51 +283,37 @@ func _build_new_map_dialog() -> void:
     new_map_dialog.confirmed.connect(_create_new_map)
     add_child(new_map_dialog)
 
-func _configure_runtime(path: String, persist: bool) -> void:
-    var normalized := path.trim_suffix("/")
-    if not FileAccess.file_exists(normalized.path_join("runtime.summary.json")) or not FileAccess.file_exists(normalized.path_join("frame.atlas.json")):
-        _set_status("所选目录不是 v2 完整运行包: %s" % normalized, true)
+func _configure_workspace() -> void:
+    var normalized := ProjectSettings.globalize_path(WORKSPACE_ROOT).trim_suffix("/")
+    if not FileAccess.file_exists(normalized.path_join("map.workspace.yaml")) or not FileAccess.file_exists(normalized.path_join("frame.atlas.json")):
+        _set_status("项目内 v2 地图工作区不完整: %s" % normalized, true)
         return
-    var loaded_runtime := SaMapRuntimeV2.open(normalized)
-    var error := catalog.configure(loaded_runtime)
+    var loaded_workspace := SaMapRuntimeV2.open(normalized)
+    var error := catalog.configure(loaded_workspace)
     if error != OK:
         _set_status(catalog.last_error, true)
         return
-    runtime = loaded_runtime
-    runtime_label.text = "%s | maps=%d frames=%d pages=%d" % [normalized, runtime.map_count, runtime.frame_count, runtime.atlas_page_count]
-    runtime_label.tooltip_text = normalized
+    workspace = loaded_workspace
+    workspace_label.text = "%s | maps=%d frames=%d pages=%d" % [WORKSPACE_ROOT, workspace.map_count, workspace.frame_count, workspace.atlas_page_count]
+    workspace_label.tooltip_text = normalized
     canvas.set_catalog(catalog)
-    if persist:
-        _save_runtime_root(normalized)
-    if runtime.has_map(int(map_id_spin.value)):
-        _load_runtime_map(int(map_id_spin.value))
+    if workspace.has_map(int(map_id_spin.value)):
+        _load_workspace_map(int(map_id_spin.value))
     else:
         _refresh_map_tree(palette_search.text)
-        _set_status("v2 运行包已加载, 请输入存在的 map_id.")
+        _set_status("v2 地图工作区已加载, 请输入存在的 map_id.")
 
-func _load_runtime_map(target_map_id: int) -> void:
-    if runtime == null:
-        _set_status("请先选择 v2 完整运行包.", true)
+func _load_workspace_map(target_map_id: int) -> void:
+    if workspace == null:
+        _set_status("请先选择 v2 地图工作区.", true)
         return
     var next_document := MakeMapDocumentV2.new()
-    var error := next_document.load_runtime_map(runtime, target_map_id)
+    var error := next_document.load_workspace_map(workspace, target_map_id)
     if error != OK:
         _set_status(next_document.last_error, true)
         return
     _replace_document(next_document)
-    _after_document_loaded("已打开 v2 运行地图 %d" % target_map_id)
-
-func _open_project(path: String) -> void:
-    if runtime == null:
-        _set_status("打开源工程前必须先选择共享图集运行包.", true)
-        return
-    var next_document := MakeMapDocumentV2.new()
-    var error := next_document.load_project(path)
-    if error != OK:
-        _set_status(next_document.last_error, true)
-        return
-    _replace_document(next_document)
-    _after_document_loaded("已打开 v2 地图工程")
+    _after_document_loaded("已打开 v2 地图 %d" % target_map_id)
 
 func _replace_document(next_document: MakeMapDocumentV2) -> void:
     if document != null:
@@ -381,13 +347,20 @@ func _after_document_loaded(message: String) -> void:
     _set_status(message)
 
 func _create_new_map() -> void:
+    if workspace == null:
+        _set_status("请先选择 v2 地图工作区.", true)
+        return
+    var target_map_id := int((new_map_fields["map_id"] as SpinBox).value)
+    if workspace.has_map(target_map_id):
+        _set_status("地图 ID 已存在: %d" % target_map_id, true)
+        return
     var default_ground := int((new_map_fields["ground"] as SpinBox).value)
     if default_ground > 0 and (catalog == null or not catalog.has_frame(default_ground)):
         _set_status("默认地面 frame_id 未登记: %d" % default_ground, true)
         return
     var next_document := MakeMapDocumentV2.new()
     var error := next_document.create_empty(
-        int((new_map_fields["map_id"] as SpinBox).value),
+        target_map_id,
         (new_map_fields["display_name"] as LineEdit).text.strip_edges(),
         int((new_map_fields["width"] as SpinBox).value),
         int((new_map_fields["height"] as SpinBox).value),
@@ -396,26 +369,21 @@ func _create_new_map() -> void:
     if error != OK:
         _set_status(next_document.last_error, true)
         return
+    next_document.project_dir = workspace.get_maps_root().path_join(str(target_map_id))
     _replace_document(next_document)
-    _after_document_loaded("已创建 v2 空地图")
+    _after_document_loaded("已创建 v2 空地图, 点击保存后写入工作区")
 
 func _save_project() -> void:
     var error := document.save_project()
-    if error == ERR_UNCONFIGURED:
-        _show_save_project_dialog()
-        return
-    _set_status("v2 地图工程已保存." if error == OK else document.last_error, error != OK)
-
-func _save_project_as(path: String) -> void:
-    var error := document.save_project_as(path)
-    _set_status("v2 地图工程已保存: %s" % path if error == OK else document.last_error, error != OK)
-
-func _export_runtime_map_files(path: String) -> void:
-    var error := document.write_runtime_map_files(path, catalog)
     if error != OK:
         _set_status(document.last_error, true)
         return
-    _set_status("单图运行文件已生成: %s. 完整 1290 图资源包仍需运行批量打包器." % path)
+    var catalog_error := workspace.save_map_metadata(document.map_id, document.display_name, document.width, document.height)
+    if catalog_error != OK:
+        _set_status("地图文件已保存, 但 map.catalog.json 更新失败: %s" % error_string(catalog_error), true)
+        return
+    _refresh_map_tree(palette_search.text)
+    _set_status("v2 地图已保存到工作区.")
 
 func _on_cell_edit_requested(layer: int, coordinate: Vector2i, value: int) -> void:
     if (layer == MakeMapDocumentV2.Layer.GROUND or layer == MakeMapDocumentV2.Layer.BUILDING) and value > 0 and not catalog.has_frame(value):
@@ -439,11 +407,11 @@ func _refresh_map_tree(query: String = "") -> void:
     }
     preview_texture.texture = null
     preview_label.text = ""
-    if runtime == null:
+    if workspace == null:
         return
     var root := map_tree.create_item()
     var normalized := query.strip_edges().to_lower()
-    for metadata in runtime.map_catalog:
+    for metadata in workspace.map_catalog:
         var map_id := int(metadata["map_id"])
         var is_current := document.is_valid() and document.map_id == map_id
         var metadata_matches := normalized.is_empty() \
@@ -453,7 +421,7 @@ func _refresh_map_tree(query: String = "") -> void:
             continue
         _add_map_tree_item(root, metadata, is_current)
 
-    if document.is_valid() and not runtime.has_map(document.map_id):
+    if document.is_valid() and not workspace.has_map(document.map_id):
         var current_metadata := {
             "map_id": document.map_id,
             "display_name": document.display_name,
@@ -538,7 +506,7 @@ func _on_map_tree_item_selected() -> void:
             _clear_frame_highlight()
             var map_id := int(metadata["map_id"])
             map_id_spin.value = map_id
-            var map_metadata := runtime.get_map_metadata(map_id) if runtime.has_map(map_id) else {
+            var map_metadata := workspace.get_map_metadata(map_id) if workspace.has_map(map_id) else {
                 "display_name": document.display_name,
                 "width": document.width,
                 "height": document.height,
@@ -568,7 +536,7 @@ func _on_map_tree_item_activated() -> void:
     if str(metadata.get("kind", "")) == TREE_KIND_MAP:
         var map_id := int(metadata["map_id"])
         if not document.is_valid() or document.map_id != map_id:
-            _load_runtime_map(map_id)
+            _load_workspace_map(map_id)
     else:
         _on_map_tree_item_selected()
 
@@ -817,38 +785,13 @@ func _redo() -> void:
 
 func _autosave() -> void:
     if document.is_dirty() and not document.project_dir.is_empty():
-        var error := document.save_project()
-        _set_status("v2 地图工程已自动保存." if error == OK else document.last_error, error != OK)
-
-func _show_runtime_dialog() -> void:
-    runtime_dialog.popup_centered_ratio(0.75)
-
-func _show_open_project_dialog() -> void:
-    open_project_dialog.popup_centered_ratio(0.75)
-
-func _show_save_project_dialog() -> void:
-    save_project_dialog.popup_centered_ratio(0.75)
-
-func _show_export_map_dialog() -> void:
-    export_map_dialog.popup_centered_ratio(0.75)
+        _save_project()
 
 func _show_new_map_dialog() -> void:
     new_map_dialog.popup_centered()
 
-func _open_selected_runtime_map() -> void:
-    _load_runtime_map(int(map_id_spin.value))
-
-func _on_runtime_selected(path: String) -> void:
-    _configure_runtime(path, true)
-
-func _make_file_dialog(title: String, mode: FileDialog.FileMode) -> FileDialog:
-    var dialog := FileDialog.new()
-    dialog.title = title
-    dialog.file_mode = mode
-    dialog.access = FileDialog.ACCESS_FILESYSTEM
-    dialog.use_native_dialog = false
-    add_child(dialog)
-    return dialog
+func _open_selected_workspace_map() -> void:
+    _load_workspace_map(int(map_id_spin.value))
 
 func _add_button(parent: Control, text: String, callback: Callable, tooltip: String) -> Button:
     var button := Button.new()
@@ -881,19 +824,3 @@ func _section_title(text: String) -> Label:
 func _set_status(message: String, is_error: bool = false) -> void:
     status_label.text = message
     status_label.modulate = Color("ff6b7a") if is_error else Color("b9c3d4")
-
-func _load_saved_runtime_root() -> String:
-    var input := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
-    if input == null:
-        return ""
-    var parsed = JSON.parse_string(input.get_as_text())
-    input.close()
-    return str((parsed as Dictionary).get("runtime_root", "")) if parsed is Dictionary else ""
-
-func _save_runtime_root(path: String) -> void:
-    var output := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
-    if output == null:
-        _set_status("无法保存本机 v2 运行包路径设置.", true)
-        return
-    output.store_string(JSON.stringify({"runtime_root": path}, "  ") + "\n")
-    output.close()
