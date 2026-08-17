@@ -16,10 +16,10 @@ var last_error := ""
 var _minimum_frame_position := Vector2(INF, INF)
 var _maximum_frame_end := Vector2(-INF, -INF)
 
-func configure(runtime: SaMapRuntimeV2) -> Error:
-    if runtime == null:
-        return _fail("v2 frame 目录缺少运行包.", ERR_INVALID_PARAMETER)
-    runtime_root = runtime.root_path
+func configure(workspace: SaMapRuntimeV2) -> Error:
+    if workspace == null:
+        return _fail("v2 frame 目录缺少地图工作区.", ERR_INVALID_PARAMETER)
+    runtime_root = workspace.root_path
     frame_by_id.clear()
     page_by_frame_id.clear()
     page_descriptor_by_path.clear()
@@ -28,7 +28,7 @@ func configure(runtime: SaMapRuntimeV2) -> Error:
     frame_bounds_from_anchor = Rect2()
     _minimum_frame_position = Vector2(INF, INF)
     _maximum_frame_end = Vector2(-INF, -INF)
-    var raw_sheets = runtime.atlas_manifest.get("sheets")
+    var raw_sheets = workspace.atlas_manifest.get("sheets")
     if raw_sheets is not Array:
         return _fail("v2 图集清单缺少 sheets.", ERR_INVALID_DATA)
     for raw_descriptor in raw_sheets as Array:
@@ -42,8 +42,8 @@ func configure(runtime: SaMapRuntimeV2) -> Error:
         var error := _index_sheet(page_path, str(descriptor.get("type", "")))
         if error != OK:
             return error
-    if frame_by_id.size() != runtime.frame_count:
-        return _fail("v2 图集索引帧数不一致: expected=%d, actual=%d" % [runtime.frame_count, frame_by_id.size()], ERR_INVALID_DATA)
+    if frame_by_id.size() != workspace.frame_count:
+        return _fail("v2 图集索引帧数不一致: expected=%d, actual=%d" % [workspace.frame_count, frame_by_id.size()], ERR_INVALID_DATA)
     var sorted_ids := frame_by_id.keys()
     sorted_ids.sort()
     for raw_frame_id in sorted_ids:

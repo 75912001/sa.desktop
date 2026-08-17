@@ -35,30 +35,10 @@ var last_error := ""
 var _dirty := false
 var _entities_by_cell: Dictionary = {}
 
-func load_runtime_map(runtime: SaMapRuntimeV2, target_map_id: int) -> Error:
-    if runtime == null or not runtime.has_map(target_map_id):
-        return _fail("v2 运行包不存在地图: %d" % target_map_id, ERR_DOES_NOT_EXIST)
-    var data := runtime.load_map(target_map_id, false)
-    map_id = data.map_id
-    display_name = runtime.get_map_display_name(map_id)
-    width = data.width
-    height = data.height
-    default_position = data.default_position
-    ground_frame_ids = data.ground_frame_ids.duplicate()
-    building_frame_ids = data.building_frame_ids.duplicate()
-    behavior_layer = data.behavior_layer.duplicate()
-    blocked_bits = data.blocked_bits.duplicate()
-    entities = {
-        &"npcs": data.npcs.duplicate(true),
-        &"warps": data.warps.duplicate(true),
-        &"interactives": data.interactives.duplicate(true),
-    }
-    project_dir = ""
-    _rebuild_entity_index()
-    mark_clean()
-    last_error = ""
-    changed.emit()
-    return OK
+func load_workspace_map(workspace: SaMapRuntimeV2, target_map_id: int) -> Error:
+    if workspace == null or not workspace.has_map(target_map_id):
+        return _fail("v2 地图工作区不存在地图: %d" % target_map_id, ERR_DOES_NOT_EXIST)
+    return load_project(workspace.get_map_project_dir(target_map_id))
 
 func load_project(path: String) -> Error:
     var project_path := path.path_join("map.project.yaml")
@@ -214,10 +194,11 @@ func next_entity_id() -> int:
     return maximum_id + 1
 
 func add_entity(group: StringName, entity: Dictionary) -> Error:
-    var error := _validate_entity(group, entity, 0)
+    var normalized := _normalize_integral_numbers(entity) as Dictionary
+    var error := _validate_entity(group, normalized, 0)
     if error != OK:
         return error
-    get_entities(group).append(entity.duplicate(true))
+    get_entities(group).append(normalized)
     _rebuild_entity_index()
     _mark_dirty()
     changed.emit()
@@ -227,10 +208,11 @@ func update_entity(group: StringName, index: int, entity: Dictionary) -> Error:
     if not ENTITY_GROUPS.has(group) or index < 0 or index >= get_entities(group).size():
         return _fail("要修改的实体不存在.", ERR_INVALID_PARAMETER)
     var original_id := int((get_entities(group)[index] as Dictionary).get("id", 0))
-    var error := _validate_entity(group, entity, original_id)
+    var normalized := _normalize_integral_numbers(entity) as Dictionary
+    var error := _validate_entity(group, normalized, original_id)
     if error != OK:
         return error
-    get_entities(group)[index] = entity.duplicate(true)
+    get_entities(group)[index] = normalized
     _rebuild_entity_index()
     _mark_dirty()
     changed.emit()
@@ -255,7 +237,7 @@ func replace_entities(snapshot: Dictionary, mark_as_dirty: bool = true) -> Error
         for raw_entity in raw_items as Array:
             if raw_entity is not Dictionary:
                 return _fail("实体快照条目必须是对象: %s" % group, ERR_INVALID_DATA)
-            var entity := (raw_entity as Dictionary).duplicate(true)
+            var entity := _normalize_integral_numbers(raw_entity) as Dictionary
             var entity_id := int(entity.get("id", 0))
             var coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
             if entity_id <= 0 or seen_ids.has(entity_id) or not is_valid_coordinate(coordinate):
@@ -397,7 +379,7 @@ func _load_entity_yaml(path: String) -> Error:
         for raw_entity in raw_items as Array:
             if raw_entity is not Dictionary:
                 return _fail("地图实体必须是对象: %s" % group, ERR_INVALID_DATA)
-            var entity := (raw_entity as Dictionary).duplicate(true)
+            var entity := _normalize_integral_numbers(raw_entity) as Dictionary
             var error := _validate_entity(group, entity, 0)
             if error != OK:
                 return error
@@ -417,6 +399,25 @@ func _validate_entity(group: StringName, entity: Dictionary, allowed_existing_id
             if candidate_id == entity_id and candidate_id != allowed_existing_id:
                 return _fail("地图内实体 ID 重复: %d" % entity_id, ERR_ALREADY_EXISTS)
     return OK
+
+# Godot的JSON解析器将全部数字读取为float. 实体进入文档时统一恢复无小数部分的整数,
+# 避免保存产生3.0一类无意义差异, 同时保留动画时长等真正带小数的值.
+static func _normalize_integral_numbers(value: Variant) -> Variant:
+    if value is Dictionary:
+        var normalized_dictionary: Dictionary = {}
+        for key in value as Dictionary:
+            normalized_dictionary[key] = _normalize_integral_numbers((value as Dictionary)[key])
+        return normalized_dictionary
+    if value is Array:
+        var normalized_array: Array = []
+        for item in value as Array:
+            normalized_array.append(_normalize_integral_numbers(item))
+        return normalized_array
+    if typeof(value) == TYPE_FLOAT:
+        var number := float(value)
+        if number == floor(number):
+            return int(number)
+    return value
 
 func _collect_frame_counts() -> Dictionary:
     var counts: Dictionary = {}
