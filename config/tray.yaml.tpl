@@ -45,6 +45,8 @@ setting:
     scale: 1.0
     # 内容透明度, 0.1 表示 10%, 1.0 表示 100%.
     opacity: 1.0
+    # 游戏页显示模式. 默认加载 v2 玛丽娜丝村长家; 透明背景继续作为可切换选项.
+    map_display_mode: "玛丽娜丝村"
   login:
     # login HTTP 服务地址, 在 `设置... -> 全局 -> 登入` 中编辑; 只填写 base URL, 不包含 /api/login/emailSession.
     server_url: "http://127.0.0.1:30401"
