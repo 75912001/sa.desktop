@@ -16,6 +16,9 @@ class PlayInfo extends RefCounted:
     # 攻击动作产生表现命中的 1-based 播放帧位置; 非攻击动作保持为空.
     var attack_impact_frame_numbers: Array[int] = []
     var attack_impact_sound_ids: Array[int] = []
+    var throw_release_frame_number := 0
+    var throw_action_sound_frame_numbers: Array[int] = []
+    var throw_action_sound_ids: Array[int] = []
 
 # 单个角色可骑乘的一种宠物资源.
 # 动作配置和帧表都保存共享对象引用, 不复制同名角色共用的骑宠数据.
@@ -194,6 +197,9 @@ func assemble(character_sprite, pet: ConfigPet, assets: AssetsConfig) -> void:
                     play_info.attack_action_sound_ids = sprite_play_info.attack_action_sound_ids
                     play_info.attack_impact_frame_numbers = sprite_play_info.attack_impact_frame_numbers
                     play_info.attack_impact_sound_ids = sprite_play_info.attack_impact_sound_ids
+                    play_info.throw_release_frame_number = sprite_play_info.throw_release_frame_number
+                    play_info.throw_action_sound_frame_numbers = sprite_play_info.throw_action_sound_frame_numbers
+                    play_info.throw_action_sound_ids = sprite_play_info.throw_action_sound_ids
                     direction_weapon_action_frames[Vector3i(int(direction), int(weapon), int(action))] = play_info
         character.direction_weapon_action_frames = direction_weapon_action_frames
 

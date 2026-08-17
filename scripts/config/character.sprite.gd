@@ -15,6 +15,10 @@ const ATTACK_ACTION_SOUND_ID_LIST_RAW_KEY := "attackActionSoundIdListRaw"
 const ATTACK_IMPACT_FRAME_NUMBER_LIST_RAW_KEY := "attackImpactFrameNumberListRaw"
 const ATTACK_IMPACT_SOUND_ID_LIST_RAW_KEY := "attackImpactSoundIdListRaw"
 const ATTACK_IMPACT_SOUND_IDS_RAW := [250, 251, 252, 253, 254, 255]
+const THROW_RELEASE_FRAME_NUMBER_KEY := "throwReleaseFrameNumber"
+const THROW_ACTION_SOUND_FRAME_NUMBER_LIST_KEY := "throwActionSoundFrameNumberList"
+const THROW_ACTION_SOUND_ID_LIST_KEY := "throwActionSoundIdList"
+const THROW_ACTION_SOUND_IDS := [4]
 const COMBAT_RADIUS_KEY := "combatRadius"
 const FRAMES_PER_SECOND_BY_ACTION_KEY := "framesPerSecondByAction"
 const FRAMES_PER_SECOND_ACTION_KEYS := [
@@ -33,6 +37,10 @@ class PlayInfo extends RefCounted:
     # 攻击动作保存表现命中帧及可用的逐命中原版音效 ID; 非攻击动作保持为空.
     var attack_impact_frame_numbers: Array[int] = []
     var attack_impact_sound_ids: Array[int] = []
+    # Throw动作保存原版投射物释放帧和动作音效; 没有原版释放事件时 release 保持0.
+    var throw_release_frame_number := 0
+    var throw_action_sound_frame_numbers: Array[int] = []
+    var throw_action_sound_ids: Array[int] = []
 
 class Entry extends RefCounted:
     var id: int
@@ -64,6 +72,34 @@ func load() -> void:
         assert(not _by_id.has(sprite_id), "角色动画配置 ID 重复: %d" % sprite_id)
         var combat_radius := _parse_combat_radius(raw_sprite_dict, sprite_id)
         var configured_frames_per_second_by_action := _parse_frames_per_second_by_action(raw_sprite_dict, sprite_id)
+        var configured_throw_release_frame_number := _parse_non_negative_frame_number(
+            raw_sprite_dict,
+            THROW_RELEASE_FRAME_NUMBER_KEY,
+            sprite_id,
+            "Throw释放帧"
+        )
+        var configured_throw_action_sound_frame_numbers := _parse_frame_number_list(
+            raw_sprite_dict,
+            THROW_ACTION_SOUND_FRAME_NUMBER_LIST_KEY,
+            sprite_id,
+            true,
+            "Throw动作声音帧"
+        )
+        var configured_throw_action_sound_ids := _parse_sound_id_list(
+            raw_sprite_dict,
+            THROW_ACTION_SOUND_ID_LIST_KEY,
+            THROW_ACTION_SOUND_IDS,
+            sprite_id,
+            "Throw动作音效"
+        )
+        assert(
+            configured_throw_action_sound_ids.size() == configured_throw_action_sound_frame_numbers.size(),
+            "角色动画配置Throw动作音效数量必须与动作音效帧数量一致: sprite:%d frameCount:%d soundCount:%d" % [
+                sprite_id,
+                configured_throw_action_sound_frame_numbers.size(),
+                configured_throw_action_sound_ids.size(),
+            ]
+        )
         var configured_attack_action_sound_frame_numbers := _parse_frame_number_list(
             raw_sprite_dict,
             ATTACK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY,
@@ -166,6 +202,9 @@ func load() -> void:
                 or direction_key == ATTACK_ACTION_SOUND_ID_LIST_KEY \
                 or direction_key == ATTACK_IMPACT_FRAME_NUMBER_LIST_KEY \
                 or direction_key == ATTACK_IMPACT_SOUND_ID_LIST_KEY \
+                or direction_key == THROW_RELEASE_FRAME_NUMBER_KEY \
+                or direction_key == THROW_ACTION_SOUND_FRAME_NUMBER_LIST_KEY \
+                or direction_key == THROW_ACTION_SOUND_ID_LIST_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_FRAME_NUMBER_LIST_RAW_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_ID_LIST_RAW_KEY \
                 or direction_key == ATTACK_IMPACT_FRAME_NUMBER_LIST_RAW_KEY \
@@ -225,6 +264,30 @@ func load() -> void:
                         play_info.attack_impact_frame_numbers.append(impact_frame_number)
                         if not configured_attack_impact_sound_ids.is_empty():
                             play_info.attack_impact_sound_ids.append(configured_attack_impact_sound_ids[impact_index])
+                elif action == GPB.CharacterAction.CharacterAction_Throw:
+                    assert(
+                        configured_throw_release_frame_number <= frame_ids.size(),
+                        "角色动画配置Throw释放帧超出动作长度: sprite:%d direction:%s frameNumber:%d frameCount:%d" % [
+                            sprite_id,
+                            direction_key,
+                            configured_throw_release_frame_number,
+                            frame_ids.size(),
+                        ]
+                    )
+                    play_info.throw_release_frame_number = configured_throw_release_frame_number
+                    for sound_index in range(configured_throw_action_sound_frame_numbers.size()):
+                        var sound_frame_number := configured_throw_action_sound_frame_numbers[sound_index]
+                        assert(
+                            sound_frame_number <= frame_ids.size(),
+                            "角色动画配置Throw动作声音帧超出动作长度: sprite:%d direction:%s frameNumber:%d frameCount:%d" % [
+                                sprite_id,
+                                direction_key,
+                                sound_frame_number,
+                                frame_ids.size(),
+                            ]
+                        )
+                        play_info.throw_action_sound_frame_numbers.append(sound_frame_number)
+                        play_info.throw_action_sound_ids.append(configured_throw_action_sound_ids[sound_index])
                 direction_action_frames[play_key] = play_info
 
         for required_direction in Constants.DIRECTION_VALUES:
@@ -282,6 +345,19 @@ func _parse_frames_per_second_by_action(raw_sprite_dict: Dictionary, sprite_id: 
         assert(is_finite(frames_per_second) and frames_per_second > 0.0, "角色动画配置动作帧率必须为有限正数: sprite:%d action:%s value:%s" % [sprite_id, action_key, str(raw_frames_per_second)])
         result[action_key] = frames_per_second
     return result
+
+func _parse_non_negative_frame_number(
+    raw_sprite_dict: Dictionary,
+    key: String,
+    sprite_id: int,
+    description: String
+) -> int:
+    assert(raw_sprite_dict.has(key), "角色动画配置缺少 %s: sprite:%d" % [key, sprite_id])
+    var raw_frame_number = raw_sprite_dict[key]
+    assert(raw_frame_number is int, "角色动画配置%s须为整数: sprite:%d" % [description, sprite_id])
+    var frame_number := int(raw_frame_number)
+    assert(frame_number >= 0, "角色动画配置%s不能小于0: sprite:%d frameNumber:%d" % [description, sprite_id, frame_number])
+    return frame_number
 
 func _parse_frame_number_list(
     raw_sprite_dict: Dictionary,

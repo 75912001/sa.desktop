@@ -7,15 +7,15 @@ const Proto := preload("res://proto/sa.pb.gd")
 # 分组只约束配置阶段的 ID 区间, 运行期仍按 ID 扁平查询并预挂载对应图集帧元数据.
 
 static var _item_groups := {
-    "item": [Proto.AssetIDRange.AssetIDRange_Item_Item_Start, Proto.AssetIDRange.AssetIDRange_Item_Item_End, false],
-    "weaponClaw": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_End, true],
-    "weaponAxe": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_End, true],
-    "weaponStaff": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_End, true],
-    "weaponSpear": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Spear_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Spear_End, true],
-    "weaponBow": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Bow_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Bow_End, true],
-    "weaponBoomerang": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Boomerang_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Boomerang_End, true],
-    "weaponThrowingAxe": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingAxe_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingAxe_End, true],
-    "weaponThrowingStone": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingStone_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingStone_End, true],
+    "item": [Proto.AssetIDRange.AssetIDRange_Item_Item_Start, Proto.AssetIDRange.AssetIDRange_Item_Item_End, false, Proto.CharacterWeaponType.CharacterWeaponType_Unknow],
+    "weaponClaw": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Claw],
+    "weaponAxe": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Axe],
+    "weaponStaff": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Stick],
+    "weaponSpear": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Spear_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Spear_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Spear],
+    "weaponBow": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Bow_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Bow_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Bow],
+    "weaponBoomerang": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Boomerang_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Boomerang_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Boomerang],
+    "weaponThrowingAxe": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingAxe_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingAxe_End, true, Proto.CharacterWeaponType.CharacterWeaponType_ThrowingAxe],
+    "weaponThrowingStone": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingStone_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_ThrowingStone_End, true, Proto.CharacterWeaponType.CharacterWeaponType_ThrowingStone],
 }
 
 class Entry extends RefCounted:
@@ -28,6 +28,16 @@ class Entry extends RefCounted:
     var atlas_name: String
     var cost: int
     var level: int
+    var profession: int
+    var other_damage: int
+    var other_defense: int
+    var suit_code: int
+    var weapon_type: int
+    var attack_number_min: int
+    var attack_number_max: int
+    var modifier_range_by_key: Dictionary[int, Vector2i] = {}
+    var magic_id: int
+    var magic_use_mp: int
     var attribute: int
     var attribute_value: int
     var use_target: String
@@ -50,6 +60,13 @@ class Entry extends RefCounted:
 
     func is_pet_loyalty_item() -> bool:
         return use_target == "pet" and use_loyalty > 0
+
+    func is_weapon() -> bool:
+        return weapon_type > Proto.CharacterWeaponType.CharacterWeaponType_Unknow and weapon_type < Proto.CharacterWeaponType.CharacterWeaponType_Max
+
+    func get_modifier_range(record_base_key: int) -> Vector2i:
+        var modifier_range: Vector2i = modifier_range_by_key.get(record_base_key, Vector2i.ZERO)
+        return modifier_range
 
     func get_texture() -> AtlasTexture:
         if sprite == 0:
@@ -132,6 +149,35 @@ func _load_group(group_name: String, group_entries: Dictionary) -> void:
         entry.effect_string = _parse_optional_string(item_data, "effectstring", item_id)
         entry.cost = _parse_non_negative_int(item_data.get("cost", 0), item_id, "cost")
         entry.level = _parse_non_negative_int(item_data.get("level", 0), item_id, "level")
+        entry.profession = _parse_non_negative_int(item_data.get("neprof", 0), item_id, "neprof")
+        assert(entry.profession <= Proto.CharacterProfession.CharacterProfession_Hunter, "道具职业限制无效: ID:%d neprof:%d" % [item_id, entry.profession])
+        entry.other_damage = _parse_int(item_data.get("otdmags", 0), item_id, "otdmags")
+        entry.other_defense = _parse_int(item_data.get("otdefcs", 0), item_id, "otdefcs")
+        entry.suit_code = _parse_non_negative_int(item_data.get("nsuit", 0), item_id, "nsuit")
+        entry.weapon_type = int(group_definition[3])
+        entry.attack_number_min = _parse_non_negative_int(item_data.get("attacknum_min", 0), item_id, "attacknum_min")
+        entry.attack_number_max = _parse_non_negative_int(item_data.get("attacknum_max", 0), item_id, "attacknum_max")
+        assert(entry.attack_number_min <= entry.attack_number_max, "道具攻击次数范围无效: ID:%d min:%d max:%d" % [item_id, entry.attack_number_min, entry.attack_number_max])
+        entry.modifier_range_by_key = {
+            Proto.EquipmentRecordBase.EquipmentRecordBase_AttackModifier: _parse_modifier_range(item_data, item_id, "attack"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_DefenceModifier: _parse_modifier_range(item_data, item_id, "defence"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_QuickModifier: _parse_modifier_range(item_data, item_id, "quick"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_MaxHPModifier: _parse_modifier_range(item_data, item_id, "hp"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_MaxMPModifier: _parse_modifier_range(item_data, item_id, "mp"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_LuckModifier: _parse_modifier_range(item_data, item_id, "luck"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_CharmModifier: _parse_modifier_range(item_data, item_id, "charm"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_AvoidModifier: _parse_modifier_range(item_data, item_id, "avoid"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_PoisonResistanceModifier: _parse_modifier_range(item_data, item_id, "poison"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_ParalysisResistanceModifier: _parse_modifier_range(item_data, item_id, "paralysis"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_SleepResistanceModifier: _parse_modifier_range(item_data, item_id, "sleep"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_StoneResistanceModifier: _parse_modifier_range(item_data, item_id, "stone"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_DrunkResistanceModifier: _parse_modifier_range(item_data, item_id, "drunk"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_ConfusionResistanceModifier: _parse_modifier_range(item_data, item_id, "confusion"),
+            Proto.EquipmentRecordBase.EquipmentRecordBase_CriticalModifier: _parse_modifier_range(item_data, item_id, "critical"),
+        }
+        entry.magic_id = _parse_non_negative_int(item_data.get("magicid", 0), item_id, "magicid")
+        entry.magic_use_mp = _parse_non_negative_int(item_data.get("magicusemp", 0), item_id, "magicusemp")
+        assert(entry.magic_id != 0 or entry.magic_use_mp == 0, "无附带魔法的道具不能配置魔法消耗: ID:%d magicusemp:%d" % [item_id, entry.magic_use_mp])
         entry.attribute = _parse_non_negative_int(item_data.get("attrib", 0), item_id, "attrib")
         entry.attribute_value = _parse_non_negative_int(item_data.get("attribvalue", 0), item_id, "attribvalue")
         assert(entry.attribute <= 4, "道具元素类型无效: ID:%d attrib:%d" % [item_id, entry.attribute])
@@ -308,6 +354,16 @@ func _parse_non_negative_int(value, item_id: int, field_name: String) -> int:
     var result := int(value)
     assert(result >= 0, "道具%s不能为负数: ID:%d value:%d" % [field_name, item_id, result])
     return result
+
+func _parse_int(value, item_id: int, field_name: String) -> int:
+    assert(value is int, "道具%s必须是整数: ID:%d value:%s" % [field_name, item_id, str(value)])
+    return int(value)
+
+func _parse_modifier_range(item_data: Dictionary, item_id: int, field_name: String) -> Vector2i:
+    var minimum := _parse_int(item_data.get("%s_min" % field_name, 0), item_id, "%s_min" % field_name)
+    var maximum := _parse_int(item_data.get("%s_max" % field_name, 0), item_id, "%s_max" % field_name)
+    assert(minimum <= maximum, "道具属性范围无效: ID:%d field:%s min:%d max:%d" % [item_id, field_name, minimum, maximum])
+    return Vector2i(minimum, maximum)
 
 func _parse_positive_use_value(value, item_id: int, effect_name: String) -> int:
     assert(value is int, "道具使用%s必须是整数: ID:%d value:%s" % [effect_name, item_id, str(value)])
