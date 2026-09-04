@@ -35,7 +35,7 @@ menu:
 
 setting:
   # setting 保存托盘 `设置...` 的本地 UI 状态和角色级本地战斗策略.
-  # setting.window.scale/opacity, login.hide_stoneage 和 login.click_through 控制设置窗口里的主窗口行为.
+  # setting.window.scale/opacity/display_mode 控制全部独立角色窗口的共享行为.
   # login.auto_login 只作为启动自动登入配置保留, 当前设置窗口不再提供对应复选框.
   # login.server_url/email/password 由 `设置... -> 全局 -> 登入` 编辑, 并被手动登入和启动自动登入流程读取.
   # login.password 是开发期明文密码, 会被复制到本地 tray.yaml 并整体写回; 不要在生产环境提交真实用户密码.
@@ -45,8 +45,8 @@ setting:
     scale: 1.0
     # 内容透明度, 0.1 表示 10%, 1.0 表示 100%.
     opacity: 1.0
-    # 游戏页显示模式. 默认加载 v2 玛丽娜丝村长家; 透明背景继续作为可切换选项.
-    map_display_mode: "玛丽娜丝村"
+    # 全局显示模式只能取正常、透明、鼠标穿透或隐藏; 默认显示角色场景和地图背景.
+    display_mode: "正常"
   login:
     # login HTTP 服务地址, 在 `设置... -> 全局 -> 登入` 中编辑; 只填写 base URL, 不包含 /api/login/emailSession.
     server_url: "http://127.0.0.1:30401"
@@ -55,11 +55,8 @@ setting:
     password: "111111"
     # 设为 true 后会在启动时使用 `设置... -> 全局 -> 登入` 的 server_url/email/password 完整执行 login HTTP -> gateway TCP -> AccountRecord 流程.
     auto_login: false
-    mute_sound: true
-    # 勾选 `隐藏石器` 后立即最小化隐藏主窗口, 取消勾选后恢复显示.
-    hide_stoneage: false
-    # 是否启用鼠标穿透; 用户通过设置窗口勾选后会写回.
-    click_through: false
+  audio:
+    characters: []
   combat:
     show_exp: true
     # 旧账号级快速战斗和人物策略升级后进入 default, 新角色首次修改前继承这里的值.
