@@ -9,6 +9,22 @@ class Entry extends RefCounted:
 	var id: int
 	var name: String
 	var description: String
+	# cost字段是否存在决定宠物能否学习; cost=0仍是明确配置的免费技能.
+	var pet_learnable: bool
+	var cost: int
+	# 非连续攻击为0, 连续攻击保存服务端权威段数1-10.
+	var continuation_attack_segment_count: int
+	# 非一击必杀倍率为0; 实际伤害和闪避结算由服务端执行.
+	var mighty_attack_damage_multiplier: int
+	var mighty_attack_target_dodge_bonus: int
+	# 普通中毒的行动次数用于识别已接入技能; 实际附毒和扣血均读取服务端结果.
+	var poison_attack_duration_actions: int
+	var poison_attack_percent_modifier: int
+	# 蓄力回合数用于识别突击技能; 跨回合计数和释放时点只由服务端决定.
+	var charge_attack_rounds: int
+	var charge_attack_percent_modifier: int
+	# 手下留情只标记选招能力, 留1HP及0伤害命中结果由服务端结算.
+	var show_mercy: bool
 
 	func show() -> String:
 		return name
@@ -40,6 +56,102 @@ func load() -> void:
 		assert(not entry.name.is_empty(), "技能名称为空: ID:%d" % entry.id)
 		entry.description = str(skill_data.get("description", ""))
 		assert(not entry.description.is_empty(), "技能描述为空: ID:%d" % entry.id)
+
+		entry.pet_learnable = skill_data.has("cost")
+		entry.cost = 0
+		if entry.pet_learnable:
+			var raw_cost = skill_data["cost"]
+			assert(raw_cost is int, "技能 cost 必须为非负整数: ID:%d" % entry.id)
+			entry.cost = int(raw_cost)
+			assert(entry.cost >= 0, "技能 cost 不能为负数: ID:%d" % entry.id)
+
+		entry.continuation_attack_segment_count = 0
+		assert(
+			int(skill_data.has("continuationAttack")) + int(skill_data.has("mightyAttack")) \
+				+ int(skill_data.has("poisonAttack")) + int(skill_data.has("chargeAttack")) + int(skill_data.has("showMercy")) <= 1,
+			"技能 continuationAttack, mightyAttack, poisonAttack, chargeAttack 和 showMercy 互斥: ID:%d" % entry.id
+		)
+		if skill_data.has("continuationAttack"):
+			var continuation_attack = skill_data["continuationAttack"]
+			assert(continuation_attack is Dictionary, "技能 continuationAttack 必须为对象: ID:%d" % entry.id)
+			var continuation_attack_data := continuation_attack as Dictionary
+			assert(continuation_attack_data.has("segmentCount"), "连续攻击缺少 segmentCount: ID:%d" % entry.id)
+			var raw_segment_count = continuation_attack_data["segmentCount"]
+			assert(raw_segment_count is int, "连续攻击 segmentCount 必须为整数: ID:%d" % entry.id)
+			entry.continuation_attack_segment_count = int(raw_segment_count)
+			assert(
+				entry.continuation_attack_segment_count >= 1 and entry.continuation_attack_segment_count <= 10,
+				"连续攻击 segmentCount 超出1至10范围: ID:%d" % entry.id
+			)
+
+		entry.mighty_attack_damage_multiplier = 0
+		entry.mighty_attack_target_dodge_bonus = 0
+		if skill_data.has("mightyAttack"):
+			var mighty_attack = skill_data["mightyAttack"]
+			assert(mighty_attack is Dictionary, "技能 mightyAttack 必须为对象: ID:%d" % entry.id)
+			var mighty_attack_data := mighty_attack as Dictionary
+			var raw_multiplier = mighty_attack_data.get("damageMultiplier")
+			var raw_dodge_bonus = mighty_attack_data.get("targetDodgeBonus")
+			assert(raw_multiplier is int, "一击必杀 damageMultiplier 必须为整数: ID:%d" % entry.id)
+			assert(raw_dodge_bonus is int, "一击必杀 targetDodgeBonus 必须为整数: ID:%d" % entry.id)
+			entry.mighty_attack_damage_multiplier = int(raw_multiplier)
+			entry.mighty_attack_target_dodge_bonus = int(raw_dodge_bonus)
+			assert(
+				entry.mighty_attack_damage_multiplier >= 1 and entry.mighty_attack_damage_multiplier <= 655,
+				"一击必杀 damageMultiplier 超出1至655范围: ID:%d" % entry.id
+			)
+			assert(
+				entry.mighty_attack_target_dodge_bonus >= 0 and entry.mighty_attack_target_dodge_bonus <= 32767,
+				"一击必杀 targetDodgeBonus 超出0至32767范围: ID:%d" % entry.id
+			)
+
+		entry.poison_attack_duration_actions = 0
+		entry.poison_attack_percent_modifier = 0
+		if skill_data.has("poisonAttack"):
+			var poison_attack = skill_data["poisonAttack"]
+			assert(poison_attack is Dictionary, "技能 poisonAttack 必须为对象: ID:%d" % entry.id)
+			var poison_attack_data := poison_attack as Dictionary
+			var raw_duration = poison_attack_data.get("durationActions")
+			var raw_attack_modifier = poison_attack_data.get("attackPercentModifier")
+			assert(raw_duration is int, "猛毒攻击 durationActions 必须为整数: ID:%d" % entry.id)
+			assert(raw_attack_modifier is int, "猛毒攻击 attackPercentModifier 必须为整数: ID:%d" % entry.id)
+			entry.poison_attack_duration_actions = int(raw_duration)
+			entry.poison_attack_percent_modifier = int(raw_attack_modifier)
+			assert(
+				entry.poison_attack_duration_actions >= 1 and entry.poison_attack_duration_actions <= 32767,
+				"猛毒攻击 durationActions 超出1至32767范围: ID:%d" % entry.id
+			)
+			assert(
+				entry.poison_attack_percent_modifier >= -100 and entry.poison_attack_percent_modifier <= 0,
+				"猛毒攻击 attackPercentModifier 超出-100至0范围: ID:%d" % entry.id
+			)
+
+		entry.charge_attack_rounds = 0
+		entry.charge_attack_percent_modifier = 0
+		if skill_data.has("chargeAttack"):
+			var charge_attack = skill_data["chargeAttack"]
+			assert(charge_attack is Dictionary, "技能 chargeAttack 必须为对象: ID:%d" % entry.id)
+			var charge_attack_data := charge_attack as Dictionary
+			var raw_rounds = charge_attack_data.get("chargeRounds")
+			var raw_attack_modifier = charge_attack_data.get("attackPercentModifier")
+			assert(raw_rounds is int, "突击 chargeRounds 必须为整数: ID:%d" % entry.id)
+			assert(raw_attack_modifier is int, "突击 attackPercentModifier 必须为整数: ID:%d" % entry.id)
+			entry.charge_attack_rounds = int(raw_rounds)
+			entry.charge_attack_percent_modifier = int(raw_attack_modifier)
+			assert(
+				entry.charge_attack_rounds >= 1 and entry.charge_attack_rounds <= 10,
+				"突击 chargeRounds 超出1至10范围: ID:%d" % entry.id
+			)
+			assert(
+				entry.charge_attack_percent_modifier >= 0 and entry.charge_attack_percent_modifier <= 32767,
+				"突击 attackPercentModifier 超出0至32767范围: ID:%d" % entry.id
+			)
+
+		entry.show_mercy = skill_data.has("showMercy")
+		if entry.show_mercy:
+			var show_mercy = skill_data["showMercy"]
+			assert(show_mercy is Dictionary, "技能 showMercy 必须为空对象: ID:%d" % entry.id)
+			assert((show_mercy as Dictionary).is_empty(), "手下留情 showMercy 不接受参数: ID:%d" % entry.id)
 
 		_by_id[entry.id] = entry
 

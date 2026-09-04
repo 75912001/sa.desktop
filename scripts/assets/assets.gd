@@ -19,9 +19,9 @@ class FrameTable extends RefCounted:
             assert(atlas != null, "图集资源不存在: %s" % atlas_path)
         return atlas
 
-# 宠物名称 -> FrameTable.
-# 文件名已经包含系别、宠物名称和 sprite ID, 配置装配阶段使用唯一宠物名称绑定业务宠物 ID.
-var pet_frame_table_by_name: Dictionary[String, FrameTable] = {}
+# sprite ID -> FrameTable.
+# 文件名已经包含系别、宠物名称和 sprite ID, 配置装配阶段使用唯一 sprite ID 绑定宠物动画资源.
+var pet_frame_table_by_sprite_id: Dictionary[int, FrameTable] = {}
 
 # 角色 ID -> FrameTable.
 # Dictionary[int, FrameTable] 的 int 表示角色 ID.
@@ -43,7 +43,7 @@ var frame_table_by_atlas: Dictionary[String, FrameTable] = {}
 var common_frame_table_by_name: Dictionary[String, FrameTable] = {}
 
 # `item/...` 图集路径 -> FrameTable.
-# 完整扫描结果用于 item.yaml 引用校验和多余资源报告.
+# 完整扫描结果用于 item.yaml 和 item.weapon.yaml 引用校验和多余资源报告.
 var item_frame_table_by_name: Dictionary[String, FrameTable] = {}
 
 # 通用 frame ID -> 所属 FrameTable.
@@ -56,7 +56,7 @@ var bestiary_pet_frame_table: FrameTable
 # 统一加载当前 assets 下所有运行期动画资源.
 # 当前包含宠物、角色、通用精灵、宠物图鉴和道具图集; 每帧 offset 都内联在 `.tpsheet` sprite 中.
 func load() -> void:
-    pet_frame_table_by_name = _load_pet_resource_frames(Constants.ASSET_PET_DIR, "宠物")
+    pet_frame_table_by_sprite_id = _load_pet_resource_frames(Constants.ASSET_PET_DIR, "宠物")
     character_frame_table_by_id = _load_character_resource_frames(Constants.ASSET_CHARACTER_DIR, "角色")
     _load_character_mount_resource_frames(Constants.ASSET_CHARACTER_DIR, "角色骑宠")
     frame_table_by_atlas.clear()
@@ -150,11 +150,11 @@ func _load_named_resource_frames(asset_dir: String, atlas_name: String, resource
     return frame_table
 
 # 扫描宠物资源目录, 文件名固定为 `{系别}.{宠物名}.{sprite_id}.png/.tpsheet`.
-func _load_pet_resource_frames(asset_dir: String, label: String) -> Dictionary[String, FrameTable]:
-    var frame_table_by_pet_name: Dictionary[String, FrameTable] = {}
+func _load_pet_resource_frames(asset_dir: String, label: String) -> Dictionary[int, FrameTable]:
+    var frame_table_by_sprite_id: Dictionary[int, FrameTable] = {}
     var file_names := _list_resource_file_names(asset_dir, label)
     var png_data_by_base: Dictionary[String, Dictionary] = {}
-    var pet_names: Dictionary[String, bool] = {}
+
     var sprite_ids: Dictionary[int, bool] = {}
 
     for current_file_name in file_names:
@@ -169,10 +169,10 @@ func _load_pet_resource_frames(asset_dir: String, label: String) -> Dictionary[S
         var sprite_id := int(resource_data["sprite_id"])
 
         assert(not png_data_by_base.has(resource_base), "%s PNG 资源基名重复: %s" % [label, resource_base])
-        assert(not pet_names.has(pet_name), "%s PNG 宠物名称重复: %s" % [label, pet_name])
+
         assert(not sprite_ids.has(sprite_id), "%s PNG sprite ID 重复: %d" % [label, sprite_id])
         png_data_by_base[resource_base] = resource_data
-        pet_names[pet_name] = true
+
         sprite_ids[sprite_id] = true
 
     for current_file_name in file_names:
@@ -195,15 +195,14 @@ func _load_pet_resource_frames(asset_dir: String, label: String) -> Dictionary[S
         frame_table.resource_name = pet_name
         frame_table.atlas_path = "%s/%s.png" % [asset_dir, resource_base]
         frame_table.frame_by_id = frame_by_id
-        frame_table_by_pet_name[pet_name] = frame_table
+        frame_table_by_sprite_id[sprite_id] = frame_table
 
     assert(not png_data_by_base.is_empty(), "%s资源目录没有加载到任何 PNG: %s" % [label, asset_dir])
     for raw_resource_data in png_data_by_base.values():
         var resource_data := raw_resource_data as Dictionary
-        var pet_name := str(resource_data["pet_name"])
         var sprite_id := int(resource_data["sprite_id"])
-        assert(frame_table_by_pet_name.has(pet_name), "%s资源不完整: sprite:%d missing:[tpsheet]" % [label, sprite_id])
-    return frame_table_by_pet_name
+        assert(frame_table_by_sprite_id.has(sprite_id), "%s资源不完整: sprite:%d missing:[tpsheet]" % [label, sprite_id])
+    return frame_table_by_sprite_id
 
 # 扫描角色资源目录, 文件名固定为 `{角色名}.{角色ID}.png/.tpsheet`.
 func _load_character_resource_frames(asset_dir: String, label: String) -> Dictionary[int, FrameTable]:

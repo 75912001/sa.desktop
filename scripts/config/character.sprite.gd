@@ -19,7 +19,6 @@ const THROW_RELEASE_FRAME_NUMBER_KEY := "throwReleaseFrameNumber"
 const THROW_ACTION_SOUND_FRAME_NUMBER_LIST_KEY := "throwActionSoundFrameNumberList"
 const THROW_ACTION_SOUND_ID_LIST_KEY := "throwActionSoundIdList"
 const THROW_ACTION_SOUND_IDS := [4]
-const COMBAT_RADIUS_KEY := "combatRadius"
 const FRAMES_PER_SECOND_BY_ACTION_KEY := "framesPerSecondByAction"
 const FRAMES_PER_SECOND_ACTION_KEYS := [
     "attack", "wave", "faint", "hurt", "defense", "sad", "angry",
@@ -44,8 +43,6 @@ class PlayInfo extends RefCounted:
 
 class Entry extends RefCounted:
     var id: int
-    # 当前显示资源以脚底锚点为圆心的战斗占位半径, 单位为像素.
-    var combat_radius: int
     # Vector2i(direction, action) -> PlayInfo.
     var direction_action_frames: Dictionary[Vector2i, PlayInfo] = {}
 
@@ -70,7 +67,6 @@ func load() -> void:
         var sprite_id := int(raw_sprite_dict.get("id", -1))
         assert(sprite_id >= 0, "角色动画配置 ID 不能小于0: %d" % sprite_id)
         assert(not _by_id.has(sprite_id), "角色动画配置 ID 重复: %d" % sprite_id)
-        var combat_radius := _parse_combat_radius(raw_sprite_dict, sprite_id)
         var configured_frames_per_second_by_action := _parse_frames_per_second_by_action(raw_sprite_dict, sprite_id)
         var configured_throw_release_frame_number := _parse_non_negative_frame_number(
             raw_sprite_dict,
@@ -196,7 +192,7 @@ func load() -> void:
         for raw_direction_key in raw_sprite_dict.keys():
             var direction_key := str(raw_direction_key)
             if direction_key == "id" \
-                or direction_key == COMBAT_RADIUS_KEY \
+                or direction_key == "testStatus" \
                 or direction_key == FRAMES_PER_SECOND_BY_ACTION_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_ID_LIST_KEY \
@@ -297,7 +293,6 @@ func load() -> void:
 
         var sprite := Entry.new()
         sprite.id = sprite_id
-        sprite.combat_radius = combat_radius
         sprite.direction_action_frames = direction_action_frames
         _by_id[sprite_id] = sprite
 
@@ -316,14 +311,6 @@ func has_id(sprite_id: int) -> bool:
 
 func get_by_id(sprite_id: int) -> Entry:
     return _by_id.get(sprite_id, null) as Entry
-
-func _parse_combat_radius(raw_sprite_dict: Dictionary, sprite_id: int) -> int:
-    assert(raw_sprite_dict.has(COMBAT_RADIUS_KEY), "角色动画配置缺少 combatRadius: sprite:%d" % sprite_id)
-    var raw_combat_radius = raw_sprite_dict[COMBAT_RADIUS_KEY]
-    assert(raw_combat_radius is int, "角色动画配置 combatRadius 必须为整数: sprite:%d value:%s" % [sprite_id, str(raw_combat_radius)])
-    var combat_radius := int(raw_combat_radius)
-    assert(combat_radius > 0, "角色动画配置 combatRadius 必须大于0: sprite:%d value:%d" % [sprite_id, combat_radius])
-    return combat_radius
 
 func _parse_frames_per_second_by_action(raw_sprite_dict: Dictionary, sprite_id: int) -> Dictionary:
     assert(raw_sprite_dict.has(FRAMES_PER_SECOND_BY_ACTION_KEY), "角色动画配置缺少 framesPerSecondByAction: sprite:%d" % sprite_id)

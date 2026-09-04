@@ -8,8 +8,9 @@ class Entry extends RefCounted:
     var id: int
     # atlas 是相对 assets 的 `common/...` 无扩展名路径.
     var atlas_name: String
-    # Array[int] 中的 int 是所选 `.tpsheet` 的 frameid. 通用精灵默认按8 FPS播放,
-    # 受击火花和暴击星星由表现控制器按60Hz逐项消费, 重复帧直接表示图片持续的渲染帧数.
+    # Array[int] 中的 int 是所选 .tpsheet 的 frameid. 动画通用精灵默认按8 FPS播放,
+    # 受击火花和暴击星星由表现控制器按60Hz逐项消费, 中毒序列同样以60Hz播放;
+    # 战斗数值等静态帧组由业务按索引取帧.
     var frame_ids: Array[int] = []
     # assemble() 挂载已校验的资源表, 播放器由条目取得正确 atlas 和帧索引.
     var frame_table: AssetsConfig.FrameTable

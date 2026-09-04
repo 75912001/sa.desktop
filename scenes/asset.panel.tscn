@@ -1031,6 +1031,159 @@ layout_mode = 2
 text = "调试功能: 通过现有 GM 命令增加到当前在线角色的随身道具中."
 autowrap_mode = 2
 
+[node name="MapPage" type="Control" parent="OuterMargin/AssetTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MapMargin" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="TrainingMapRow" type="HBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="TrainingMapPanel" type="PanelContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 0)
+layout_mode = 2
+
+[node name="TrainingMapMargin" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 7
+
+[node name="TrainingMapScroll" type="ScrollContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="TrainingMapTree" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="TestMapFamilyButton" type="Button" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+toggle_mode = true
+text = "▶ 测试地图"
+
+[node name="TestMapChildren" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 14
+
+[node name="TestMapList" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree/TestMapChildren"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TrainingMapFamilyButton" type="Button" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+toggle_mode = true
+text = "▶ 练级"
+
+[node name="TrainingMapChildren" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 14
+
+[node name="TrainingMapList" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree/TrainingMapChildren"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TaskMapFamilyButton" type="Button" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+toggle_mode = true
+text = "▶ 任务地图"
+
+[node name="TaskMapChildren" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 14
+
+[node name="TaskMapList" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/TrainingMapPanel/TrainingMapMargin/TrainingMapScroll/TrainingMapTree/TaskMapChildren"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CurrentMapPanel" type="PanelContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CurrentMapMargin" type="MarginContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 9
+
+[node name="CurrentMapVBox" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="CurrentMapTitle" type="Label" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox" groups=["asset_primary_text"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "当前地图"
+vertical_alignment = 1
+
+[node name="CurrentMapRosterStack" type="Control" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CurrentMapEmpty" type="CenterContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox/CurrentMapRosterStack"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CurrentMapEmptyLabel" type="Label" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox/CurrentMapRosterStack/CurrentMapEmpty" groups=["asset_secondary_text"]]
+unique_name_in_owner = true
+layout_mode = 2
+text = "当前未进入练级地图"
+
+[node name="CurrentMapRosterScroll" type="ScrollContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox/CurrentMapRosterStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="CurrentMapRoster" type="VBoxContainer" parent="OuterMargin/AssetTabs/MapPage/MapMargin/TrainingMapRow/CurrentMapPanel/CurrentMapMargin/CurrentMapVBox/CurrentMapRosterStack/CurrentMapRosterScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
 [node name="CombatLogPage" type="Control" parent="OuterMargin/AssetTabs"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -1447,16 +1600,6 @@ layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 columns = 2
-
-[node name="CatalogLevel1SpawnTitle" type="Label" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogPetInfoGrid" groups=["asset_secondary_text"]]
-layout_mode = 2
-text = "1级出生地"
-
-[node name="CatalogPetLevel1SpawnLabel" type="Label" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogPetInfoGrid" groups=["asset_primary_text"]]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 2
 
 [node name="CatalogSkillTitle" type="Label" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogPetInfoGrid" groups=["asset_secondary_text"]]
 layout_mode = 2

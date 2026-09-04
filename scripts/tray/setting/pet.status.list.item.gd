@@ -62,9 +62,6 @@ func set_selected(selected: bool) -> void:
     if is_node_ready():
         _apply_visual_state()
 
-func get_status_button_rect() -> Rect2:
-    return Rect2(status_button.global_position, status_button.size)
-
 func _apply_visual_state() -> void:
     var normal_color := SELECTED_COLOR if _selected else PANEL_COLOR
     var normal_border := SELECTED_BORDER_COLOR if _selected else BORDER_COLOR

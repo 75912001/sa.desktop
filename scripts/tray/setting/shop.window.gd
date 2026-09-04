@@ -675,6 +675,8 @@ func _on_primary_category_changed(category_index: int) -> void:
 		return
 	weapon_category_tabs.visible = category_index == 0
 	current_item_group_name = WEAPON_GROUP_NAMES[weapon_category_tabs.current_tab] if category_index == 0 else ""
+	if category_index == 2:
+		current_item_group_name = "accessory"
 	_reset_category_state()
 
 func _on_weapon_category_changed(category_index: int) -> void:
@@ -756,7 +758,7 @@ func _on_purchase_pressed() -> void:
 		return
 	_purchase_feedback_message = ""
 	_purchase_feedback_error = false
-	GTray.purchase_shop_item(character_uuid, selected_item_id, purchase_quantity, int(entry.cost))
+	GTray.purchase_shop_item(character_uuid, selected_item_id, purchase_quantity)
 	_refresh_items()
 
 func _on_shop_purchase_completed(completed_character_uuid: int, item_id: int, quantity: int, total_cost: int, _affected_item_id: int, _affected_item_count: int) -> void:

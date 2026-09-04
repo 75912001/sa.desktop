@@ -88,9 +88,9 @@ func _format_start_unit(unit, label: String) -> String:
     var equipment_ids: Array[String] = []
     var equipment_record = unit.get_equipment()
     var equipped_items = [] if equipment_record == null else [
-        equipment_record.get_necklace(),
+        equipment_record.get_accessory1(),
         equipment_record.get_helmet(),
-        equipment_record.get_ring(),
+        equipment_record.get_accessory2(),
         equipment_record.get_weapon(),
         equipment_record.get_chest(),
         equipment_record.get_shield(),
@@ -473,5 +473,7 @@ func _unit_leave_reason_text(value: int) -> String:
             return "战败"
         GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Intimidated:
             return "被恐吓"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Detached:
+            return "脱离"
         _:
             return "未知(%d)" % value

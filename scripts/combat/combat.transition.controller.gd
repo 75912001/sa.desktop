@@ -4,7 +4,7 @@ extends Node
 const LOGICAL_WINDOW_SIZE := Vector2i(800, 600)
 const TRANSITION_LAYER := 1000
 const ENTER_SOUND_ID := 0xd7
-const ENTER_SOUND: AudioStream = preload("res://assets/sound/sas_15.wav")
+const ENTER_SOUND: AudioStream = preload("res://assets/audio/sfx/sas_15.wav")
 
 const ENTER_COLUMN_COUNT := 8
 const ENTER_ROW_COUNT := 6
@@ -35,19 +35,20 @@ func _ready() -> void:
     random_number_generator.randomize()
     set_process(false)
 
-# 截取当前主窗口矩形下方的桌面图像. Windows 透明窗口不会稳定出现在该接口返回值中,
+# 截取当前所属窗口矩形下方的桌面图像. Windows 透明窗口不会稳定出现在该接口返回值中,
 # 因此业务前景由 compose_desktop_with_current_viewport() 单独读取并按 alpha 合成.
 func capture_desktop_window() -> Image:
     if not DisplayServer.has_feature(DisplayServer.FEATURE_SCREEN_CAPTURE):
         push_warning("当前显示后端不支持屏幕采集, 跳过战斗转场.")
         return null
 
-    var window_size := DisplayServer.window_get_size()
+    var host_window := get_window()
+    var window_size := host_window.size
     if window_size.x <= 0 or window_size.y <= 0:
-        push_warning("主窗口尺寸无效, 跳过战斗转场: %s" % str(window_size))
+        push_warning("角色窗口尺寸无效, 跳过战斗转场: %s" % str(window_size))
         return null
 
-    var window_rect := Rect2i(DisplayServer.window_get_position(), window_size)
+    var window_rect := Rect2i(host_window.position, window_size)
     var desktop_image := DisplayServer.screen_get_image_rect(window_rect)
     if desktop_image == null or desktop_image.is_empty() or desktop_image.get_size() != window_size:
         push_warning(
@@ -101,13 +102,13 @@ func capture_composited_window() -> Image:
     return compose_desktop_with_current_viewport(desktop_image)
 
 # 进入战斗: 8x6 旧画面随机下落, 黑场停留, 再由同一张截图从上方随机拼回.
-func play_enter(snapshot: Image) -> bool:
+func play_enter(snapshot: Image, sound_enabled: bool = false) -> bool:
     cancel()
     var generation := operation_generation
     if not _begin_transition(snapshot):
         return false
 
-    _play_enter_sound()
+    _play_enter_sound(sound_enabled)
     _build_grid_tiles(ENTER_COLUMN_COUNT, ENTER_ROW_COUNT, ENTER_TILE_SIZE, Vector2.ZERO)
     _animate_enter_tiles_out()
     await get_tree().create_timer(ENTER_PHASE_SECONDS).timeout
@@ -179,7 +180,7 @@ func _process(_delta: float) -> void:
         set_process(false)
         return
 
-    var window_size := DisplayServer.window_get_size()
+    var window_size := get_window().size
     transition_root.scale = Vector2(
         float(window_size.x) / float(LOGICAL_WINDOW_SIZE.x),
         float(window_size.y) / float(LOGICAL_WINDOW_SIZE.y)
@@ -224,11 +225,9 @@ func _replace_transition_texture(snapshot: Image) -> bool:
     return transition_texture != null
 
 # 原版客户端在普通地图切入战斗状态时立即播放全局音效ID 0xd7,
-# 对应data/se/sas_15.wav. 后台战斗不经过本控制器, 因此不会误播转场音效.
-func _play_enter_sound() -> void:
-    var setting_state := GTrayConfig.get_setting_state()
-    var login_state := setting_state["login"] as Dictionary
-    if bool(login_state["mute_sound"]):
+# 对应data/se/sas_15.wav. 当前角色是否播放由自己的“声音”设置决定, 与窗口焦点无关.
+func _play_enter_sound(sound_enabled: bool) -> void:
+    if not sound_enabled:
         return
 
     assert(ENTER_SOUND != null, "进入战斗音效资源不存在: soundId=%d." % ENTER_SOUND_ID)

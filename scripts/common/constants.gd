@@ -11,6 +11,13 @@ extends RefCounted
 # 配置表中的字符串 key 只允许在具体解析边界写死并转换为枚举, 不在公共常量中扩散.
 const Proto := preload("res://proto/sa.pb.gd")
 
+# 当前开放的装备位及其协议字段, 用于目标部位读写和背包拖放; 两个首饰位共用六类首饰.
+const CHARACTER_EQUIPMENT_SLOT_FIELDS := {
+    Proto.EquipmentType.EquipmentType_Weapon: "weapon",
+    Proto.EquipmentType.EquipmentType_Accessory1: "accessory1",
+    Proto.EquipmentType.EquipmentType_Accessory2: "accessory2",
+}
+
 # 配置文件路径由 ConfigManager 统一读取.
 # 这些 YAML 是运行时配置源数据, 必须保持标准空格缩进; 读取阶段不修正 tab 缩进.
 # `res://` 表示 Godot 项目根目录, 所以下面的路径对应项目内的 config 目录.
@@ -23,6 +30,11 @@ const CONFIG_COMMON_SPRITE_PATH := "res://config/common.sprite.yaml"
 const CONFIG_EXP_PATH := "res://config/exp.yaml"
 const CONFIG_INFORMATION_PATH := "res://config/information.yaml"
 const CONFIG_ITEM_PATH := "res://config/item.yaml"
+const CONFIG_ITEM_WEAPON_PATH := "res://config/item.weapon.yaml"
+const CONFIG_ITEM_ACCESSORY_PATH := "res://config/item.accessory.yaml"
+const CONFIG_REWARD_PATH := "res://config/reward.yaml"
+const CONFIG_TASK_PATH := "res://config/task.yaml"
+const CONFIG_ENEMY_GROUP_PATH := "res://config/enemy.group.yaml"
 
 # 配置文件分为两类:
 # - `config/tray.yaml.tpl` 是入库模板, 保存完整注释, 字段契约和首启配置.
@@ -129,7 +141,7 @@ const PET_ACTION_BY_KEY := {
 
 # 宠物资源目录由 AssetsConfig, 宠物动画构建器和测试页共用.
 # 每个宠物使用同基名的 PNG 和 .tpsheet, 文件名格式为 `{系别}.{宠物名}.{sprite_id}`, 每帧 offset 内联在 `.tpsheet` 中.
-# AssetsConfig 会扫描 ASSET_PET_DIR 并按唯一宠物名称把图集绑定到 ConfigPet.Entry.
+# AssetsConfig 会扫描 ASSET_PET_DIR 并按唯一 sprite ID 把图集绑定到 ConfigPet.Entry.
 const ASSET_PET_DIR := "res://assets/pet"
 
 # 角色资源目录由 AssetsConfig, 角色播放缓存和测试页共用.
@@ -142,7 +154,7 @@ const ASSET_CHARACTER_DIR := "res://assets/character"
 const ASSET_ROOT_DIR := "res://assets"
 const ASSET_COMMON_DIR := "res://assets/common"
 
-# 道具图集使用相对 assets 的 `item/...` 无扩展名路径, 由 item.yaml 的非零 sprite 条目引用.
+# 道具图集使用相对 assets 的 `item/...` 无扩展名路径, 由普通道具, 武器和首饰配置的非零 sprite 条目引用.
 const ASSET_ITEM_DIR := "res://assets/item"
 
 # 宠物图鉴复用 assets/common 扫描得到的 TexturePacker 帧表, pet.yaml 的 bestiary 字段直接引用其中的 frameid.

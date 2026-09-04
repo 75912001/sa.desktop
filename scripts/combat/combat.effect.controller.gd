@@ -6,12 +6,17 @@ extends Node2D
 
 # 测试、调试层可订阅实际创建的特效实例, 业务编排不依赖该信号反推状态.
 signal effect_spawned(effect_id: int, player: CombatEffectPlayer)
+# 特效只发布原版帧音效请求, 音量开关、声像和同ID冷却仍由战斗场景统一处理.
+signal sound_requested(sound_id: int, target_x: float)
 
 const EFFECT_CRITICAL := 8723
 const EFFECT_DEFENSE_HIT := 8726
 const EFFECT_NORMAL_HIT := 8729
+const EFFECT_STATUS_HIT := 8732
+const EFFECT_COUNTER_PROMPT := 8815
 const EFFECT_GUARD_PROMPT := 8818
 const EFFECT_MISS_PROMPT := 8812
+const EFFECT_GUARD_BREAK_PROMPT := 8822
 const EFFECT_DEATH_STAR := 8570
 const EFFECT_STONE := 8626
 const EFFECT_PARALYSIS := 8622
@@ -19,6 +24,9 @@ const EFFECT_DRUNK := 8615
 const EFFECT_SLEEP := 8610
 const EFFECT_CONFUSION := 8608
 const EFFECT_POISON := 8605
+# 原版446的16项每项15次14ms更新, 总计3360ms; YAML按60Hz量化为202项.
+const POISON_RENDER_FRAMES_PER_SECOND := 60.0
+const POISON_SOUND_ID := 1
 const EFFECT_ELEMENT_REVERSE := 8632
 const EFFECT_CAST := 7004
 const EFFECT_HEAL_SMALL := 7033
@@ -30,8 +38,8 @@ const EFFECT_MIRROR := 7026
 const EFFECT_GUARD_SPIRIT := 7029
 const EFFECT_LIGHT_SPIRIT := 7047
 
-# 原版 Guard 提示状态机依次执行12次递减、12次递增和60次寿命倒计时.
-const ORIGINAL_GUARD_PROMPT_UPDATES := 84
+# 原版固定战斗提示状态机依次执行12次递减、12次递增和60次寿命倒计时.
+const ORIGINAL_FIXED_PROMPT_UPDATES := 84
 const ORIGINAL_MISS_PROMPT_MOVE_UPDATES := 12
 const ORIGINAL_MISS_PROMPT_HOLD_UPDATES := 60
 const ORIGINAL_MISS_PROMPT_INITIAL_SPEED_CODE := 24
@@ -52,12 +60,13 @@ enum AnchorMode {
     HEAD,
     CENTER,
     FOOT,
+    FIXED_HEAD,
 }
 
 # 支持的服务端状态 ID 只映射到已经确认过的表现资源.
 # 未列出的状态仍由 CombatScene 应用业务 delta, 这里只拒绝猜测错误动画.
 const STATUS_PRESENTATION := {
-    1: {"effect_id": EFFECT_POISON, "anchor_mode": AnchorMode.HEAD, "head_order": 3, "hold_last": false},
+    1: {"effect_id": EFFECT_POISON, "anchor_mode": AnchorMode.FIXED_HEAD, "head_order": -1, "hold_last": false},
     2: {"effect_id": EFFECT_PARALYSIS, "anchor_mode": AnchorMode.FOOT, "head_order": -1, "hold_last": false},
     3: {"effect_id": EFFECT_SLEEP, "anchor_mode": AnchorMode.HEAD, "head_order": 1, "hold_last": false},
     4: {"effect_id": EFFECT_STONE, "anchor_mode": AnchorMode.HEAD, "head_order": 0, "hold_last": true},
@@ -68,7 +77,7 @@ const STATUS_PRESENTATION := {
 var _persistent_by_key: Dictionary = {}
 var _death_orbit_by_token: Dictionary = {}
 var _hit_effects: Array[Dictionary] = []
-var _guard_prompts: Array[Dictionary] = []
+var _fixed_prompts: Array[Dictionary] = []
 var _miss_prompts: Array[Dictionary] = []
 var _critical_bursts: Array[Dictionary] = []
 
@@ -92,21 +101,35 @@ func spawn_hold_last(effect_id: int, anchor: Vector2, target_z_index: int) -> Co
     effect_spawned.emit(effect_id, player)
     return player
 
+# 8815 Counter! 复用固定提示, 静止显示84次原版14ms逻辑更新后销毁.
+func spawn_counter_prompt(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    return _spawn_fixed_prompt(EFFECT_COUNTER_PROMPT, anchor, target_z_index)
+
 func spawn_guard_prompt(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    return _spawn_fixed_prompt(EFFECT_GUARD_PROMPT, anchor, target_z_index)
+
+func spawn_guard_break_prompt(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    return _spawn_fixed_prompt(EFFECT_GUARD_BREAK_PROMPT, anchor, target_z_index)
+
+func spawn_capture_prompt(effect_id: int, anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    assert(effect_id in [8820, 8814, 8813], "捕获提示ID非法: %d" % effect_id)
+    return _spawn_fixed_prompt(effect_id, anchor, target_z_index)
+
+func _spawn_fixed_prompt(effect_id: int, anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
     var player := CombatEffectPlayer.new()
     add_child(player)
     player.z_index = target_z_index + 1
-    if not player.play_effect(EFFECT_GUARD_PROMPT, anchor, CombatEffectPlayer.PlaybackMode.HOLD_LAST):
+    if not player.play_effect(effect_id, anchor, CombatEffectPlayer.PlaybackMode.HOLD_LAST):
         player.queue_free()
         return null
-    # 8818 是单帧提示, 生命周期严格由原版逻辑更新次数控制, 不参与通用8 FPS推进.
+    # 8818和8822都是单帧提示, 生命周期由原版逻辑更新次数控制, 不参与通用8 FPS推进.
     player.pause()
-    _guard_prompts.append({
+    _fixed_prompts.append({
         "player": player,
-        "remaining_updates": ORIGINAL_GUARD_PROMPT_UPDATES,
+        "remaining_updates": ORIGINAL_FIXED_PROMPT_UPDATES,
         "elapsed_seconds": 0.0,
     })
-    effect_spawned.emit(EFFECT_GUARD_PROMPT, player)
+    effect_spawned.emit(effect_id, player)
     return player
 
 func spawn_miss_prompt(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
@@ -134,6 +157,9 @@ func spawn_normal_hit(anchor: Vector2, target_z_index: int) -> CombatEffectPlaye
 
 func spawn_defense_hit(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
     return _spawn_hit_effect(EFFECT_DEFENSE_HIT, anchor, target_z_index)
+
+func spawn_status_hit(anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    return _spawn_hit_effect(EFFECT_STATUS_HIT, anchor, target_z_index)
 
 func _spawn_hit_effect(effect_id: int, anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
     var player := CombatEffectPlayer.new()
@@ -273,17 +299,37 @@ func clear_all() -> void:
     _persistent_by_key.clear()
     _death_orbit_by_token.clear()
     _hit_effects.clear()
-    _guard_prompts.clear()
+    _fixed_prompts.clear()
     _miss_prompts.clear()
     _critical_bursts.clear()
     for child in get_children():
         child.queue_free()
 
+func clear_unit(token: String) -> void:
+    if token.is_empty():
+        return
+    var persistent_keys: Array[String] = []
+    for key_value in _persistent_by_key.keys():
+        var binding_value = _persistent_by_key[key_value]
+        if binding_value is Dictionary and str((binding_value as Dictionary).get("token", "")) == token:
+            persistent_keys.append(str(key_value))
+    for key in persistent_keys:
+        _stop_persistent(key)
+
+    var orbit_value = _death_orbit_by_token.get(token, null)
+    if orbit_value is Dictionary:
+        var players_value = (orbit_value as Dictionary).get("players", [])
+        if players_value is Array:
+            for player in players_value as Array:
+                if player is CombatEffectPlayer and is_instance_valid(player):
+                    (player as CombatEffectPlayer).queue_free()
+    _death_orbit_by_token.erase(token)
+
 func _process(delta: float) -> void:
     _update_persistent_positions()
     _update_death_orbits(delta)
     _update_hit_effects()
-    _update_guard_prompts(delta)
+    _update_fixed_prompts(delta)
     _update_miss_prompts(delta)
     _update_critical_bursts()
 
@@ -309,6 +355,10 @@ func _start_persistent(
     if not player.play_effect(effect_id, Vector2.ZERO, playback_mode):
         player.queue_free()
         return false
+    if effect_id == EFFECT_POISON:
+        # 复用FramePlayer的60Hz序列播放, 不另建原版14ms定时器.
+        player.speed = POISON_RENDER_FRAMES_PER_SECOND
+        player.frame_entered.connect(_on_poison_frame_entered.bind(player))
     effect_spawned.emit(effect_id, player)
 
     _persistent_by_key[key] = {
@@ -325,7 +375,14 @@ func _start_persistent(
     if anchor_mode == AnchorMode.HEAD:
         _repack_head_effects(token)
     _update_persistent_positions()
+    if effect_id == EFFECT_POISON:
+        # play()的首帧信号发生在连接之前; 锚点就绪后补发这一次, 后续循环由帧信号触发.
+        _on_poison_frame_entered(1, player.frame_ids[0], player)
     return true
+
+func _on_poison_frame_entered(frame_number: int, _frame_id: int, player: CombatEffectPlayer) -> void:
+    if frame_number == 1:
+        sound_requested.emit(POISON_SOUND_ID, player.position.x)
 
 func _stop_persistent(key: String) -> void:
     var binding_value = _persistent_by_key.get(key, null)
@@ -411,12 +468,12 @@ func _effect_visual_bounds(effect_id: int) -> Rect2:
             bounds = bounds.merge(frame_rect)
     return bounds
 
-func _update_guard_prompts(delta: float) -> void:
-    for prompt_index in range(_guard_prompts.size() - 1, -1, -1):
-        var prompt := _guard_prompts[prompt_index]
+func _update_fixed_prompts(delta: float) -> void:
+    for prompt_index in range(_fixed_prompts.size() - 1, -1, -1):
+        var prompt := _fixed_prompts[prompt_index]
         var player = prompt.get("player", null)
         if not (player is CombatEffectPlayer) or not is_instance_valid(player):
-            _guard_prompts.remove_at(prompt_index)
+            _fixed_prompts.remove_at(prompt_index)
             continue
 
         prompt["elapsed_seconds"] = float(prompt.get("elapsed_seconds", 0.0)) + delta
@@ -426,7 +483,7 @@ func _update_guard_prompts(delta: float) -> void:
             prompt["remaining_updates"] = remaining_updates
             if remaining_updates <= 0:
                 (player as CombatEffectPlayer).queue_free()
-                _guard_prompts.remove_at(prompt_index)
+                _fixed_prompts.remove_at(prompt_index)
                 break
 
 func _update_miss_prompts(delta: float) -> void:

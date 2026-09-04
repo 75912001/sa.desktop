@@ -1,18 +1,21 @@
 class_name ConfigPetSprite
 extends RefCounted
 
+const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
+
 # 统一读取 config/pet.sprite.yaml 的宠物动画配置.
 # 每个 sprite ID 保存一套八方向动作帧, pet.yaml 只通过 sprite 字段引用这些 ID.
 
 const ATTACK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY := "attackActionSoundFrameNumberList"
 const ATTACK_ACTION_SOUND_ID_LIST_KEY := "attackActionSoundIdList"
-const ATTACK_ACTION_SOUND_IDS := [1, 2, 5, 9, 56, 57, 60, 62, 63, 64, 70, 71, 73, 74, 78, 80]
+const ATTACK_ACTION_SOUND_IDS := OriginalAudioCatalog.PET_ATTACK_ACTION_SOUND_IDS
 const ATTACK_IMPACT_FRAME_NUMBER_LIST_KEY := "attackImpactFrameNumberList"
 const ATTACK_IMPACT_SOUND_ID_LIST_KEY := "attackImpactSoundIdList"
-const ATTACK_IMPACT_SOUND_IDS := [250, 251, 252, 254]
-const COMBAT_RADIUS_KEY := "combatRadius"
+const ATTACK_IMPACT_SOUND_IDS := OriginalAudioCatalog.PET_ATTACK_IMPACT_SOUND_IDS
+const WALK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY := "walkActionSoundFrameNumberList"
+const WALK_ACTION_SOUND_ID_LIST_KEY := "walkActionSoundIdList"
 const FRAMES_PER_SECOND_BY_ACTION_KEY := "framesPerSecondByAction"
-const FRAMES_PER_SECOND_ACTION_KEYS := ["attack", "faint", "hurt", "defense", "stand", "walk", "action7"]
+const FRAMES_PER_SECOND_ACTION_KEYS := ["attack", "faint", "hurt", "defense", "stand", "walk"]
 
 class PlayInfo extends RefCounted:
     # Array[int] 中的 int 表示 `.tpsheet` 中的 frame_id, 数组顺序就是播放顺序.
@@ -25,11 +28,12 @@ class PlayInfo extends RefCounted:
     # 攻击动作同时保存表现命中帧及逐命中原版音效 ID; 非攻击动作的四个数组都保持为空.
     var attack_impact_frame_numbers: Array[int] = []
     var attack_impact_sound_ids: Array[int] = []
+    # Walk 动作自身的声音事件, 八方向共享, 不依赖是否正在捕获.
+    var walk_action_sound_frame_numbers: Array[int] = []
+    var walk_action_sound_ids: Array[int] = []
 
 class Entry extends RefCounted:
     var id: int
-    # 当前显示资源以脚底锚点为圆心的战斗占位半径, 单位为像素.
-    var combat_radius: int
     # Vector2i(direction, action) -> PlayInfo.
     var direction_action_frames: Dictionary[Vector2i, PlayInfo] = {}
 
@@ -54,8 +58,8 @@ func load() -> void:
         var sprite_id := int(raw_sprite_dict.get("id", 0))
         assert(sprite_id > 0, "宠物动画配置 ID 必须大于0: %d" % sprite_id)
         assert(not _by_id.has(sprite_id), "宠物动画配置 ID 重复: %d" % sprite_id)
-        var combat_radius := _parse_combat_radius(raw_sprite_dict, sprite_id)
         var configured_frames_per_second_by_action := _parse_frames_per_second_by_action(raw_sprite_dict, sprite_id)
+        var walk_sounds := _parse_walk_action_sounds(raw_sprite_dict, sprite_id)
         var configured_attack_action_sound_frame_numbers := _parse_attack_action_sound_frame_numbers(raw_sprite_dict, sprite_id)
         var configured_attack_action_sound_ids := _parse_attack_action_sound_ids(raw_sprite_dict, sprite_id)
         assert(
@@ -81,10 +85,12 @@ func load() -> void:
         for raw_direction_key in raw_sprite_dict.keys():
             var direction_key := str(raw_direction_key)
             if direction_key == "id" \
-                or direction_key == COMBAT_RADIUS_KEY \
+                or direction_key == "testStatus" \
                 or direction_key == FRAMES_PER_SECOND_BY_ACTION_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY \
                 or direction_key == ATTACK_ACTION_SOUND_ID_LIST_KEY \
+                or direction_key == WALK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY \
+                or direction_key == WALK_ACTION_SOUND_ID_LIST_KEY \
                 or direction_key == ATTACK_IMPACT_FRAME_NUMBER_LIST_KEY \
                 or direction_key == ATTACK_IMPACT_SOUND_ID_LIST_KEY:
                 continue
@@ -97,12 +103,6 @@ func load() -> void:
             var direction_data := raw_direction_data as Dictionary
             for raw_action_key in direction_data.keys():
                 var action_key := str(raw_action_key)
-                # action7 只是资源文件中按原始动作序号保留的第七组帧, 不代表统一的战斗动作.
-                # 不同宠物的这组帧可能表现为攻击、防御或其他动作, 因此不能安全映射到同一个 PetAction.
-                # 当前运行时在读取边界直接跳过它, 既不校验其中的帧号, 也不创建 PlayInfo 或播放缓存;
-                # YAML 仍保留原始数据, 供后续确认各宠物的真实语义时追溯使用.
-                if action_key == "action7":
-                    continue
                 var action := int(Constants.PET_ACTION_BY_KEY.get(action_key, GPB.PetAction.PetAction_Unknow))
                 assert(action != GPB.PetAction.PetAction_Unknow, "宠物动画配置动作未知: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
                 var raw_frame_ids = direction_data[raw_action_key]
@@ -131,6 +131,12 @@ func load() -> void:
                         assert(impact_frame_number <= frame_ids.size(), "宠物动画配置攻击表现命中帧超出动作长度: sprite:%d direction:%s frameNumber:%d frameCount:%d" % [sprite_id, direction_key, impact_frame_number, frame_ids.size()])
                         play_info.attack_impact_frame_numbers.append(impact_frame_number)
                         play_info.attack_impact_sound_ids.append(configured_attack_impact_sound_ids[impact_index])
+                elif action == GPB.PetAction.PetAction_Walk:
+                    for sound_index in range(walk_sounds["frames"].size()):
+                        var frame_number := int(walk_sounds["frames"][sound_index])
+                        assert(frame_number <= frame_ids.size(), "宠物Walk音效帧超出动作长度: sprite:%d direction:%s frame:%d" % [sprite_id, direction_key, frame_number])
+                        play_info.walk_action_sound_frame_numbers.append(frame_number)
+                        play_info.walk_action_sound_ids.append(int(walk_sounds["ids"][sound_index]))
                 direction_action_frames[play_key] = play_info
 
         for required_direction in Constants.DIRECTION_VALUES:
@@ -140,7 +146,6 @@ func load() -> void:
 
         var sprite := Entry.new()
         sprite.id = sprite_id
-        sprite.combat_radius = combat_radius
         sprite.direction_action_frames = direction_action_frames
         _by_id[sprite_id] = sprite
 
@@ -160,20 +165,12 @@ func has_id(sprite_id: int) -> bool:
 func get_by_id(sprite_id: int) -> Entry:
     return _by_id.get(sprite_id, null) as Entry
 
-func _parse_combat_radius(raw_sprite_dict: Dictionary, sprite_id: int) -> int:
-    assert(raw_sprite_dict.has(COMBAT_RADIUS_KEY), "宠物动画配置缺少 combatRadius: sprite:%d" % sprite_id)
-    var raw_combat_radius = raw_sprite_dict[COMBAT_RADIUS_KEY]
-    assert(raw_combat_radius is int, "宠物动画配置 combatRadius 必须为整数: sprite:%d value:%s" % [sprite_id, str(raw_combat_radius)])
-    var combat_radius := int(raw_combat_radius)
-    assert(combat_radius > 0, "宠物动画配置 combatRadius 必须大于0: sprite:%d value:%d" % [sprite_id, combat_radius])
-    return combat_radius
-
 func _parse_frames_per_second_by_action(raw_sprite_dict: Dictionary, sprite_id: int) -> Dictionary:
     assert(raw_sprite_dict.has(FRAMES_PER_SECOND_BY_ACTION_KEY), "宠物动画配置缺少 framesPerSecondByAction: sprite:%d" % sprite_id)
     var raw_frames_per_second_by_action = raw_sprite_dict[FRAMES_PER_SECOND_BY_ACTION_KEY]
     assert(raw_frames_per_second_by_action is Dictionary, "宠物动画配置 framesPerSecondByAction 须为对象: sprite:%d" % sprite_id)
     var raw_action_frames_per_second := raw_frames_per_second_by_action as Dictionary
-    assert(raw_action_frames_per_second.size() == FRAMES_PER_SECOND_ACTION_KEYS.size(), "宠物动画配置 framesPerSecondByAction 必须恰好包含七个动作: sprite:%d count:%d" % [sprite_id, raw_action_frames_per_second.size()])
+    assert(raw_action_frames_per_second.size() == FRAMES_PER_SECOND_ACTION_KEYS.size(), "宠物动画配置 framesPerSecondByAction 必须恰好包含六个动作: sprite:%d count:%d" % [sprite_id, raw_action_frames_per_second.size()])
 
     for raw_action_key in raw_action_frames_per_second.keys():
         var action_key := str(raw_action_key)
@@ -188,6 +185,19 @@ func _parse_frames_per_second_by_action(raw_sprite_dict: Dictionary, sprite_id: 
         assert(is_finite(frames_per_second) and frames_per_second > 0.0, "宠物动画配置动作帧率必须为有限正数: sprite:%d action:%s value:%s" % [sprite_id, action_key, str(raw_frames_per_second)])
         result[action_key] = frames_per_second
     return result
+
+func _parse_walk_action_sounds(sprite: Dictionary, sprite_id: int) -> Dictionary:
+    assert(sprite.has(WALK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY) == sprite.has(WALK_ACTION_SOUND_ID_LIST_KEY), "宠物Walk音效帧和ID必须成对配置: sprite:%d" % sprite_id)
+    var frames = sprite.get(WALK_ACTION_SOUND_FRAME_NUMBER_LIST_KEY, [])
+    var ids = sprite.get(WALK_ACTION_SOUND_ID_LIST_KEY, [])
+    assert(frames is Array and ids is Array, "宠物Walk音效帧和ID必须是数组: sprite:%d" % sprite_id)
+    assert(frames.size() == ids.size(), "宠物Walk音效帧和ID数量不一致: sprite:%d" % sprite_id)
+    var previous := 0
+    for index in range(frames.size()):
+        assert(frames[index] is int and int(frames[index]) > previous, "宠物Walk音效帧必须是严格递增的正整数: sprite:%d" % sprite_id)
+        assert(ids[index] is int and OriginalAudioCatalog.PET_WALK_ACTION_SOUND_IDS.has(int(ids[index])), "宠物Walk音效ID未支持: sprite:%d" % sprite_id)
+        previous = int(frames[index])
+    return {"frames": frames, "ids": ids}
 
 func _parse_attack_action_sound_frame_numbers(raw_sprite_dict: Dictionary, sprite_id: int) -> Array[int]:
     var result: Array[int] = []
@@ -204,7 +214,10 @@ func _parse_attack_action_sound_frame_numbers(raw_sprite_dict: Dictionary, sprit
         previous_frame_number = frame_number
     return result
 
-func _parse_attack_action_sound_ids(raw_sprite_dict: Dictionary, sprite_id: int) -> Array[int]:
+func _parse_attack_action_sound_ids(
+    raw_sprite_dict: Dictionary,
+    sprite_id: int
+) -> Array[int]:
     var result: Array[int] = []
     assert(raw_sprite_dict.has(ATTACK_ACTION_SOUND_ID_LIST_KEY), "宠物动画配置缺少 attackActionSoundIdList: sprite:%d" % sprite_id)
     var raw_sound_ids = raw_sprite_dict[ATTACK_ACTION_SOUND_ID_LIST_KEY]

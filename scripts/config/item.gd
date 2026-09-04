@@ -3,11 +3,12 @@ extends RefCounted
 
 const Proto := preload("res://proto/sa.pb.gd")
 
-# 读取 config/item.yaml 的 items.<group>.<id> 配置.
+# 合并读取普通道具、武器和首饰三个配置文件的 items.<group>.<id> 配置.
 # 分组只约束配置阶段的 ID 区间, 运行期仍按 ID 扁平查询并预挂载对应图集帧元数据.
 
 static var _item_groups := {
     "item": [Proto.AssetIDRange.AssetIDRange_Item_Item_Start, Proto.AssetIDRange.AssetIDRange_Item_Item_End, false, Proto.CharacterWeaponType.CharacterWeaponType_Unknow],
+    "accessory": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_End, false, Proto.CharacterWeaponType.CharacterWeaponType_Unknow],
     "weaponClaw": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Claw_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Claw],
     "weaponAxe": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Axe_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Axe],
     "weaponStaff": [Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_Start, Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Staff_End, true, Proto.CharacterWeaponType.CharacterWeaponType_Stick],
@@ -33,6 +34,7 @@ class Entry extends RefCounted:
     var other_defense: int
     var suit_code: int
     var weapon_type: int
+    var accessory_type: int
     var attack_number_min: int
     var attack_number_max: int
     var modifier_range_by_key: Dictionary[int, Vector2i] = {}
@@ -64,6 +66,12 @@ class Entry extends RefCounted:
     func is_weapon() -> bool:
         return weapon_type > Proto.CharacterWeaponType.CharacterWeaponType_Unknow and weapon_type < Proto.CharacterWeaponType.CharacterWeaponType_Max
 
+    func is_accessory() -> bool:
+        return AccessoryRules.matches_id(accessory_type, id)
+
+    func is_equipment() -> bool:
+        return is_weapon() or is_accessory()
+
     func get_modifier_range(record_base_key: int) -> Vector2i:
         var modifier_range: Vector2i = modifier_range_by_key.get(record_base_key, Vector2i.ZERO)
         return modifier_range
@@ -91,7 +99,7 @@ var _by_id: Dictionary[int, Entry] = {}
 var _ids_by_group: Dictionary[String, Array] = {}
 var _attribute_values_by_group: Dictionary[String, Array] = {}
 
-# 未被 item.yaml 使用的资源明细, 供测试和调试报告读取.
+# 未被道具, 武器和首饰配置使用的资源明细, 供测试和调试报告读取.
 var _unused_atlas_names: Array[String] = []
 var _unused_frame_ids_by_atlas: Dictionary[String, Array] = {}
 
@@ -99,29 +107,41 @@ func load() -> void:
     _by_id.clear()
     _ids_by_group.clear()
     _attribute_values_by_group.clear()
-    var config_data := ConfigManager.load_yaml(Constants.CONFIG_ITEM_PATH)
-    assert(config_data.has("items"), "道具配置缺少 items 段: %s" % Constants.CONFIG_ITEM_PATH)
+    _load_config_file(Constants.CONFIG_ITEM_PATH)
+    _load_config_file(Constants.CONFIG_ITEM_WEAPON_PATH)
+    _load_config_file(Constants.CONFIG_ITEM_ACCESSORY_PATH)
+    assert(not _by_id.is_empty(), "道具配置没有可用条目: %s,%s" % [Constants.CONFIG_ITEM_PATH, Constants.CONFIG_ITEM_WEAPON_PATH])
+
+func _load_config_file(config_path: String) -> void:
+    var config_data := ConfigManager.load_yaml(config_path)
+    assert(config_data.has("items"), "道具配置缺少 items 段: %s" % config_path)
     var raw_items = config_data.get("items", {})
-    assert(raw_items is Dictionary, "道具配置 items 段不是对象: %s" % Constants.CONFIG_ITEM_PATH)
+    assert(raw_items is Dictionary, "道具配置 items 段不是对象: %s" % config_path)
     if not (raw_items is Dictionary):
         return
     var item_groups := raw_items as Dictionary
-    assert(not item_groups.is_empty(), "道具配置中没有解析到 items 数据: %s" % Constants.CONFIG_ITEM_PATH)
+    assert(not item_groups.is_empty(), "道具配置中没有解析到 items 数据: %s" % config_path)
 
     for raw_group_name in item_groups.keys():
         var group_name := str(raw_group_name)
-        assert(_item_groups.has(group_name), "道具分组无效: group:%s" % group_name)
+        assert(_item_groups.has(group_name), "道具分组无效: file:%s group:%s" % [config_path, group_name])
         if not _item_groups.has(group_name):
             continue
+        var expected_path := Constants.CONFIG_ITEM_WEAPON_PATH
+        if group_name == "item":
+            expected_path = Constants.CONFIG_ITEM_PATH
+        elif group_name == "accessory":
+            expected_path = Constants.CONFIG_ITEM_ACCESSORY_PATH
+        assert(config_path == expected_path, "道具分组所属文件错误: file:%s group:%s" % [config_path, group_name])
+        if config_path != expected_path:
+            continue
         var raw_group_entries = item_groups[raw_group_name]
-        assert(raw_group_entries is Dictionary, "道具分组必须是对象: group:%s" % group_name)
+        assert(raw_group_entries is Dictionary, "道具分组必须是对象: file:%s group:%s" % [config_path, group_name])
         if not (raw_group_entries is Dictionary):
             continue
         var group_entries := raw_group_entries as Dictionary
-        assert(not group_entries.is_empty(), "道具分组不能为空: group:%s" % group_name)
+        assert(group_name == "accessory" or not group_entries.is_empty(), "道具分组不能为空: file:%s group:%s" % [config_path, group_name])
         _load_group(group_name, group_entries)
-
-    assert(not _by_id.is_empty(), "道具配置没有可用条目: %s" % Constants.CONFIG_ITEM_PATH)
 
 func _load_group(group_name: String, group_entries: Dictionary) -> void:
     var group_definition := _item_groups[group_name] as Array
@@ -155,6 +175,15 @@ func _load_group(group_name: String, group_entries: Dictionary) -> void:
         entry.other_defense = _parse_int(item_data.get("otdefcs", 0), item_id, "otdefcs")
         entry.suit_code = _parse_non_negative_int(item_data.get("nsuit", 0), item_id, "nsuit")
         entry.weapon_type = int(group_definition[3])
+        entry.accessory_type = _parse_non_negative_int(item_data.get("accessory_type", 0), item_id, "accessory_type")
+        if group_name == "accessory":
+            assert(AccessoryRules.matches_id(entry.accessory_type, item_id), "首饰类型与 ID 区间不符: ID:%d accessory_type:%d" % [item_id, entry.accessory_type])
+            if not AccessoryRules.matches_id(entry.accessory_type, item_id):
+                continue
+        else:
+            assert(entry.accessory_type == 0, "非首饰分组不能配置首饰类型: ID:%d" % item_id)
+            if entry.accessory_type != 0:
+                continue
         entry.attack_number_min = _parse_non_negative_int(item_data.get("attacknum_min", 0), item_id, "attacknum_min")
         entry.attack_number_max = _parse_non_negative_int(item_data.get("attacknum_max", 0), item_id, "attacknum_max")
         assert(entry.attack_number_min <= entry.attack_number_max, "道具攻击次数范围无效: ID:%d min:%d max:%d" % [item_id, entry.attack_number_min, entry.attack_number_max])
@@ -188,7 +217,7 @@ func _load_group(group_name: String, group_entries: Dictionary) -> void:
         assert(entry.sprite >= 0, "道具sprite不能为负数: ID:%d sprite:%d" % [item_id, entry.sprite])
 
         if entry.sprite == 0:
-            assert(not is_weapon, "武器sprite必须大于0: group:%s ID:%d" % [group_name, item_id])
+            assert(not entry.is_equipment(), "装备sprite必须大于0: group:%s ID:%d" % [group_name, item_id])
             assert(not item_data.has("atlas"), "sprite为0的道具不能配置atlas: ID:%d" % item_id)
         else:
             assert(item_data.has("atlas"), "sprite大于0的道具必须配置atlas: ID:%d" % item_id)
@@ -202,13 +231,13 @@ func _load_group(group_name: String, group_entries: Dictionary) -> void:
                 else:
                     assert(group_atlas == entry.atlas_name, "武器分组不能混用atlas: group:%s atlas:%s duplicate_atlas:%s" % [group_name, group_atlas, entry.atlas_name])
 
-        _load_use(entry, item_data.get("use", null), is_weapon)
+        _load_use(entry, item_data.get("use", null), entry.is_equipment())
         _by_id[item_id] = entry
 
-func _load_use(entry: Entry, raw_use, is_weapon: bool) -> void:
+func _load_use(entry: Entry, raw_use, is_equipment: bool) -> void:
     if raw_use == null:
         return
-    assert(not is_weapon, "装备不能配置使用效果: ID:%d" % entry.id)
+    assert(not is_equipment, "装备不能配置使用效果: ID:%d" % entry.id)
     assert(raw_use is Dictionary, "道具 use 配置须为对象: ID:%d" % entry.id)
     if not (raw_use is Dictionary):
         return

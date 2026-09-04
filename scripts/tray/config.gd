@@ -1,15 +1,20 @@
 class_name TrayConfig
 extends Node
 
-const MAP_DISPLAY_MODE_TRANSPARENT := "透明背景"
-const MAP_DISPLAY_MODE_MARINAS := "玛丽娜丝村"
-const MAP_DISPLAY_MODES: Array[String] = [
-    MAP_DISPLAY_MODE_TRANSPARENT,
-    MAP_DISPLAY_MODE_MARINAS,
+const DISPLAY_MODE_NORMAL := "正常"
+const DISPLAY_MODE_TRANSPARENT := "透明"
+const DISPLAY_MODE_CLICK_THROUGH := "鼠标穿透"
+const DISPLAY_MODE_HIDDEN := "隐藏"
+const DISPLAY_MODES: Array[String] = [
+    DISPLAY_MODE_NORMAL,
+    DISPLAY_MODE_TRANSPARENT,
+    DISPLAY_MODE_CLICK_THROUGH,
+    DISPLAY_MODE_HIDDEN,
 ]
 
-# 地图显示模式成功写回配置后发出, 已创建的游戏页据此原地切换背景, 无需重新登录角色.
-signal map_display_mode_changed(mode: String)
+# 显示模式成功写回配置后发出, 已创建的游戏页和独立角色窗口据此同步背景、穿透和显隐.
+signal display_mode_changed(mode: String)
+signal character_sound_enabled_changed(character_uuid: int, enabled: bool)
 
 # 托盘配置 helper.
 # 该节点由 GTray 在运行期创建, 只负责 `tray.yaml` 的初始化, 读取, 校验, 归一化和写回.
@@ -20,9 +25,8 @@ signal map_display_mode_changed(mode: String)
 # data 保存已经完成必填校验和归一化的运行期结构:
 # - data["window"] 是运行期窗口状态, 位置和调试边框修改后会同步写回 `tray.yaml`.
 # - data["menu"] 是托盘菜单样式, 读取时会把颜色字符串转换成 Color, 写回时再转回 HTML 字符串.
-# - data["setting"] 是托盘设置窗口和角色级本地战斗策略共享的状态; setting.window.scale, setting.window.opacity,
-#   login.server_url, login.email, login.password, login.auto_login, login.hide_stoneage 和 login.click_through
-#   同时作为登录或主窗口行为持久化字段.
+# - data["setting"] 是托盘设置窗口和角色级本地战斗策略共享的状态; setting.window.scale,
+#   setting.window.opacity 和 setting.window.display_mode 控制全部独立角色窗口, login 下字段保存登录配置.
 # get/set 方法都通过 _ensure_config_loaded() 懒加载, 写回成功后继续复用这份缓存.
 var data: Dictionary = {}
 
@@ -143,33 +147,9 @@ func set_window_opacity(value: float) -> bool:
     data["setting"] = setting
     return _save_config()
 
-# 读取鼠标穿透状态.
-# 该值表示用户期望的持久化状态, 不等同于隐藏窗口期间的临时穿透状态.
-func get_window_click_through() -> bool:
-    _ensure_config_loaded()
-    var login := _data_setting_login()
-    return bool(login["click_through"])
-
-# 读取当前显示模式真正应用到 Windows 窗口的鼠标穿透状态.
-# 持久化字段是透明背景的用户偏好; 地图背景需要接收选格和移动输入, 因此始终强制关闭实际穿透.
+# 只有鼠标穿透模式会把 Windows 点击穿透应用到全部独立角色窗口.
 func get_effective_window_click_through() -> bool:
-    _ensure_config_loaded()
-    return (
-        bool(_data_setting_login()["click_through"])
-        and str(_data_setting_window()["map_display_mode"]) == MAP_DISPLAY_MODE_TRANSPARENT
-    )
-
-# 修改鼠标穿透状态并写回 tray.yaml.
-# Windows 原生穿透是否真正应用由 WindowController/WindowsClickThroughHelper 负责,
-# 配置层只记录设置窗口勾选状态, 便于重启后恢复.
-func set_window_click_through(enabled: bool) -> bool:
-    _ensure_config_loaded()
-    var setting := _data_setting()
-    var login := _data_setting_login()
-    login["click_through"] = enabled
-    setting["login"] = login
-    data["setting"] = setting
-    return _save_config()
+    return get_display_mode() == DISPLAY_MODE_CLICK_THROUGH
 
 # 读取菜单字体大小.
 # 返回的是已经在 load_config() 中完成范围限制的字号.
@@ -207,22 +187,29 @@ func get_setting_state() -> Dictionary:
     _ensure_config_loaded()
     return _data_setting().duplicate(true)
 
-func get_map_display_mode() -> String:
+func get_display_mode() -> String:
     _ensure_config_loaded()
-    return str(_data_setting_window()["map_display_mode"])
+    return str(_data_setting_window()["display_mode"])
+
+func is_transparent_display_mode() -> bool:
+    return get_display_mode() != DISPLAY_MODE_NORMAL
+
+func is_hidden_display_mode() -> bool:
+    return get_display_mode() == DISPLAY_MODE_HIDDEN
 
 # 修改设置窗口本地 UI 状态并立即写回 tray.yaml.
 # 调用方需要传入完整 setting 字典; 缺字段或类型错误会 assert, 避免半截状态被写入后下次启动难以定位.
 func set_setting_state(state: Dictionary) -> bool:
     _ensure_config_loaded()
-    var previous_mode := get_map_display_mode()
+    var previous_mode := get_display_mode()
     var normalized_state := _normalize_setting_state(state)
     data["setting"] = normalized_state
     if not _save_config():
         return false
-    var current_mode := str((normalized_state["window"] as Dictionary)["map_display_mode"])
+    var normalized_window := normalized_state["window"] as Dictionary
+    var current_mode := str(normalized_window["display_mode"])
     if current_mode != previous_mode:
-        map_display_mode_changed.emit(current_mode)
+        display_mode_changed.emit(current_mode)
     return true
 
 # 角色级快速战斗和详细策略按服务器角色 UUID 保存, 避免多个角色共享同一套本地战斗行为.
@@ -238,6 +225,23 @@ func set_character_quick_encounter(character_uuid: int, enabled: bool) -> bool:
     var character_state := _character_combat_state(character_uuid, true)
     character_state["quick_encounter"] = enabled
     return _save_config()
+
+func get_character_sound_enabled(character_uuid: int) -> bool:
+    _ensure_config_loaded()
+    var character_state := _character_audio_state(character_uuid, false)
+    return false if character_state.is_empty() else bool(character_state["enabled"])
+
+func set_character_sound_enabled(character_uuid: int, enabled: bool) -> bool:
+    _ensure_config_loaded()
+    var character_state := _character_audio_state(character_uuid, true)
+    var previous_enabled := bool(character_state["enabled"])
+    character_state["enabled"] = enabled
+    if not _save_config():
+        character_state["enabled"] = previous_enabled
+        return false
+    if enabled != previous_enabled:
+        character_sound_enabled_changed.emit(character_uuid, enabled)
+    return true
 
 func get_character_battle_setting(character_uuid: int) -> Dictionary:
     _ensure_config_loaded()
@@ -374,8 +378,6 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
             should_write = true
         if _apply_legacy_window_opacity(config_data, existing_setting_state):
             should_write = true
-        if _apply_legacy_window_click_through(config_data, existing_setting_state):
-            should_write = true
         if not _setting_state_matches_default_shape(existing_setting_state):
             config_data["setting"] = _upgrade_setting_state(existing_setting_state)
             should_write = true
@@ -389,8 +391,6 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
             should_write = true
         if _erase_legacy_window_opacity(config_data):
             should_write = true
-        if _erase_legacy_window_click_through(config_data):
-            should_write = true
 
         if should_write:
             if not _write_raw_config(config_data):
@@ -402,12 +402,10 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
         var legacy_state := (config_data["battle_dialog"] as Dictionary).duplicate(true)
         _apply_legacy_window_scale(config_data, legacy_state)
         _apply_legacy_window_opacity(config_data, legacy_state)
-        _apply_legacy_window_click_through(config_data, legacy_state)
         config_data["setting"] = _upgrade_setting_state(legacy_state)
         config_data.erase("battle_dialog")
         _erase_legacy_window_scale(config_data)
         _erase_legacy_window_opacity(config_data)
-        _erase_legacy_window_click_through(config_data)
         if not _write_raw_config(config_data):
             return
         return
@@ -415,11 +413,9 @@ func _ensure_setting_section(config_data: Dictionary, template_data: Dictionary)
     var template_setting_state := _template_setting_state(template_data)
     _apply_legacy_window_scale(config_data, template_setting_state, true)
     _apply_legacy_window_opacity(config_data, template_setting_state, true)
-    _apply_legacy_window_click_through(config_data, template_setting_state, true)
     config_data["setting"] = template_setting_state
     _erase_legacy_window_scale(config_data)
     _erase_legacy_window_opacity(config_data)
-    _erase_legacy_window_click_through(config_data)
     if not _write_raw_config(config_data):
         return
 
@@ -510,51 +506,6 @@ func _erase_legacy_window_opacity(config_data: Dictionary) -> bool:
         return false
 
     window.erase("opacity")
-    config_data["window"] = window
-    return true
-
-# 旧版本把鼠标穿透保存在 window.click_through.
-# 新版本把它归入 setting.login.click_through, 这样设置窗口可以直接持久化同一行 UI 状态.
-func _apply_legacy_window_click_through(config_data: Dictionary, setting_state: Dictionary, overwrite_existing: bool = false) -> bool:
-    var legacy_value = _legacy_window_click_through_value(config_data)
-    if legacy_value == null:
-        return false
-
-    var login_data = setting_state.get("login")
-    if login_data == null:
-        login_data = {}
-        setting_state["login"] = login_data
-    assert(login_data is Dictionary, "托盘配置 setting.login 必须是字典: %s" % Constants.CONFIG_TRAY_PATH)
-
-    var login := login_data as Dictionary
-    if login.has("click_through") and not overwrite_existing:
-        return false
-
-    login["click_through"] = Share._bool_value(legacy_value)
-    setting_state["login"] = login
-    return true
-
-func _legacy_window_click_through_value(config_data: Dictionary):
-    var window_data = config_data.get("window")
-    if not (window_data is Dictionary):
-        return null
-
-    var window := window_data as Dictionary
-    if not window.has("click_through"):
-        return null
-
-    return window["click_through"]
-
-func _erase_legacy_window_click_through(config_data: Dictionary) -> bool:
-    var window_data = config_data.get("window")
-    if not (window_data is Dictionary):
-        return false
-
-    var window := window_data as Dictionary
-    if not window.has("click_through"):
-        return false
-
-    window.erase("click_through")
     config_data["window"] = window
     return true
 
@@ -673,13 +624,16 @@ func _normalize_setting_state(state: Dictionary) -> Dictionary:
     var window_setting := normalized["window"] as Dictionary
     window_setting["scale"] = clampf(float(window_setting["scale"]), Constants.WINDOW_MIN_SCALE, Constants.WINDOW_MAX_SCALE)
     window_setting["opacity"] = clampf(float(window_setting["opacity"]), Constants.WINDOW_MIN_OPACITY, Constants.WINDOW_MAX_OPACITY)
-    var map_display_mode := str(window_setting["map_display_mode"])
-    assert(MAP_DISPLAY_MODES.has(map_display_mode), "地图显示模式非法: %s" % map_display_mode)
-    window_setting["map_display_mode"] = map_display_mode
+    var display_mode := str(window_setting["display_mode"])
+    assert(DISPLAY_MODES.has(display_mode), "显示模式非法: %s" % display_mode)
+    window_setting["display_mode"] = display_mode
     normalized["window"] = window_setting
     var combat := normalized["combat"] as Dictionary
     combat["characters"] = _normalize_character_combat_states(combat["characters"] as Array)
     normalized["combat"] = combat
+    var audio := normalized["audio"] as Dictionary
+    audio["characters"] = _normalize_character_audio_states(audio["characters"] as Array)
+    normalized["audio"] = audio
     return normalized
 
 func _upgrade_setting_state(state: Dictionary) -> Dictionary:
@@ -731,6 +685,20 @@ func _normalize_character_combat_states(states: Array) -> Array:
         var character_uuid := int(state["uuid"])
         assert(character_uuid > 0, "角色战斗设置 UUID 必须大于 0: setting.combat.characters[%d].uuid" % index)
         assert(not seen_uuid.has(character_uuid), "角色战斗设置 UUID 重复: %d" % character_uuid)
+        seen_uuid[character_uuid] = true
+        normalized.append(state)
+    return normalized
+
+func _normalize_character_audio_states(states: Array) -> Array:
+    var normalized: Array = []
+    var seen_uuid: Dictionary = {}
+    var default_state := {"uuid": 0, "enabled": false}
+    for index in range(states.size()):
+        assert(states[index] is Dictionary, "角色声音设置条目必须是字典: setting.audio.characters[%d]" % index)
+        var state := _normalize_dictionary_by_default_shape(states[index] as Dictionary, default_state, "setting.audio.characters[%d]" % index)
+        var character_uuid := int(state["uuid"])
+        assert(character_uuid > 0, "角色声音设置 UUID 必须大于 0: setting.audio.characters[%d].uuid" % index)
+        assert(not seen_uuid.has(character_uuid), "角色声音设置 UUID 重复: %d" % character_uuid)
         seen_uuid[character_uuid] = true
         normalized.append(state)
     return normalized
@@ -845,16 +813,16 @@ func _default_setting_state() -> Dictionary:
         "window": {
             "scale": 1.0,
             "opacity": 1.0,
-            "map_display_mode": MAP_DISPLAY_MODE_MARINAS,
+            "display_mode": DISPLAY_MODE_NORMAL,
         },
         "login": {
             "server_url": "http://127.0.0.1:30401",
             "email": "75912001@qq.com",
             "password": "111111",
             "auto_login": false,
-            "mute_sound": true,
-            "hide_stoneage": false,
-            "click_through": false,
+        },
+        "audio": {
+            "characters": [],
         },
         "combat": {
             "show_exp": true,
@@ -936,5 +904,24 @@ func _character_combat_state(character_uuid: int, create: bool) -> Dictionary:
     characters.append(character_state)
     combat["characters"] = characters
     setting["combat"] = combat
+    data["setting"] = setting
+    return character_state
+
+func _character_audio_state(character_uuid: int, create: bool) -> Dictionary:
+    assert(character_uuid > 0, "角色声音设置 UUID 必须大于 0.")
+    var setting := _data_setting()
+    var audio := setting["audio"] as Dictionary
+    var characters := audio["characters"] as Array
+    for character_data in characters:
+        var character_state := character_data as Dictionary
+        if int(character_state["uuid"]) == character_uuid:
+            return character_state
+    if not create:
+        return {}
+
+    var character_state := {"uuid": character_uuid, "enabled": false}
+    characters.append(character_state)
+    audio["characters"] = characters
+    setting["audio"] = audio
     data["setting"] = setting
     return character_state

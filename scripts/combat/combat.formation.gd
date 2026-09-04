@@ -7,7 +7,7 @@ extends Node
 
 # 战斗初始站位固定为窗口坐标. position_index 仍使用协议中的 0-9,
 # 这里按数组顺序映射到配置注释里的 1-10 号点位. 原版14ms、32方向和speed code计算
-# 只保留给原版行为验证; 实际移动由CombatScene使用60Hz物理Tween并以整数坐标绘制.
+# 用于投射物与注视转向等原版行为换算; 单位位移由CombatScene使用60Hz物理Tween并以整数坐标绘制.
 const ORIGINAL_BATTLE_UPDATE_SECONDS := 0.014
 const ORIGINAL_MOVEMENT_DIRECTION_COUNT := 32
 const ORIGINAL_MOVEMENT_ANIMATION_DIRECTION_CHANGE_THRESHOLD := 2
@@ -93,7 +93,49 @@ func melee_attack_direction_index(from_anchor: Vector2, target_anchor: Vector2) 
 func should_update_movement_animation_direction(previous_direction_index: int, next_direction_index: int) -> bool:
     assert(previous_direction_index >= 0 and previous_direction_index < ORIGINAL_MOVEMENT_DIRECTION_COUNT, "战斗移动上次显示方向越界: %d" % previous_direction_index)
     assert(next_direction_index >= 0 and next_direction_index < ORIGINAL_MOVEMENT_DIRECTION_COUNT, "战斗移动下次显示方向越界: %d" % next_direction_index)
-    return absi(next_direction_index - previous_direction_index) >= ORIGINAL_MOVEMENT_ANIMATION_DIRECTION_CHANGE_THRESHOLD
+    var direction_difference := absi(next_direction_index - previous_direction_index)
+    var circular_distance := mini(
+        direction_difference,
+        ORIGINAL_MOVEMENT_DIRECTION_COUNT - direction_difference
+    )
+    return circular_distance >= ORIGINAL_MOVEMENT_ANIMATION_DIRECTION_CHANGE_THRESHOLD
+
+
+func movement_direction_index_from_animation(animation_direction: int) -> int:
+    match animation_direction:
+        PB.AssetDirection.AssetDirection_Up:
+            return 0
+        PB.AssetDirection.AssetDirection_UpRight:
+            return 4
+        PB.AssetDirection.AssetDirection_Right:
+            return 8
+        PB.AssetDirection.AssetDirection_DownRight:
+            return 12
+        PB.AssetDirection.AssetDirection_Down:
+            return 16
+        PB.AssetDirection.AssetDirection_DownLeft:
+            return 20
+        PB.AssetDirection.AssetDirection_Left:
+            return 24
+        PB.AssetDirection.AssetDirection_UpLeft:
+            return 28
+    assert(false, "战斗动画方向无法映射到原版32方向: %d" % animation_direction)
+    return 0
+
+
+func turn_movement_direction_towards(current_direction: int, target_direction: int) -> int:
+    assert(current_direction >= 0 and current_direction < ORIGINAL_MOVEMENT_DIRECTION_COUNT, "战斗当前方向越界: %d" % current_direction)
+    assert(target_direction >= 0 and target_direction < ORIGINAL_MOVEMENT_DIRECTION_COUNT, "战斗目标方向越界: %d" % target_direction)
+    var direction_delta := target_direction - current_direction
+    if direction_delta > ORIGINAL_MOVEMENT_DIRECTION_COUNT / 2:
+        direction_delta -= ORIGINAL_MOVEMENT_DIRECTION_COUNT
+    elif direction_delta < -ORIGINAL_MOVEMENT_DIRECTION_COUNT / 2:
+        direction_delta += ORIGINAL_MOVEMENT_DIRECTION_COUNT
+    if direction_delta > 0:
+        return posmod(current_direction + 1, ORIGINAL_MOVEMENT_DIRECTION_COUNT)
+    if direction_delta < 0:
+        return posmod(current_direction - 1, ORIGINAL_MOVEMENT_DIRECTION_COUNT)
+    return current_direction
 
 
 func movement_animation_direction(direction_index: int) -> int:

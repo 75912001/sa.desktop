@@ -17,6 +17,8 @@ class PlayInfo extends RefCounted:
     # 非攻击动作的四个声音与命中数组都保持为空.
     var attack_action_sound_frame_numbers: Array[int] = []
     var attack_action_sound_ids: Array[int] = []
+    var walk_action_sound_frame_numbers: Array[int] = []
+    var walk_action_sound_ids: Array[int] = []
     var attack_impact_frame_numbers: Array[int] = []
     var attack_impact_sound_ids: Array[int] = []
 
@@ -51,8 +53,6 @@ class PanelReferenceEntry extends RefCounted:
 # 字段名称尽量贴近 config/pet.yaml 和服务端配置管理器, 这样迁移字段或对照配置时不用在多套命名之间转换.
 class Entry extends RefCounted:
     var id: int
-    # 测试宠物仍参与配置、战斗和动画装配, 但不进入面向玩家的宠物图鉴.
-    var is_test := false
     var name: String
     var family_name: String
     var sprite_id: int
@@ -64,9 +64,6 @@ class Entry extends RefCounted:
     var panel_reference: PanelReferenceEntry
     # Array[int] 中的 int 表示技能 ID, 0 表示空技能槽位.
     var skill_slots: Array[int] = []
-    var habitat: String
-    var level1_spawn: String
-    var description: String
     # Vector2i(direction, action) -> PlayInfo.
     # Vector2i.x 是 proto AssetDirection 枚举值, Vector2i.y 是 proto PetAction 枚举值.
     # 宠物资源要求每个方向和动作组合都存在, 因此播放缓存可直接定位帧号表.
@@ -90,7 +87,7 @@ class Entry extends RefCounted:
 # 这是主缓存, 调用方通过 get_by_id(id) 取得结构化宠物配置.
 var _by_id: Dictionary[int, Entry] = {}
 
-# 图鉴按 pet.yaml 声明顺序保存非测试宠物, 同一个 bestiary frame 只保留首个宠物.
+# 图鉴按 pet.yaml 声明顺序仅保存配置了 bestiary 的宠物, 允许多个宠物复用同一帧.
 var _bestiary_pet_ids: Array[int] = []
 
 # 配置管理流程的第一步.
@@ -109,7 +106,6 @@ func load() -> void:
 
     var raw_pets: Array = []
     var raw_pet_family_names: Array[String] = []
-    var first_pet_id_by_bestiary_frame: Dictionary[int, int] = {}
     for raw_family_name in pet_families.keys():
         var family_name := str(raw_family_name)
         assert(not family_name.is_empty(), "宠物系别名称为空: %s" % Constants.CONFIG_PET_PATH)
@@ -134,29 +130,14 @@ func load() -> void:
 
         assert(not _by_id.has(entry.id), "宠物ID重复: %d" % entry.id)
 
-        var is_test_value = pet_data.get("isTest", false)
-        assert(is_test_value is bool, "宠物 isTest 必须为布尔值: ID:%d" % entry.id)
-        entry.is_test = bool(is_test_value)
-
         entry.name = str(pet_data.get("name", ""))
         assert(not entry.name.is_empty(), "宠物名称为空: ID:%d" % entry.id)
         entry.family_name = raw_pet_family_names[pet_index]
         entry.sprite_id = _parse_non_negative_int(pet_data.get("sprite", null), "宠物 sprite ID 非法: ID:%d" % entry.id)
         assert(entry.sprite_id > 0, "宠物 sprite ID 必须大于0: ID:%d sprite:%d" % [entry.id, entry.sprite_id])
-        entry.bestiary_frame_id = _parse_non_negative_int(pet_data.get("bestiary", null), "宠物 bestiary 帧 ID 非法: ID:%d" % entry.id)
-        assert(entry.bestiary_frame_id > 0, "宠物 bestiary 帧 ID 必须大于0: ID:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
-        if entry.is_test:
-            if first_pet_id_by_bestiary_frame.has(entry.bestiary_frame_id):
-                push_warning(
-                    "测试宠物复用 bestiary 帧, 图鉴保留首个正式宠物: ID:%d frame:%d firstID:%d" % [
-                        entry.id,
-                        entry.bestiary_frame_id,
-                        int(first_pet_id_by_bestiary_frame[entry.bestiary_frame_id]),
-                    ]
-                )
-        else:
-            assert(not first_pet_id_by_bestiary_frame.has(entry.bestiary_frame_id), "宠物 bestiary 帧 ID 重复: ID:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
-            first_pet_id_by_bestiary_frame[entry.bestiary_frame_id] = entry.id
+        if pet_data.has("bestiary"):
+            entry.bestiary_frame_id = _parse_non_negative_int(pet_data["bestiary"], "宠物 bestiary 帧 ID 非法: ID:%d" % entry.id)
+            assert(entry.bestiary_frame_id > 0, "宠物 bestiary 帧 ID 必须大于0: ID:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
             _bestiary_pet_ids.append(entry.id)
 
         entry.rarity = int(pet_data.get("rarity", 0))
@@ -213,13 +194,6 @@ func load() -> void:
         for skill_slot in skill_slot_values:
             entry.skill_slots.append(_parse_skill_slot(skill_slot, entry.id))
 
-        entry.habitat = str(pet_data.get("habitat", ""))
-        assert(not entry.habitat.is_empty(), "宠物栖息地为空: ID:%d" % entry.id)
-        entry.level1_spawn = str(pet_data.get("level1Spawn", ""))
-        assert(not entry.level1_spawn.is_empty(), "宠物1级出生地为空: ID:%d" % entry.id)
-        entry.description = str(pet_data.get("description", ""))
-        assert(not entry.description.is_empty(), "宠物描述为空: ID:%d" % entry.id)
-
         _by_id[entry.id] = entry
     assert(not _by_id.is_empty(), "宠物配置中没有解析到 pet 数据: %s" % Constants.CONFIG_PET_PATH)
 
@@ -235,8 +209,9 @@ func check(skill: ConfigSkill, pet_sprite) -> void:
         var entry := _by_id[pet_id] as Entry
         assert(entry != null, "宠物配置缓存类型非法: pet:%d" % int(pet_id))
         assert(pet_sprite.has_id(entry.sprite_id), "宠物引用了不存在的动画配置: pet:%d sprite:%d" % [entry.id, entry.sprite_id])
-        # bestiary 是配置到共享静态图集的跨资源引用, 必须在 check 阶段暴露缺帧错误.
-        assert(bestiary_frame_table.frame_by_id.has(entry.bestiary_frame_id), "宠物引用了不存在的图鉴帧: pet:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
+        # 只有声明了 bestiary 的条目才进入宠物图鉴, 并在 check 阶段校验共享静态图集引用.
+        if entry.bestiary_frame_id > 0:
+            assert(bestiary_frame_table.frame_by_id.has(entry.bestiary_frame_id), "宠物引用了不存在的图鉴帧: pet:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
         # skill_slots 允许 0 表示空槽位.
         # 非 0 ID 必须能在 skill.yaml 找到, 否则后续 UI 或战斗逻辑会拿不到技能定义.
         for slot in entry.skill_slots:
@@ -246,20 +221,11 @@ func check(skill: ConfigSkill, pet_sprite) -> void:
             assert(skill.has_id(skill_id), "宠物引用了未定义技能: pet:%d skill:%d" % [entry.id, skill_id])
 
 # 配置管理流程的第三步.
-# 资源扫描和动画配置加载已经完成. 普通宠物按唯一名称绑定资源;
-# isTest=true 的测试宠物按 sprite ID 复用正式宠物资源, 不要求额外复制同名 PNG.
+# 资源扫描和动画配置加载已经完成. 所有宠物按 sprite ID 绑定资源.
 func assemble(pet_sprite) -> void:
     for pet_id in _by_id.keys():
         var pet := _by_id[pet_id] as Entry
-        var frame_table: AssetsConfig.FrameTable = null
-        if pet.is_test:
-            for raw_frame_table in ConfigManager.get_shared().assets.pet_frame_table_by_name.values():
-                var candidate := raw_frame_table as AssetsConfig.FrameTable
-                if candidate != null and candidate.resource_id == pet.sprite_id:
-                    frame_table = candidate
-                    break
-        else:
-            frame_table = ConfigManager.get_shared().assets.pet_frame_table_by_name.get(pet.name, null) as AssetsConfig.FrameTable
+        var frame_table := ConfigManager.get_shared().assets.pet_frame_table_by_sprite_id.get(pet.sprite_id, null) as AssetsConfig.FrameTable
         assert(frame_table != null, "宠物缺少可播放资源: pet:%d name:%s sprite:%d" % [int(pet_id), pet.name, pet.sprite_id])
         assert(frame_table.resource_id == pet.sprite_id, "宠物资源 sprite ID 与配置不一致: pet:%d config:%d asset:%d" % [pet.id, pet.sprite_id, frame_table.resource_id])
         pet.frame_by_id = frame_table.frame_by_id
@@ -277,6 +243,8 @@ func assemble(pet_sprite) -> void:
                 play_info.frames_per_second = sprite_play_info.frames_per_second
                 play_info.attack_action_sound_frame_numbers = sprite_play_info.attack_action_sound_frame_numbers
                 play_info.attack_action_sound_ids = sprite_play_info.attack_action_sound_ids
+                play_info.walk_action_sound_frame_numbers = sprite_play_info.walk_action_sound_frame_numbers
+                play_info.walk_action_sound_ids = sprite_play_info.walk_action_sound_ids
                 play_info.attack_impact_frame_numbers = sprite_play_info.attack_impact_frame_numbers
                 play_info.attack_impact_sound_ids = sprite_play_info.attack_impact_sound_ids
                 direction_action_frames[Vector2i(int(direction), int(action))] = play_info
@@ -401,8 +369,7 @@ func get_ids() -> Array[int]:
         ids.append(int(pet_id))
     return ids
 
-# 返回应显示在图鉴中的宠物 ID.
-# isTest=true 的测试宠物不进入图鉴; 多个宠物复用同一 bestiary frame 时只返回首个声明者.
+# 返回应显示在图鉴中的全部宠物 ID.
 func get_bestiary_ids() -> Array[int]:
     var ids: Array[int] = []
     ids.assign(_bestiary_pet_ids)
@@ -430,7 +397,7 @@ func get_metadata_by_id(pet_id: int) -> Entry:
 # AtlasTexture 保持 `.tpsheet` region 的原始像素尺寸, 调用方不需要再次裁剪整张 宠物.图鉴.png.
 func get_bestiary_texture(pet_id: int) -> AtlasTexture:
     var entry := _by_id.get(pet_id, null) as Entry
-    if entry == null:
+    if entry == null or entry.bestiary_frame_id <= 0:
         return null
     if entry.bestiary_texture != null:
         return entry.bestiary_texture

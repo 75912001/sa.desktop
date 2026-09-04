@@ -2,12 +2,17 @@ class_name SaMapDataV2
 extends RefCounted
 
 const TILE_HALF_SIZE := Vector2i(32, 24)
+const BGM_INDEX_BY_MARKER_CODE := {
+    40: 4, 41: 3, 42: 7, 43: 8, 44: 9, 45: 10, 46: 11, 47: 15,
+    48: 16, 49: 21, 50: 17, 51: 18, 52: 19, 53: 20, 54: 22, 55: 23,
+}
 
 var workspace_root := ""
 var map_id := 0
 var width := 0
 var height := 0
 var default_position := Vector2i.ZERO
+var bgm_markers: Array[Dictionary] = []
 var ground_frame_ids := PackedInt32Array()
 var building_frame_ids := PackedInt32Array()
 var behavior_layer := PackedInt32Array()
@@ -60,6 +65,37 @@ func _load_project_metadata(path: String) -> void:
     assert(raw_default is Array and raw_default.size() == 2, "v2 地图工程默认坐标非法: %s" % path)
     default_position = Vector2i(int(raw_default[0]), int(raw_default[1]))
     assert(is_valid_coordinate(default_position), "v2 地图工程默认坐标越界: %s" % path)
+    _load_bgm_markers(project.get("bgm_markers", []), path)
+
+func _load_bgm_markers(raw_markers, path: String) -> void:
+    assert(raw_markers is Array, "v2 地图 BGM 标记必须是数组: %s" % path)
+    var seen: Dictionary = {}
+    for raw_marker in raw_markers as Array:
+        assert(raw_marker is Array and raw_marker.size() == 4, "v2 地图 BGM 标记格式非法: %s" % path)
+        var layer := str(raw_marker[0])
+        var coordinate := Vector2i(int(raw_marker[1]), int(raw_marker[2]))
+        var code := int(raw_marker[3])
+        assert(layer == "ground" or layer == "building", "v2 地图 BGM 标记层非法: %s" % layer)
+        assert(is_valid_coordinate(coordinate), "v2 地图 BGM 标记坐标越界: %s" % str(coordinate))
+        assert(BGM_INDEX_BY_MARKER_CODE.has(code), "v2 地图 BGM 标记代码非法: %d" % code)
+        var key := "%s:%d:%d" % [layer, coordinate.x, coordinate.y]
+        assert(not seen.has(key), "v2 地图 BGM 标记重复: %s" % key)
+        seen[key] = true
+        bgm_markers.append({
+            "layer": layer,
+            "coordinate": coordinate,
+            "code": code,
+            "bgm_index": int(BGM_INDEX_BY_MARKER_CODE[code]),
+        })
+
+func get_visible_bgm_index(visible_rect: Rect2) -> int:
+    var result := -1
+    for marker in bgm_markers:
+        var anchor := map_anchor(marker["coordinate"] as Vector2i)
+        var tile_rect := Rect2(anchor - Vector2(TILE_HALF_SIZE), Vector2(TILE_HALF_SIZE * 2))
+        if tile_rect.intersects(visible_rect):
+            result = int(marker["bgm_index"])
+    return result
 
 func map_anchor(coordinate: Vector2i) -> Vector2:
     assert(is_valid_coordinate(coordinate), "v2 地图坐标越界: %s" % str(coordinate))
@@ -216,6 +252,13 @@ func _build_draw_commands(load_textures: bool) -> void:
             _append_draw_command(ground_frame_ids[cell_index], coordinate, anchor, cell_order, false, load_textures)
             _append_draw_command(building_frame_ids[cell_index], coordinate, anchor, cell_order, true, load_textures)
             cell_order += 1
+    bgm_markers.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+        var left_coordinate := left["coordinate"] as Vector2i
+        var right_coordinate := right["coordinate"] as Vector2i
+        var left_order := get_cell_order(left_coordinate) * 2 + (1 if str(left["layer"]) == "building" else 0)
+        var right_order := get_cell_order(right_coordinate) * 2 + (1 if str(right["layer"]) == "building" else 0)
+        return left_order < right_order
+    )
 
 func _append_draw_command(
     frame_id: int,

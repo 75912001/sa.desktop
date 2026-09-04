@@ -4,20 +4,28 @@ extends Node2D
 var map_data: SaMapDataV2
 var npc_visuals: Array[SaMapNpcVisualV2] = []
 var actor_visual: FramePlayer
+var team_leader_visual: FramePlayer
+var actor_team_leader := false
 var visual_entries: Array[Dictionary] = []
 var actor_coordinate := Vector2.ZERO
 
 func initialize(
     data: SaMapDataV2,
     map_npc_visuals: Array[SaMapNpcVisualV2] = [],
-    map_actor_visual: FramePlayer = null
+    map_actor_visual: FramePlayer = null,
+    map_team_leader_visual: FramePlayer = null
 ) -> void:
     assert(data != null, "v2 地图绘制层缺少地图数据.")
+    # 原版地图逐像素绘制; 图集透明边缘必须使用最近邻采样, 避免移动时出现地板黑缝.
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     map_data = data
     npc_visuals = map_npc_visuals
     actor_visual = map_actor_visual
+    team_leader_visual = map_team_leader_visual
     if actor_visual != null and not actor_visual.frame_entered.is_connected(_on_actor_frame_entered):
         actor_visual.frame_entered.connect(_on_actor_frame_entered)
+    if team_leader_visual != null and not team_leader_visual.frame_entered.is_connected(_on_actor_frame_entered):
+        team_leader_visual.frame_entered.connect(_on_actor_frame_entered)
     queue_redraw()
 
 func set_actor_coordinate(coordinate: Vector2) -> void:
@@ -29,6 +37,12 @@ func set_actor_coordinate(coordinate: Vector2) -> void:
     )
     actor_coordinate = coordinate
     queue_redraw()
+
+
+func set_actor_team_leader(team_leader: bool) -> void:
+    actor_team_leader = team_leader
+    queue_redraw()
+
 
 func count_visible_commands(visible_rect: Rect2) -> int:
     assert(map_data != null, "v2 地图绘制层尚未初始化.")
@@ -79,7 +93,11 @@ func _draw() -> void:
         if not bool(command["is_building"]):
             _draw_command_if_visible(command, visible_rect)
     for entry in get_ordered_world_entries(visible_rect, true):
-        _draw_command_if_visible(entry["command"] as Dictionary, visible_rect)
+        var command := entry["command"] as Dictionary
+        _draw_command_if_visible(command, visible_rect)
+        if bool(entry.get("team_leader", false)):
+            _draw_team_leader_marker(command, visible_rect)
+
 func _make_actor_entry() -> Dictionary:
     if actor_visual == null:
         return {}
@@ -101,10 +119,25 @@ func _make_actor_entry() -> Dictionary:
         "screen_anchor": actor_anchor,
         "source_order": -1,
         "command": actor_command,
+        "team_leader": actor_team_leader,
     }
+
 
 func _on_actor_frame_entered(_frame_number: int, _frame_id: int) -> void:
     queue_redraw()
+
+func _draw_team_leader_marker(actor_command: Dictionary, visible_rect: Rect2) -> void:
+    if team_leader_visual == null:
+        return
+    var frame_data := team_leader_visual.get_current_frame_draw_data()
+    if frame_data.is_empty():
+        return
+    var actor_rect := actor_command["rect"] as Rect2
+    var marker_region := frame_data["region"] as Rect2
+    var marker_anchor := Vector2(actor_rect.get_center().x, actor_rect.position.y)
+    var marker_rect := Rect2(marker_anchor + (frame_data["top_left_from_anchor"] as Vector2), marker_region.size)
+    if marker_rect.intersects(visible_rect):
+        draw_texture_rect_region(frame_data["texture"] as Texture2D, marker_rect, marker_region)
 
 func _draw_command_if_visible(command: Dictionary, visible_rect: Rect2) -> void:
     var target_rect := command["rect"] as Rect2

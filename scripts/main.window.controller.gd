@@ -107,7 +107,7 @@ func set_position(position: Vector2i) -> void:
     DisplayServer.window_set_position(_clamp_position(position))
 
 # 隐藏窗口只负责停止拖拽并最小化真实 OS 窗口.
-# 点击穿透只能由 setting.login.click_through 决定, 避免隐藏流程覆盖用户配置.
+# 点击穿透只由全局显示模式决定, 隐藏流程不单独改写窗口样式.
 func hide_window() -> void:
     drag_active = false
     DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)

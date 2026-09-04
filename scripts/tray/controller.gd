@@ -107,9 +107,8 @@ func _process(_delta: float) -> void:
 
 # 根据固定功能创建根菜单.
 # 设置窗口, 选项窗口和退出是托盘固定功能, 不从 tray.yaml 读取.
-# 缩放和透明度改由 `设置... -> 隐藏石器` 下方的滑动控件控制, 并记录到 setting.window.
-# 主窗口显隐改由 `设置... -> 隐藏石器` 控制, 并记录到 setting.login.hide_stoneage.
-# 鼠标穿透改由设置窗口控制, 便于和隐藏石器放在同一组窗口行为设置中.
+# 缩放、透明度和显示模式由设置窗口全局页统一控制, 并记录到 setting.window.
+# 显示模式作为单一枚举同步控制全部独立角色窗口的背景、鼠标穿透和显隐.
 func _build_menu_window() -> void:
 	menu_window = _create_native_menu_window("TrayMenuWindow", Vector2i.ONE)
 	add_child(menu_window)

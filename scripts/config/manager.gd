@@ -6,6 +6,9 @@ const ConfigCommonSpriteScript := preload("res://scripts/config/common.sprite.gd
 const ConfigInformationScript := preload("res://scripts/config/information.gd")
 const ConfigItemScript := preload("res://scripts/config/item.gd")
 const ConfigPetSpriteScript := preload("res://scripts/config/pet.sprite.gd")
+const ConfigRewardScript := preload("res://scripts/config/reward.gd")
+const ConfigTaskScript := preload("res://scripts/config/task.gd")
+const ConfigEnemyGroupScript := preload("res://scripts/config/enemy.group.gd")
 
 # ConfigManager 是项目运行期的全局配置入口.
 # project.godot 会把它注册为 GCfgMgr Autoload, 让主场景运行前先完成配置初始化.
@@ -33,6 +36,9 @@ var character: ConfigCharacter
 var experience: ConfigExp
 var information: ConfigInformationScript
 var item: ConfigItemScript
+var reward: ConfigRewardScript
+var task: ConfigTaskScript
+var enemy_group: ConfigEnemyGroupScript
 
 # 共享配置总入口, 保留旧 wrapper 的访问形态, 方便业务脚本通过 GCfgMgr.config_manager 明确拿到自身.
 var config_manager: ConfigManager:
@@ -70,6 +76,18 @@ var information_config: ConfigInformationScript:
         _ensure_initialized()
         return information
 
+# 任务奖励包配置入口, 供任务页展示步骤奖励明细.
+var reward_config: ConfigRewardScript:
+    get:
+        _ensure_initialized()
+        return reward
+
+# 运行任务配置入口, 供任务页按配置与服务端记录计算展示状态.
+var task_config: ConfigTaskScript:
+    get:
+        _ensure_initialized()
+        return task
+
 # _init() 只创建各配置管理器对象, 不读取文件.
 # 这样节点实例化保持轻量, 真正可能失败的资源目录扫描和 YAML 读取集中在 _ensure_initialized() 的统一流程里.
 func _init() -> void:
@@ -83,6 +101,9 @@ func _init() -> void:
     experience = ConfigExp.new()
     information = ConfigInformationScript.new()
     item = ConfigItemScript.new()
+    reward = ConfigRewardScript.new()
+    task = ConfigTaskScript.new()
+    enemy_group = ConfigEnemyGroupScript.new()
 
 # Autoload 节点进入场景树时, 先把自身登记为共享配置实例.
 # 这样初始化过程中 ConfigPet/ConfigCharacter 再调用 ConfigManager.get_shared() 时, 会拿到同一个 GCfgMgr 节点.
@@ -129,6 +150,9 @@ func _ensure_initialized() -> void:
     experience.load()
     information.load()
     item.load()
+    reward.load()
+    task.load()
+    enemy_group.load()
 
     # 第三阶段做校验.
     # 这里资源索引和所有配置都已经完成 load, 可以做跨配置和配置到资源的检查.
@@ -141,6 +165,9 @@ func _ensure_initialized() -> void:
     experience.check()
     information.check()
     item.check(assets)
+    reward.check(item, pet)
+    enemy_group.check(pet)
+    task.check(reward, item, pet, enemy_group)
 
     # 第四阶段做组装.
     # 这里适合生成派生缓存或跨配置引用, 例如宠物和角色会挂载同 ID 帧表引用.
@@ -153,6 +180,9 @@ func _ensure_initialized() -> void:
     experience.assemble()
     information.assemble()
     item.assemble(assets)
+    reward.assemble()
+    task.assemble()
+    enemy_group.assemble()
 
     _is_initialized = true
     _is_initializing = false

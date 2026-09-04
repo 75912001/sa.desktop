@@ -16,8 +16,6 @@ var attack_action_sound_ids: Array[int] = []
 var throw_release_frame_number := 0
 var throw_action_sound_frame_numbers: Array[int] = []
 var throw_action_sound_ids: Array[int] = []
-# 当前实际角色 sprite 的战斗占位半径, 每次播放时随武器对应 sprite 刷新.
-var combat_radius: int
 
 # 按角色 ID 直接播放一个动作.
 # target_anchor_position 使用父节点或窗口内容坐标系, 表示角色锚点要落到的位置.
@@ -35,7 +33,6 @@ func play_character(character_id: int, weapon: int, direction: int, action: int,
     var sprite_id := int(entry.sprite_id_by_weapon.get(weapon, -1))
     var sprite_entry := GCfgMgr.character_sprite.get_by_id(sprite_id)
     assert(sprite_entry != null, "角色动画配置不存在: character=%d weapon=%d sprite=%d" % [character_id, weapon, sprite_id])
-    combat_radius = sprite_entry.combat_radius
 
     # 配置加载阶段已经保证合法角色具备完整动作帧表; 角色帧表 key 是 direction + weapon + action.
     var play_info := entry.get_play_info(direction, weapon, action)

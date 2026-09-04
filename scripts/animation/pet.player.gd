@@ -12,8 +12,9 @@ var attack_action_sound_ids: Array[int] = []
 # 当前动作配置的 1-based 攻击表现命中帧及对应原版音效 ID; 非攻击动作的四个数组都为空.
 var attack_impact_frame_numbers: Array[int] = []
 var attack_impact_sound_ids: Array[int] = []
-# 当前实际宠物 sprite 的战斗占位半径, 每次播放时随显示资源刷新.
-var combat_radius: int
+# 当前Walk动作的声音帧和音效ID; 切换到其他动作时由播放配置清空.
+var walk_action_sound_frame_numbers: Array[int] = []
+var walk_action_sound_ids: Array[int] = []
 
 # 按宠物 ID 直接播放一个动作.
 # target_anchor_position 使用父节点或窗口内容坐标系, 表示宠物锚点要落到的位置.
@@ -28,7 +29,6 @@ func play_pet(pet_id: int, direction: int, action: int, target_anchor_position: 
     assert(entry != null, "宠物配置不存在: pet=%d" % pet_id)
     var sprite_entry := GCfgMgr.pet_sprite.get_by_id(entry.sprite_id)
     assert(sprite_entry != null, "宠物动画配置不存在: pet=%d sprite=%d" % [pet_id, entry.sprite_id])
-    combat_radius = sprite_entry.combat_radius
 
     # 配置加载阶段已经保证合法宠物具备完整动作帧表, 播放器直接取出当前方向和动作的帧序列.
     var play_info := entry.get_play_info(direction, action)
@@ -37,6 +37,8 @@ func play_pet(pet_id: int, direction: int, action: int, target_anchor_position: 
     attack_action_sound_ids = play_info.attack_action_sound_ids.duplicate()
     attack_impact_frame_numbers = play_info.attack_impact_frame_numbers.duplicate()
     attack_impact_sound_ids = play_info.attack_impact_sound_ids.duplicate()
+    walk_action_sound_frame_numbers = play_info.walk_action_sound_frame_numbers.duplicate()
+    walk_action_sound_ids = play_info.walk_action_sound_ids.duplicate()
 
     # play_pet 面向战斗等普通显示场景. FramePlayer 的局部原点就是动画锚点,
     # 所以节点 position 直接等于父坐标中的目标锚点.

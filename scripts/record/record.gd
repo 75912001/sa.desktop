@@ -16,6 +16,7 @@ signal item_changed(character_uuid: int, item_id_list: Array)
 signal item_warehouse_changed(character_uuid: int, item_id: int, equipment_uuid: int, deposited: bool)
 signal equipment_changed(character_uuid: int, equipment_uuid_list: Array)
 signal character_effective_attribute_changed(character_uuid: int)
+signal task_changed(character_uuid: int, task_id_list: Array)
 
 const EQUIPMENT_FIXED_MODIFIER_KEYS: Array[int] = [
     GPB.EquipmentRecordBase.EquipmentRecordBase_AttackModifier,
@@ -51,8 +52,56 @@ func update_account_record(updated_account_record) -> void:
     account_record = updated_account_record
     login_session["accountRecord"] = updated_account_record
 
+# 创建回复只携带一个角色, 必须合并到所有角色共用的当前 AccountRecord.
+# 在校验和复制新记录后只替换目标空槽, 保留其他角色已经提交的资产, 背包和穿戴状态;
+# 回复不携带账号 used_uuid, 因此不能从角色或宠物 UUID 推导或回退当前游标.
+func apply_character_create(slot_index: int, character_record) -> String:
+    if account_record == null:
+        return "本地账号档案为空, 无法应用创建角色响应."
+    var character_record_list: Array = account_record.get_character_record_list()
+    if slot_index < 0 or slot_index >= character_record_list.size():
+        return "创建角色响应对应的本地槽位无效."
+    var current_character = character_record_list[slot_index]
+    if current_character == null or (current_character.get_base() != null and int(current_character.get_base().get_uuid()) != 0):
+        return "创建角色响应对应的本地槽位已被占用."
+    if character_record == null or character_record.get_base() == null:
+        return "创建角色响应缺少角色基础档案."
+    var base_record = character_record.get_base()
+    var character_uuid := int(base_record.get_uuid())
+    if character_uuid <= 0:
+        return "创建角色响应的角色 UUID 无效."
+    var character_id := int(base_record.get_asset_id())
+    if character_id < GPB.AssetIDRange.AssetIDRange_Character_Start or character_id > GPB.AssetIDRange.AssetIDRange_Character_End:
+        return "创建角色响应的角色资源 ID 无效."
+    if int(base_record.get_create_timestamp_ms()) <= 0:
+        return "创建角色响应缺少角色创建时间."
+    if character_record.get_item_bag() == null or character_record.get_equipment() == null:
+        return "创建角色响应缺少背包或穿戴结构."
+    for existing_character in character_record_list:
+        if existing_character != null and existing_character.get_base() != null and int(existing_character.get_base().get_uuid()) == character_uuid:
+            return "创建角色响应包含重复角色 UUID."
+    var pet_record_list: Array = character_record.get_pet_record_list()
+    if pet_record_list.size() > int(GPB.PetRecordLimit.PetRecordLimit_MaxCarryCount):
+        return "创建角色响应的随身宠物超过容量上限."
+    var pet_uuid_set: Dictionary = {}
+    for pet_record in pet_record_list:
+        if pet_record == null or int(pet_record.get_uuid()) <= 0 or pet_uuid_set.has(int(pet_record.get_uuid())):
+            return "创建角色响应包含非法或重复宠物 UUID."
+        if not _is_valid_pet_skill_id_list(pet_record.get_skill_id_list()):
+            return "创建角色响应包含非法宠物技能槽."
+        pet_uuid_set[int(pet_record.get_uuid())] = true
+    var verified_character = GPB.CharacterRecord.new()
+    if verified_character.from_bytes(character_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        return "创建角色响应无法序列化."
+
+    character_record_list[slot_index] = verified_character
+    login_session["accountRecord"] = account_record
+    character_changed.emit(character_uuid)
+    return ""
+
 func get_character_effective_attribute(character_uuid: int):
     return character_effective_attribute_by_uuid.get(int(character_uuid), null)
+
 
 func apply_character_effective_attribute(effective_attribute) -> String:
     var effective_error := _validate_character_effective_attribute(effective_attribute)
@@ -71,19 +120,14 @@ func apply_character_equipment_replace(response) -> String:
     if response == null or account_record == null:
         return "换装响应或本地账号档案为空."
     var character_uuid := int(response.get_character_uuid())
-    if character_uuid <= 0 or int(response.get_equipment_type()) != GPB.EquipmentType.EquipmentType_Weapon:
+    var equipment_type := int(response.get_equipment_type())
+    if character_uuid <= 0 or not Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS.has(equipment_type):
         return "换装响应的角色或装备位置无效."
     var item_bag = response.get_item_bag()
     var equipment = response.get_equipment()
     var effective_attribute = response.get_effective_attribute()
-    if item_bag == null or equipment == null or effective_attribute == null:
-        return "换装响应缺少背包、穿戴状态或有效属性."
-    var state_error := _validate_character_equipment_state(item_bag, equipment)
-    if not state_error.is_empty():
-        return state_error
-    var effective_error := _validate_character_effective_attribute(effective_attribute, equipment)
-    if not effective_error.is_empty() or int(effective_attribute.get_character_uuid()) != character_uuid:
-        return effective_error if not effective_error.is_empty() else "换装响应的有效属性角色不一致."
+    if item_bag == null or effective_attribute == null:
+        return "换装响应缺少背包或有效属性."
 
     var next_account_record = GPB.AccountRecord.new()
     if next_account_record.from_bytes(account_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
@@ -94,9 +138,21 @@ func apply_character_equipment_replace(response) -> String:
     next_character.clear_item_bag()
     if next_character.new_item_bag().from_bytes(item_bag.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
         return "换装响应的背包无法写入账号副本."
-    next_character.clear_equipment()
-    if next_character.new_equipment().from_bytes(equipment.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
-        return "换装响应的穿戴状态无法写入账号副本."
+    var next_equipment = next_character.get_equipment()
+    if next_equipment == null:
+        return "本地账号档案的穿戴状态为空."
+    var slot_field := str(Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS[equipment_type])
+    next_equipment.call("clear_" + slot_field)
+    if equipment != null:
+        var target_equipment = next_equipment.call("new_" + slot_field)
+        if target_equipment.from_bytes(equipment.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+            return "换装响应的目标部位装备无法写入账号副本."
+    var state_error := _validate_character_equipment_state(item_bag, next_equipment)
+    if not state_error.is_empty():
+        return state_error
+    var effective_error := _validate_character_effective_attribute(effective_attribute, next_equipment)
+    if not effective_error.is_empty() or int(effective_attribute.get_character_uuid()) != character_uuid:
+        return effective_error if not effective_error.is_empty() else "换装响应的有效属性角色不一致."
     var verified_effective = GPB.CharacterEffectiveAttribute.new()
     if verified_effective.from_bytes(effective_attribute.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
         return "换装响应的有效属性无法序列化."
@@ -108,8 +164,10 @@ func apply_character_equipment_replace(response) -> String:
     var equipment_uuid_list: Array = []
     for raw_equipment_uuid in item_bag.get_equipment_record_map().keys():
         equipment_uuid_list.append(int(raw_equipment_uuid))
-    if equipment.get_weapon() != null:
-        equipment_uuid_list.append(int(equipment.get_weapon().get_uuid()))
+    for field in Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS.values():
+        var equipped = next_equipment.call("get_" + str(field))
+        if equipped != null:
+            equipment_uuid_list.append(int(equipped.get_uuid()))
     equipment_uuid_list.sort()
     character_changed.emit(character_uuid)
     equipment_changed.emit(character_uuid, equipment_uuid_list)
@@ -184,7 +242,7 @@ func _validate_character_effective_attribute(effective_attribute, equipment_over
     var equipment = equipment_override if equipment_override != null else character_record.get_equipment()
     if equipment == null:
         return "角色有效属性对应的穿戴状态为空."
-    var expected_weapon_type := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var expected_weapon_type: int = GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
     if equipment.get_weapon() != null:
         var item_entry = GCfgMgr.item_config.get_by_id(int(equipment.get_weapon().get_asset_id()))
         if item_entry == null or not item_entry.is_weapon():
@@ -208,25 +266,39 @@ func _validate_character_equipment_state(item_bag, equipment) -> String:
             return equipment_error if not equipment_error.is_empty() else "角色背包含有重复装备 UUID."
         seen_uuid[equipment_uuid] = true
     for unsupported_record in [
-        equipment.get_necklace(), equipment.get_helmet(), equipment.get_ring(), equipment.get_chest(),
+        equipment.get_helmet(), equipment.get_chest(),
         equipment.get_shield(), equipment.get_gloves(), equipment.get_belt(), equipment.get_boots(),
     ]:
         if unsupported_record != null:
             return "角色穿戴状态包含尚未支持的装备位置."
-    var weapon = equipment.get_weapon()
-    if weapon != null:
-        var weapon_uuid := int(weapon.get_uuid())
-        var weapon_error := _validate_equipment_record(weapon, weapon_uuid)
-        if not weapon_error.is_empty() or seen_uuid.has(weapon_uuid):
-            return weapon_error if not weapon_error.is_empty() else "角色武器 UUID 同时存在于背包中."
+    var seen_accessory_type: Dictionary = {}
+    for equipment_type in Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS:
+        var equipped = equipment.call("get_" + str(Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS[equipment_type]))
+        if equipped == null:
+            continue
+        var equipment_uuid := int(equipped.get_uuid())
+        var equipment_error := _validate_equipment_record(equipped, equipment_uuid)
+        if not equipment_error.is_empty() or seen_uuid.has(equipment_uuid):
+            return equipment_error if not equipment_error.is_empty() else "装备 UUID 在背包或穿戴部位中重复."
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipped.get_asset_id()))
+        if equipment_type == GPB.EquipmentType.EquipmentType_Weapon:
+            if not entry.is_weapon():
+                return "武器位只能穿戴武器."
+        else:
+            if not entry.is_accessory():
+                return "首饰位只能穿戴首饰."
+            if seen_accessory_type.has(entry.accessory_type):
+                return "两个首饰位不能穿戴相同类型的首饰."
+            seen_accessory_type[entry.accessory_type] = true
+        seen_uuid[equipment_uuid] = true
     return ""
 
 func _validate_equipment_record(equipment_record, expected_uuid: int) -> String:
     if equipment_record == null or expected_uuid <= 0 or int(equipment_record.get_uuid()) != expected_uuid:
         return "装备实例 UUID 无效."
     var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipment_record.get_asset_id()))
-    if item_entry == null or not item_entry.is_weapon():
-        return "装备实例引用了不存在的武器配置."
+    if item_entry == null or not item_entry.is_equipment():
+        return "装备实例引用了不存在的装备配置."
     var record_base_map: Dictionary = equipment_record.get_record_base_map()
     if record_base_map.size() != EQUIPMENT_FIXED_MODIFIER_KEYS.size() or not equipment_record.get_record_map().is_empty():
         return "装备实例的固化属性结构无效."
@@ -265,6 +337,40 @@ func apply_character_base_changed(base_record) -> String:
     character_changed.emit(int(base_record.get_uuid()))
     return ""
 
+
+# 角色上线回复中的 luck_state 已由服务端刷新并持久化, 必须先写回档案再创建角色场景.
+func apply_character_online_luck_state(character_uuid: int, luck_state) -> String:
+    if account_record == null:
+        return "本地账号档案为空, 无法更新角色上线运气."
+    if character_uuid <= 0 or luck_state == null:
+        return "角色上线运气变化参数非法."
+    var base_luck := int(luck_state.get_base_luck())
+    var refresh_timestamp_ms := int(luck_state.get_last_refresh_timestamp_ms())
+    if base_luck < 1 or base_luck > 5 or refresh_timestamp_ms <= 0:
+        return "角色上线运气变化数值非法."
+    var luck_state_bytes: PackedByteArray = luck_state.to_bytes()
+    var verified_luck_state = GPB.CharacterLuckState.new()
+    if verified_luck_state.from_bytes(luck_state_bytes) != GPB.PB_ERR.NO_ERRORS:
+        return "角色上线运气变化无法序列化."
+    var character_record = _find_character_record(character_uuid)
+    if character_record == null or character_record.get_base() == null:
+        return "本地账号档案找不到上线运气变化角色."
+    var base_record = character_record.get_base()
+    var current_luck_state = base_record.get_luck_state()
+    if (
+        current_luck_state != null
+        and int(current_luck_state.get_base_luck()) == base_luck
+        and int(current_luck_state.get_last_refresh_timestamp_ms()) == refresh_timestamp_ms
+    ):
+        return ""
+    base_record.clear_luck_state()
+    var next_luck_state = base_record.new_luck_state()
+    if next_luck_state.from_bytes(luck_state_bytes) != GPB.PB_ERR.NO_ERRORS:
+        return "角色上线运气变化无法应用."
+    login_session["accountRecord"] = account_record
+    character_changed.emit(character_uuid)
+    return ""
+
 func apply_character_pet_changed(character_uuid: int, changed_pet_record_list: Array) -> String:
     var character_record = _find_character_record(character_uuid)
     if character_record == null or changed_pet_record_list.is_empty():
@@ -288,6 +394,8 @@ func apply_character_pet_changed(character_uuid: int, changed_pet_record_list: A
         var pet_uuid := int(verified_pet_record.get_uuid())
         if pet_uuid <= 0 or changed_uuid_list.has(pet_uuid):
             return "服务端宠物变化记录包含非法或重复 UUID."
+        if not _is_valid_pet_skill_id_list(verified_pet_record.get_skill_id_list()):
+            return "服务端宠物变化记录包含非法技能槽."
         if not pet_slot_by_uuid.has(pet_uuid):
             if not _is_valid_new_carried_pet_record(verified_pet_record):
                 return "服务端新增随身宠物记录不完整."
@@ -317,6 +425,13 @@ func _is_valid_new_carried_pet_record(pet_record) -> bool:
     var pet_id := int(pet_record.get_asset_id())
     var pet_grade := int(pet_record.get_grade())
     var carry_status := int(pet_record.get_carry_status())
+    var raw_vitality := int(pet_record.get_raw_vitality())
+    var raw_strength := int(pet_record.get_raw_strength())
+    var raw_toughness := int(pet_record.get_raw_toughness())
+    var raw_dexterity := int(pet_record.get_raw_dexterity())
+    # SavedBase和Raw四维使用int32, 0或负数本身不是残缺档案; 只拒绝无法生成有效生命和攻击的组合.
+    var panel_hp := GPetCalculator.calculate_pet_hp(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
+    var panel_attack := GPetCalculator.calculate_pet_attack(raw_vitality, raw_strength, raw_toughness, raw_dexterity)
     return (
         int(pet_record.get_uuid()) > 0
         and pet_id >= GPB.AssetIDRange.AssetIDRange_Pet_Start
@@ -329,20 +444,22 @@ func _is_valid_new_carried_pet_record(pet_record) -> bool:
         and int(pet_record.get_create_timestamp_ms()) > 0
         and int(pet_record.get_loyalty()) >= 0
         and int(pet_record.get_loyalty()) <= 100
-        and int(pet_record.get_saved_base_vitality()) > 0
-        and int(pet_record.get_saved_base_strength()) > 0
-        and int(pet_record.get_saved_base_toughness()) > 0
-        and int(pet_record.get_saved_base_dexterity()) > 0
-        and int(pet_record.get_raw_vitality()) > 0
-        and int(pet_record.get_raw_strength()) > 0
-        and int(pet_record.get_raw_toughness()) > 0
-        and int(pet_record.get_raw_dexterity()) > 0
         and int(pet_record.get_growth_baseline_level()) > 0
         and int(pet_record.get_growth_baseline_hp()) > 0
         and int(pet_record.get_growth_baseline_attack()) > 0
-        and int(pet_record.get_growth_baseline_defense()) > 0
-        and int(pet_record.get_growth_baseline_agility()) > 0
+        and _is_valid_pet_skill_id_list(pet_record.get_skill_id_list())
+        and panel_hp > 0
+        and panel_attack > 0
     )
+
+func _is_valid_pet_skill_id_list(skill_id_list: Array) -> bool:
+    if skill_id_list.size() != int(GPB.PetSkillLimit.PetSkillLimit_MaxSlotCount):
+        return false
+    for raw_skill_id in skill_id_list:
+        var skill_id := int(raw_skill_id)
+        if skill_id != 0 and (not Share.is_skill_id(skill_id) or not GCfgMgr.skill.has_id(skill_id)):
+            return false
+    return true
 
 func _account_contains_pet_uuid(pet_uuid: int) -> bool:
     for candidate_character in account_record.get_character_record_list():
@@ -373,6 +490,76 @@ func apply_pet_nick_set(character_uuid: int, pet_uuid: int, nick: String) -> Str
     target_pet_record.set_nick(nick)
     login_session["accountRecord"] = account_record
     pet_changed.emit(character_uuid, [pet_uuid])
+    return ""
+
+# 技能学习响应只携带目标槽位增量和石币终值. 全部校验与写入先在账号副本完成,
+# 再一次性替换本地权威快照, 防止宠物技能已变但石币仍是旧值或相反.
+func apply_pet_skill_set(response) -> String:
+    if response == null or account_record == null:
+        return "宠物技能响应或本地账号档案为空."
+    var character_uuid := int(response.get_character_uuid())
+    var pet_uuid := int(response.get_pet_uuid())
+    var slot_index := int(response.get_slot_index())
+    var skill_id := int(response.get_skill_id())
+    var cost := int(response.get_cost())
+    var affected_item = response.get_affected_item()
+    var affected_item_id := 0 if affected_item == null else int(affected_item.get_asset_id())
+    var affected_item_count := -1 if affected_item == null else int(affected_item.get_count())
+    if character_uuid <= 0 or pet_uuid <= 0:
+        return "宠物技能响应的角色或宠物 UUID 无效."
+    if slot_index < 0 or slot_index >= int(GPB.PetSkillLimit.PetSkillLimit_MaxSlotCount):
+        return "宠物技能响应的槽位下标无效."
+    if cost < 0 or affected_item_id != GPB.AssetID.AssetID_Stone or affected_item_count < 0:
+        return "宠物技能响应的价格或石币状态无效."
+    var expected_cost := 0
+    if skill_id != 0:
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+        if skill_entry == null or not skill_entry.pet_learnable:
+            return "宠物技能响应引用了不可学习技能."
+        expected_cost = skill_entry.cost
+    if cost != expected_cost:
+        return "宠物技能响应价格与共享配置不一致."
+
+    var current_character = _find_character_record(character_uuid)
+    if current_character == null:
+        return "本地账号档案找不到宠物所属角色."
+    var current_pet_record = null
+    var current_pet_index := -1
+    var seen_pet_uuid: Dictionary = {}
+    for index in range(current_character.get_pet_record_list().size()):
+        var candidate = current_character.get_pet_record_list()[index]
+        var candidate_uuid := 0 if candidate == null else int(candidate.get_uuid())
+        if candidate_uuid <= 0 or seen_pet_uuid.has(candidate_uuid):
+            return "本地随身宠物档案包含非法或重复记录."
+        seen_pet_uuid[candidate_uuid] = true
+        if candidate_uuid == pet_uuid:
+            current_pet_record = candidate
+            current_pet_index = index
+    if current_pet_record == null:
+        return "本地账号档案找不到对应宠物实例."
+    if not _is_valid_pet_skill_id_list(current_pet_record.get_skill_id_list()):
+        return "本地宠物实例的技能槽无效."
+    var current_stone := get_character_item_count(current_character, GPB.AssetID.AssetID_Stone)
+    if cost > current_stone or affected_item_count != current_stone - cost:
+        return "宠物技能响应的石币变化无效."
+
+    var next_account_record = GPB.AccountRecord.new()
+    if next_account_record.from_bytes(account_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        return "本地账号档案无法复制宠物技能结果."
+    var next_character = _find_character_record_in(next_account_record, character_uuid)
+    if next_character == null or current_pet_index >= next_character.get_pet_record_list().size():
+        return "账号副本找不到宠物技能目标."
+    var next_pet_record = next_character.get_pet_record_list()[current_pet_index]
+    if next_pet_record == null or int(next_pet_record.get_uuid()) != pet_uuid or not _is_valid_pet_skill_id_list(next_pet_record.get_skill_id_list()):
+        return "账号副本中的宠物技能目标无效."
+    next_pet_record.get_skill_id_list()[slot_index] = skill_id
+    var affected_item_error := set_character_item_count(next_character, affected_item_id, affected_item_count)
+    if not affected_item_error.is_empty():
+        return "宠物技能响应的石币无法写入账号副本: %s" % affected_item_error
+
+    update_account_record(next_account_record)
+    pet_changed.emit(character_uuid, [pet_uuid])
+    item_changed.emit(character_uuid, [affected_item_id])
     return ""
 
 func get_character_item_count(character_record, item_id: int) -> int:
@@ -454,6 +641,135 @@ func apply_character_item_changed(character_uuid: int, changed_item_count_map: D
     item_changed.emit(character_uuid, changed_item_id_list)
     return ""
 
+func apply_character_task_changed(character_uuid: int, changed_task_record_map: Dictionary) -> String:
+    if account_record == null or character_uuid <= 0 or changed_task_record_map.is_empty():
+        return "角色或任务变化为空."
+    var current_character = _find_character_record(character_uuid)
+    if current_character == null:
+        return "本地账号档案找不到任务所属角色."
+
+    var verified_task_record_by_id: Dictionary[int, Object] = {}
+    var changed_task_id_list: Array[int] = []
+    for raw_task_id in changed_task_record_map.keys():
+        var task_id := int(raw_task_id)
+        var task_record = changed_task_record_map[raw_task_id]
+        var task_error := _validate_character_task_record(task_id, task_record)
+        if not task_error.is_empty():
+            return task_error
+        var verified_task_record = GPB.CharacterTaskRecord.new()
+        if verified_task_record.from_bytes(task_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+            return "服务端任务变化记录无法序列化: task:%d." % task_id
+        verified_task_record_by_id[task_id] = verified_task_record
+        changed_task_id_list.append(task_id)
+
+    var next_account_record = GPB.AccountRecord.new()
+    if next_account_record.from_bytes(account_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        return "本地账号档案无法复制任务变化结果."
+    var next_character = _find_character_record_in(next_account_record, character_uuid)
+    if next_character == null:
+        return "账号副本找不到任务所属角色."
+    for task_id in changed_task_id_list:
+        var destination = next_character.add_task_record_map(task_id)
+        if destination.from_bytes(verified_task_record_by_id[task_id].to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+            return "任务变化记录无法写入账号副本: task:%d." % task_id
+
+    var merged_error := _validate_character_task_record_map(next_character)
+    if not merged_error.is_empty():
+        return merged_error
+    changed_task_id_list.sort()
+    update_account_record(next_account_record)
+    task_changed.emit(character_uuid, changed_task_id_list)
+    return ""
+
+# 任务提交和领奖可同时改变普通道具、装备实例、宠物实例和账号UUID游标.
+# 服务端发送完整库存快照, 客户端在账号副本中校验并一次替换, 防止复合结算只应用一部分.
+func apply_character_task_inventory_changed(notify) -> String:
+    if notify == null or account_record == null:
+        return "任务库存通知或本地账号档案为空."
+    var character_uuid := int(notify.get_character_uuid())
+    var item_bag = notify.get_item_bag()
+    var pet_record_list: Array = notify.get_pet_record_list()
+    var asset_count_map: Dictionary = notify.get_asset_count_map()
+    var used_uuid := int(notify.get_used_uuid())
+    var current_character = _find_character_record(character_uuid)
+    if character_uuid <= 0 or current_character == null or item_bag == null:
+        return "任务库存通知缺少有效角色或背包."
+    if used_uuid < int(account_record.get_used_uuid()):
+        return "任务库存通知的账号UUID游标发生回退."
+    if pet_record_list.size() > int(GPB.PetRecordLimit.PetRecordLimit_MaxCarryCount):
+        return "任务库存通知的随身宠物超过容量上限."
+    for raw_item_id in asset_count_map:
+        var item_id := int(raw_item_id)
+        if not _is_character_asset_item_id(item_id) or int(asset_count_map[raw_item_id]) <= 0 or GCfgMgr.item_config.get_by_id(item_id) == null:
+            return "任务库存通知包含非法角色资产."
+    for raw_item_id in item_bag.get_item_count_map():
+        var item_id := int(raw_item_id)
+        if not Share.is_item_id(item_id) or _is_character_asset_item_id(item_id) or int(item_bag.get_item_count_map()[raw_item_id]) <= 0 or GCfgMgr.item_config.get_by_id(item_id) == null:
+            return "任务库存通知包含非法背包道具."
+    var equipment_state_error := _validate_character_equipment_state(item_bag, current_character.get_equipment())
+    if not equipment_state_error.is_empty():
+        return "任务库存通知的装备状态无效: %s" % equipment_state_error
+    var pet_uuid_set: Dictionary = {}
+    var pet_bytes_list: Array[PackedByteArray] = []
+    for pet_record in pet_record_list:
+        if pet_record == null or not _is_valid_new_carried_pet_record(pet_record):
+            return "任务库存通知包含无效宠物实例."
+        var pet_uuid := int(pet_record.get_uuid())
+        if pet_uuid_set.has(pet_uuid) or pet_uuid > used_uuid:
+            return "任务库存通知包含重复宠物UUID或UUID超出游标."
+        pet_uuid_set[pet_uuid] = true
+        pet_bytes_list.append(pet_record.to_bytes())
+    for raw_equipment_uuid in item_bag.get_equipment_record_map():
+        if int(raw_equipment_uuid) > used_uuid:
+            return "任务库存通知包含超出账号游标的装备UUID."
+
+    var changed_item_ids: Array = []
+    for source in [current_character.get_asset_count_map(), current_character.get_item_bag().get_item_count_map(), asset_count_map, item_bag.get_item_count_map()]:
+        for raw_item_id in source:
+            var item_id := int(raw_item_id)
+            if not changed_item_ids.has(item_id):
+                changed_item_ids.append(item_id)
+    var changed_equipment_uuids: Array = []
+    for source in [current_character.get_item_bag().get_equipment_record_map(), item_bag.get_equipment_record_map()]:
+        for raw_equipment_uuid in source:
+            var equipment_uuid := int(raw_equipment_uuid)
+            if not changed_equipment_uuids.has(equipment_uuid):
+                changed_equipment_uuids.append(equipment_uuid)
+    var changed_pet_uuids: Array = []
+    for source in [current_character.get_pet_record_list(), pet_record_list]:
+        for pet_record in source:
+            var pet_uuid := int(pet_record.get_uuid())
+            if not changed_pet_uuids.has(pet_uuid):
+                changed_pet_uuids.append(pet_uuid)
+
+    var next_account_record = GPB.AccountRecord.new()
+    if next_account_record.from_bytes(account_record.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        return "本地账号档案无法复制任务库存结果."
+    var next_character = _find_character_record_in(next_account_record, character_uuid)
+    if next_character == null:
+        return "账号副本找不到任务库存所属角色."
+    next_character.clear_item_bag()
+    if next_character.new_item_bag().from_bytes(item_bag.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        return "任务库存背包无法写入账号副本."
+    _replace_character_asset_count_map(next_character, asset_count_map)
+    next_character.get_pet_record_list().clear()
+    for pet_bytes in pet_bytes_list:
+        if next_character.add_pet_record_list().from_bytes(pet_bytes) != GPB.PB_ERR.NO_ERRORS:
+            return "任务库存宠物无法写入账号副本."
+    next_account_record.set_used_uuid(used_uuid)
+    update_account_record(next_account_record)
+    changed_item_ids.sort()
+    changed_equipment_uuids.sort()
+    changed_pet_uuids.sort()
+    character_changed.emit(character_uuid)
+    if not changed_item_ids.is_empty():
+        item_changed.emit(character_uuid, changed_item_ids)
+    if not changed_equipment_uuids.is_empty():
+        equipment_changed.emit(character_uuid, changed_equipment_uuids)
+    if not changed_pet_uuids.is_empty():
+        pet_changed.emit(character_uuid, changed_pet_uuids)
+    return ""
+
 # 商店购买响应携带支付道具的最终数量、账号 UUID 游标和完整装备实例列表.
 # 这里先在账号副本上完成全部校验和写入, 再一次性替换本地权威快照, 避免部分应用.
 func apply_shop_purchase(response) -> String:
@@ -462,7 +778,6 @@ func apply_shop_purchase(response) -> String:
     var character_uuid := int(response.get_character_uuid())
     var item_id := int(response.get_item_id())
     var quantity := int(response.get_quantity())
-    var unit_cost := int(response.get_unit_cost())
     var total_cost := int(response.get_total_cost())
     var affected_item = response.get_affected_item()
     var affected_item_id := 0 if affected_item == null else int(affected_item.get_asset_id())
@@ -471,13 +786,11 @@ func apply_shop_purchase(response) -> String:
     var equipment_record_list: Array = response.get_equipment_record_list()
     if character_uuid <= 0 or quantity <= 0 or quantity > int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount):
         return "商店购买响应的角色或数量无效."
-    if item_id < GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start or item_id > GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_End:
-        return "商店购买响应的武器 ID 无效."
-    var item_entry = GCfgMgr.item_config.get_by_id(item_id)
-    if item_entry == null or int(item_entry.cost) <= 0 or int(item_entry.cost) != unit_cost:
-        return "商店购买响应的商品价格与本地配置不一致."
-    if unit_cost <= 0 or total_cost != unit_cost * quantity:
-        return "商店购买响应的价格汇总无效."
+    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+    if item_entry == null or not item_entry.is_equipment():
+        return "商店购买响应的装备 ID 无效."
+    if total_cost <= 0:
+        return "商店购买响应的总价无效."
     if affected_item_id != GPB.AssetID.AssetID_Stone or affected_item_count < 0:
         return "商店购买响应的支付道具无效."
     if equipment_record_list.size() != quantity:
@@ -826,3 +1139,61 @@ func _validate_login_session(session: Dictionary) -> void:
             continue
         assert(int(base_record.get_uuid()) > 0, "AccountRecord 角色 UUID 无效, 请清理旧 cache 后重新创建账号.")
         assert(Share.is_character_id(int(base_record.get_asset_id())), "AccountRecord 角色资源 ID 无效, 请清理旧 cache 后重新创建账号.")
+        var task_error := _validate_character_task_record_map(character_record)
+        assert(task_error.is_empty(), task_error)
+
+func _validate_character_task_record_map(character_record) -> String:
+    if character_record == null:
+        return "角色任务档案为空."
+    var task_record_map: Dictionary = character_record.get_task_record_map()
+    for raw_task_id in task_record_map.keys():
+        var task_error := _validate_character_task_record(int(raw_task_id), task_record_map[raw_task_id])
+        if not task_error.is_empty():
+            return task_error
+    return ""
+
+func _validate_character_task_record(task_id: int, task_record) -> String:
+    var task_config := GCfgMgr.task_config.get_by_id(task_id)
+    if task_id <= 0 or task_config == null:
+        return "角色任务档案引用了不存在的任务配置: task:%d." % task_id
+    if task_record == null or int(task_record.get_accepted_at_ms()) <= 0:
+        return "角色任务档案缺少有效接取时间: task:%d." % task_id
+    var step_record_list: Array = task_record.get_step_record_list()
+    if step_record_list.size() != task_config.steps.size():
+        return "角色任务档案步骤数量与配置不一致: task:%d." % task_id
+
+    var accepted_at_ms := int(task_record.get_accepted_at_ms())
+    var previous_completed_at_ms := accepted_at_ms
+    var incomplete_step_seen := false
+    for step_index in range(step_record_list.size()):
+        var step_record = step_record_list[step_index]
+        var step_config = task_config.steps[step_index]
+        if step_record == null or int(step_record.get_step_id()) != step_index + 1:
+            return "角色任务档案步骤ID与配置不一致: task:%d step:%d." % [task_id, step_index + 1]
+        var started_at_ms := int(step_record.get_started_at_ms())
+        var completed_at_ms := int(step_record.get_completed_at_ms())
+        var reward_claimed_at_ms := int(step_record.get_reward_claimed_at_ms())
+        if started_at_ms < 0 or completed_at_ms < 0 or reward_claimed_at_ms < 0:
+            return "角色任务档案包含负数时间戳: task:%d step:%d." % [task_id, step_index + 1]
+        if incomplete_step_seen and (started_at_ms != 0 or completed_at_ms != 0 or reward_claimed_at_ms != 0):
+            return "角色任务档案违反步骤串行顺序: task:%d step:%d." % [task_id, step_index + 1]
+        if started_at_ms == 0:
+            if completed_at_ms != 0 or reward_claimed_at_ms != 0:
+                return "角色任务档案未开始步骤包含完成状态: task:%d step:%d." % [task_id, step_index + 1]
+            incomplete_step_seen = true
+            continue
+        if started_at_ms < previous_completed_at_ms:
+            return "角色任务档案步骤开始时间早于前置状态: task:%d step:%d." % [task_id, step_index + 1]
+        if completed_at_ms == 0:
+            if reward_claimed_at_ms != 0:
+                return "角色任务档案未完成步骤已领取奖励: task:%d step:%d." % [task_id, step_index + 1]
+            incomplete_step_seen = true
+            continue
+        if completed_at_ms < started_at_ms:
+            return "角色任务档案步骤完成时间早于开始时间: task:%d step:%d." % [task_id, step_index + 1]
+        if reward_claimed_at_ms != 0 and reward_claimed_at_ms < completed_at_ms:
+            return "角色任务档案奖励领取时间早于完成时间: task:%d step:%d." % [task_id, step_index + 1]
+        if step_config.reward_id == 0 and reward_claimed_at_ms != completed_at_ms:
+            return "无奖励步骤必须在完成时标记为已领取: task:%d step:%d." % [task_id, step_index + 1]
+        previous_completed_at_ms = completed_at_ms
+    return ""

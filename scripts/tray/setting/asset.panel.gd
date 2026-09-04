@@ -10,6 +10,7 @@ signal carry_status_selected(pet_uuid: int, carry_status: int)
 signal warehouse_deposit_requested(pet_uuid: int)
 signal warehouse_withdraw_requested(pet_uuid: int)
 signal pet_nick_set_requested(pet_uuid: int, nick: String)
+signal pet_skill_set_requested(pet_uuid: int, slot_index: int, skill_id: int)
 signal pet_exp_item_selected(pet_uuid: int, item_id: int)
 signal character_exp_item_selected(item_id: int)
 signal pet_loyalty_item_selected(pet_uuid: int, item_id: int)
@@ -20,11 +21,23 @@ signal mail_selected(mail_uuid: int)
 signal mail_read_requested(mail_uuid: int)
 signal mail_delete_requested(mail_uuid: int)
 signal mail_page_changed(page_index: int)
+signal map_enter_requested(map_id: int)
+signal team_enabled_toggled(enabled: bool)
+signal team_join_requested(target_aid: int, target_character_uuid: int)
+signal team_leave_requested
+signal team_disband_requested
+signal team_kick_requested(target_aid: int, target_character_uuid: int)
+signal task_accept_requested(task_id: int)
+signal task_submit_requested(task_id: int, step_id: int)
+signal task_reward_claim_requested(task_id: int, step_id: int)
+signal task_challenge_requested(task_id: int, step_id: int)
 
 const PetFramePlayerScript := preload("res://scripts/animation/pet.player.gd")
 const CharacterFramePlayerScript := preload("res://scripts/animation/character.player.gd")
 const PetStatusListItemScene := preload("res://scenes/pet.status.list.item.tscn")
 const MailListItemScene := preload("res://scenes/mail.list.item.tscn")
+const CharacterMapCatalog := preload("res://scripts/map/training.map.catalog.gd")
+const CharacterTaskPanelScript := preload("res://scripts/tray/setting/task.panel.gd")
 
 const ASSET_TYPE_CHARACTER := 0
 const ASSET_TYPE_PET := 1
@@ -32,16 +45,21 @@ const CHARACTER_SELECTION_KEY := -1
 const ASSET_PET_TAB_INDEX := 0
 const ASSET_PET_WAREHOUSE_TAB_INDEX := 1
 const ASSET_ITEM_TAB_INDEX := 2
-const ASSET_COMBAT_LOG_TAB_INDEX := 3
-const ASSET_CHAT_TAB_INDEX := 4
-const ASSET_CATALOG_TAB_INDEX := 5
-const ASSET_MAIL_TAB_INDEX := 6
+const ASSET_TASK_TAB_INDEX := 3
+const ASSET_MAP_TAB_INDEX := 4
+const ASSET_TEAM_TAB_INDEX := 5
+const ASSET_COMBAT_LOG_TAB_INDEX := 6
+const ASSET_CHAT_TAB_INDEX := 7
+const ASSET_CATALOG_TAB_INDEX := 8
+const ASSET_MAIL_TAB_INDEX := 9
 const WAREHOUSE_LIST_ITEM_HEIGHT := 54.0
 const WAREHOUSE_LIST_ITEM_SEPARATION := 0.0
 const MAIL_LIST_ITEM_HEIGHT := 52.0
 const MAIL_LIST_ITEM_SEPARATION := 4.0
 const DEFAULT_PREDICTION_LEVEL := 140
 const PET_WAREHOUSE_DEPOSIT_MENU_ID := 100
+const PET_SKILL_MENU_DESCRIPTION_ID := 1
+const PET_SKILL_MENU_FORGET_ID := 2
 const PET_NICK_MAX_LENGTH := int(GPB.Constants.Constants_Character_Name_Max_Length)
 const PET_MAX_LOYALTY := 100
 const PET_SKILL_SLOT_COUNT := 7
@@ -56,9 +74,13 @@ const CHARACTER_ITEM_DETAIL_MIN_HEIGHT := 138
 const CHARACTER_ITEM_DETAIL_OFFSET := Vector2i(8, 0)
 const CHARACTER_ITEM_HIGHLIGHT_COLOR := Color("#48FF72")
 const CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION := 0.45
-const CHARACTER_WEAPON_HOVER_SLOT_INDEX := 100
+const CHARACTER_EQUIPMENT_SLOTS := {
+    100: [GPB.EquipmentType.EquipmentType_Weapon, "CharacterEquipmentSlotR2C1", "武器"],
+    101: [GPB.EquipmentType.EquipmentType_Accessory1, "CharacterEquipmentSlotR1C1", "首饰位1"],
+    102: [GPB.EquipmentType.EquipmentType_Accessory2, "CharacterEquipmentSlotR1C3", "首饰位2"],
+}
 const CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG := 1
-const CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON := 2
+const CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED := 2
 const CHARACTER_EQUIPMENT_DRAG_OPACITY := 0.65
 const CHARACTER_EQUIPMENT_DRAG_DATA_TYPE := "character_equipment"
 const CHARACTER_EQUIPMENT_MODIFIER_LABEL_BY_KEY := {
@@ -150,6 +172,14 @@ var _pet_loyalty_item_count_by_id: Dictionary = {}
 var _loyalty_item_menu_pet_uuid := 0
 var _loyalty_item_menu: PopupMenu
 var _skill_description_dialog: AcceptDialog
+var _skill_menu: PopupMenu
+var _skill_menu_pet_uuid := 0
+var _skill_menu_slot_index := -1
+var _skill_menu_current_skill_id := 0
+var _skill_confirm_dialog: ConfirmationDialog
+var _skill_confirm_pet_uuid := 0
+var _skill_confirm_slot_index := -1
+var _skill_confirm_skill_id := 0
 var _preview_player: FramePlayer
 var _preview_asset_id := 0
 var _preview_direction := GPB.AssetDirection.AssetDirection_Unknow
@@ -184,7 +214,7 @@ var _character_item_bag_icons: Array[TextureRect] = []
 var _character_item_bag_item_ids: Array[int] = []
 var _character_item_bag_equipment_uuids: Array[int] = []
 var _character_item_bag_equipment_records: Array = []
-var _character_item_bag_has_capacity_for_weapon := false
+var _character_item_bag_has_capacity_for_equipment := false
 var _character_item_hovered_slot_index := -1
 var _character_item_highlight: Panel
 var _character_item_highlight_tween: Tween
@@ -193,8 +223,9 @@ var _character_item_detail_panel: PanelContainer
 var _character_item_detail_texture: TextureRect
 var _character_item_detail_name: Label
 var _character_item_detail_description: RichTextLabel
-var _character_weapon_icon: TextureRect
-var _character_weapon_record = null
+var _character_equipment_controls: Dictionary[int, TextureRect] = {}
+var _character_equipment_icons: Dictionary[int, TextureRect] = {}
+var _character_equipment_records: Dictionary = {}
 var _character_equipment_drop_highlights: Array[Panel] = []
 var _character_equipment_drop_highlight_tween: Tween
 var _preview_character_weapon_type := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
@@ -212,6 +243,38 @@ var _mail_item_by_uuid: Dictionary = {}
 var _mail_delete_dialog: ConfirmationDialog
 var _mail_unread_dot_icon: ImageTexture
 var _page_size_refresh_queued := false
+var _team_online := false
+var _team_in_combat := false
+var _team_pending := false
+var _team_error_message := ""
+var _team_character_aid := 0
+var _team_character_uuid := 0
+var _team_character_list: Array = []
+var _test_map_entries: Array[Dictionary] = []
+var _training_map_entries: Array[Dictionary] = []
+var _task_map_entries: Array[Dictionary] = []
+var _map_item_panel_by_id: Dictionary = {}
+var _map_enter_button_by_id: Dictionary = {}
+var _test_map_family_expanded := false
+var _training_map_family_expanded := false
+var _task_map_family_expanded := false
+var _map_online := false
+var _map_in_combat := false
+var _map_own_team_member := false
+var _map_pending_id := 0
+var _current_map_id := 0
+var _current_map_group_list: Array = []
+var _expanded_current_map_team_by_identity: Dictionary = {}
+var _task_operation_state: Dictionary = {}
+var _task_error_message := ""
+var task_page: CharacterTaskPanelScript
+var team_page: Control
+var team_enabled_check: CheckBox
+var team_leave_button: Button
+var team_disband_button: Button
+var team_status_label: Label
+var team_member_list: VBoxContainer
+
 
 var collection_pager: HBoxContainer
 var collection_page_previous_button: Button
@@ -249,6 +312,22 @@ var gm_template_fill_buttons: Array[Button] = []
 @onready var item_selector: OptionButton = %ItemSelector
 @onready var item_quantity_input: SpinBox = %ItemQuantityInput
 @onready var item_add_button: Button = %ItemAddButton
+@onready var training_map_panel: PanelContainer = %TrainingMapPanel
+@onready var test_map_family_button: Button = %TestMapFamilyButton
+@onready var test_map_children: MarginContainer = %TestMapChildren
+@onready var test_map_list: VBoxContainer = %TestMapList
+@onready var training_map_family_button: Button = %TrainingMapFamilyButton
+@onready var training_map_children: MarginContainer = %TrainingMapChildren
+@onready var training_map_list: VBoxContainer = %TrainingMapList
+@onready var task_map_family_button: Button = %TaskMapFamilyButton
+@onready var task_map_children: MarginContainer = %TaskMapChildren
+@onready var task_map_list: VBoxContainer = %TaskMapList
+@onready var current_map_panel: PanelContainer = %CurrentMapPanel
+@onready var current_map_title: Label = %CurrentMapTitle
+@onready var current_map_empty: CenterContainer = %CurrentMapEmpty
+@onready var current_map_empty_label: Label = %CurrentMapEmptyLabel
+@onready var current_map_roster_scroll: ScrollContainer = %CurrentMapRosterScroll
+@onready var current_map_roster: VBoxContainer = %CurrentMapRoster
 @onready var catalog_family_panel: PanelContainer = %CatalogFamilyPanel
 @onready var catalog_family_list: VBoxContainer = %CatalogFamilyList
 @onready var catalog_pets_panel: PanelContainer = %CatalogPetsPanel
@@ -277,7 +356,6 @@ var gm_template_fill_buttons: Array[Button] = []
 @onready var catalog_level140_defense_average: Label = %CatalogLevel140DefenseAverage
 @onready var catalog_level140_agility_average: Label = %CatalogLevel140AgilityAverage
 @onready var catalog_growth_rate_label: Label = %CatalogGrowthRateLabel
-@onready var catalog_pet_level1_spawn_label: Label = %CatalogPetLevel1SpawnLabel
 @onready var catalog_pet_skill_label: Label = %CatalogPetSkillLabel
 @onready var content_row: HBoxContainer = %ContentRow
 @onready var left_panel: PanelContainer = %LeftPanel
@@ -316,7 +394,6 @@ var gm_template_fill_buttons: Array[Button] = []
 @onready var growth_grid: GridContainer = %GrowthGrid
 @onready var growth_matrix_panel: PanelContainer = %GrowthMatrixPanel
 @onready var character_equipment_grid: GridContainer = %CharacterEquipmentGrid
-@onready var character_weapon_slot := character_equipment_grid.get_node("CharacterEquipmentSlotR2C1") as TextureRect
 @onready var character_lower_row: HBoxContainer = %CharacterLowerRow
 @onready var character_stats_column: VBoxContainer = %CharacterStatsColumn
 @onready var character_stats_grid: GridContainer = %CharacterStatsGrid
@@ -363,14 +440,18 @@ func _ready() -> void:
     _mail_unread_dot_icon = _create_mail_unread_dot_icon()
     _build_collection_pager()
     _build_mail_page()
+    _build_task_page()
+    _build_team_page()
     _build_gm_help()
     _configure_tabs()
     _configure_gm_controls()
+    _configure_map_controls()
     _configure_catalog_preview_controls()
     _configure_character_attribute_add_buttons()
     _configure_character_equipment_grid()
     _configure_character_item_bag_grid()
     _build_character_item_detail_window()
+    get_window().focus_exited.connect(_hide_character_item_detail)
     _build_character_attribute_reset_dialog()
     _build_catalog_family_list()
     _apply_theme()
@@ -380,6 +461,7 @@ func _ready() -> void:
     _build_exp_item_menu()
     _build_loyalty_item_menu()
     _build_skill_description_dialog()
+    _build_skill_management_controls()
     _build_mail_delete_dialog()
     asset_tabs.tab_changed.connect(_on_tab_changed)
     preview_area.resized.connect(_layout_preview)
@@ -406,9 +488,6 @@ func _ready() -> void:
     _show_empty("请选择角色或宠物.")
     _queue_page_size_refresh()
 
-func _process(_delta: float) -> void:
-    _update_character_item_hover(DisplayServer.mouse_get_position())
-
 func _notification(what: int) -> void:
     if what == NOTIFICATION_DRAG_END:
         _hide_character_equipment_drop_highlights()
@@ -433,25 +512,32 @@ func _configure_character_attribute_add_buttons() -> void:
         button.pressed.connect(_on_character_attribute_add_pressed.bind(int(attribute_type)))
 
 func _configure_character_equipment_grid() -> void:
-    assert(character_weapon_slot != null, "角色武器位置不存在: CharacterEquipmentSlotR2C1.")
-    character_weapon_slot.mouse_filter = Control.MOUSE_FILTER_PASS
-    character_weapon_slot.set_drag_forwarding(
-        _get_character_equipment_drag_data.bind(
-            character_weapon_slot,
-            CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON,
-            CHARACTER_WEAPON_HOVER_SLOT_INDEX
-        ),
-        _can_drop_character_equipment_data.bind(CHARACTER_WEAPON_HOVER_SLOT_INDEX),
-        _drop_character_equipment_data.bind(CHARACTER_WEAPON_HOVER_SLOT_INDEX)
-    )
-    _character_weapon_icon = TextureRect.new()
-    _character_weapon_icon.name = "WeaponIcon"
-    _character_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _character_weapon_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    _character_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    _character_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    character_weapon_slot.add_child(_character_weapon_icon)
-    _character_weapon_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    for slot_index in CHARACTER_EQUIPMENT_SLOTS:
+        var definition: Array = CHARACTER_EQUIPMENT_SLOTS[slot_index]
+        var slot := character_equipment_grid.get_node(str(definition[1])) as TextureRect
+        assert(slot != null, "角色装备位置不存在: %s." % definition[1])
+        _character_equipment_controls[slot_index] = slot
+        slot.tooltip_text = str(definition[2])
+        if AccessoryRules.is_slot(int(definition[0])):
+            slot.tooltip_text += ": 可穿戴首饰, 两个首饰位不能使用相同类型."
+        slot.mouse_filter = Control.MOUSE_FILTER_PASS
+        slot.mouse_entered.connect(_on_character_item_slot_mouse_entered.bind(slot_index))
+        slot.mouse_exited.connect(_on_character_item_slot_mouse_exited.bind(slot_index))
+        slot.gui_input.connect(_on_character_equipment_gui_input.bind(slot_index))
+        slot.set_drag_forwarding(
+            _get_character_equipment_drag_data.bind(slot, CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED, slot_index),
+            _can_drop_character_equipment_data.bind(slot_index),
+            _drop_character_equipment_data.bind(slot_index)
+        )
+        var icon := TextureRect.new()
+        icon.name = str(Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS[definition[0]]).capitalize() + "Icon"
+        icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        slot.add_child(icon)
+        icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _character_equipment_icons[slot_index] = icon
 
 # 随身物品没有稳定槽位编号, 按装备 UUID 升序将背包装备依次填入固定位置, 空余位置保留原版背景板.
 func _configure_character_item_bag_grid() -> void:
@@ -477,6 +563,9 @@ func _configure_character_item_bag_grid() -> void:
         slot.name = "CharacterItemBagSlot%02d" % (slot_index + 1)
         slot.custom_minimum_size = CHARACTER_ITEM_SLOT_SIZE
         slot.mouse_filter = Control.MOUSE_FILTER_PASS
+        slot.mouse_entered.connect(_on_character_item_slot_mouse_entered.bind(slot_index))
+        slot.mouse_exited.connect(_on_character_item_slot_mouse_exited.bind(slot_index))
+        slot.gui_input.connect(_on_character_equipment_gui_input.bind(slot_index))
         slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         slot.texture = slot_texture
         slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -528,22 +617,25 @@ func _get_character_equipment_drag_data(
             return null
         equipment_uuid = _character_item_bag_equipment_uuids[source_slot_index]
         texture = _character_item_bag_icons[source_slot_index].texture
-    elif drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON:
-        if _character_weapon_record == null:
+    elif drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED:
+        var equipped = _character_equipment_records.get(source_slot_index)
+        if equipped == null:
             return null
-        equipment_uuid = int(_character_weapon_record.get_uuid())
-        texture = _character_weapon_icon.texture
+        equipment_uuid = int(equipped.get_uuid())
+        texture = _character_equipment_icons[source_slot_index].texture
     if equipment_uuid <= 0 or texture == null:
         return null
 
     _hide_character_item_detail()
     source_control.set_drag_preview(_new_character_equipment_drag_preview(texture))
-    _show_character_equipment_drop_highlights(drag_source)
-    return {
+    var data := {
         "type": CHARACTER_EQUIPMENT_DRAG_DATA_TYPE,
         "source": drag_source,
+        "source_slot_index": source_slot_index,
         "equipment_uuid": equipment_uuid,
     }
+    _show_character_equipment_drop_highlights(data)
+    return data
 
 func _new_character_equipment_drag_preview(texture: Texture2D) -> TextureRect:
     var preview := TextureRect.new()
@@ -562,11 +654,37 @@ func _can_drop_character_equipment_data(_at_position: Vector2, data: Variant, ta
         return false
     var drag_data: Dictionary = data
     var drag_source := int(drag_data.get("source", 0))
-    if target_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX:
-        return drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG
+    var source_slot_index := int(drag_data.get("source_slot_index", -1))
+    var equipment_uuid := int(drag_data.get("equipment_uuid", 0))
+    if CHARACTER_EQUIPMENT_SLOTS.has(target_slot_index):
+        if drag_source != CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG or source_slot_index < 0 or source_slot_index >= _character_item_bag_equipment_records.size():
+            return false
+        var source_record = _character_item_bag_equipment_records[source_slot_index]
+        if source_record == null or int(source_record.get_uuid()) != equipment_uuid:
+            return false
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(source_record.get_asset_id()))
+        if entry == null:
+            return false
+        var target_type := int(CHARACTER_EQUIPMENT_SLOTS[target_slot_index][0])
+        if target_type == GPB.EquipmentType.EquipmentType_Weapon:
+            return entry.is_weapon()
+        if not entry.is_accessory():
+            return false
+        for other_slot_index in CHARACTER_EQUIPMENT_SLOTS:
+            if other_slot_index == target_slot_index or not AccessoryRules.is_slot(int(CHARACTER_EQUIPMENT_SLOTS[other_slot_index][0])):
+                continue
+            var other_record = _character_equipment_records.get(other_slot_index)
+            if other_record != null:
+                var other_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(other_record.get_asset_id()))
+                if other_entry == null or other_entry.accessory_type == entry.accessory_type:
+                    return false
+        return true
+    var equipped = _character_equipment_records.get(source_slot_index)
     return (
-        drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON
-        and _character_item_bag_has_capacity_for_weapon
+        drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED
+        and equipped != null
+        and int(equipped.get_uuid()) == equipment_uuid
+        and _character_item_bag_has_capacity_for_equipment
         and target_slot_index >= 0
         and target_slot_index < _character_item_bag_equipment_uuids.size()
         and _character_item_bag_equipment_uuids[target_slot_index] == 0
@@ -576,8 +694,61 @@ func _drop_character_equipment_data(at_position: Vector2, data: Variant, target_
     if not _can_drop_character_equipment_data(at_position, data, target_slot_index):
         return
     var drag_data: Dictionary = data
-    var equipment_uuid := int(drag_data.get("equipment_uuid", 0)) if target_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX else 0
-    character_equipment_replace_requested.emit(GPB.EquipmentType.EquipmentType_Weapon, equipment_uuid)
+    var equipping := CHARACTER_EQUIPMENT_SLOTS.has(target_slot_index)
+    var slot_index := target_slot_index if equipping else int(drag_data["source_slot_index"])
+    var equipment_type := int(CHARACTER_EQUIPMENT_SLOTS[slot_index][0])
+    var equipment_uuid := int(drag_data["equipment_uuid"]) if equipping else 0
+    character_equipment_replace_requested.emit(equipment_type, equipment_uuid)
+
+# 原版自动穿戴顺序: 替换同类型首饰, 否则使用空首饰位, 两位占满则替换首饰位1.
+func _automatic_character_equipment_slot(equipment_record) -> int:
+    if equipment_record == null:
+        return -1
+    var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipment_record.get_asset_id()))
+    if entry == null:
+        return -1
+    var first_accessory_slot := -1
+    var empty_accessory_slot := -1
+    for slot_index in CHARACTER_EQUIPMENT_SLOTS:
+        var equipment_type := int(CHARACTER_EQUIPMENT_SLOTS[slot_index][0])
+        if entry.is_weapon() and equipment_type == GPB.EquipmentType.EquipmentType_Weapon:
+            return slot_index
+        if not entry.is_accessory() or not AccessoryRules.is_slot(equipment_type):
+            continue
+        if first_accessory_slot < 0:
+            first_accessory_slot = slot_index
+        var equipped = _character_equipment_records.get(slot_index)
+        if equipped == null:
+            if empty_accessory_slot < 0:
+                empty_accessory_slot = slot_index
+            continue
+        var equipped_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipped.get_asset_id()))
+        if equipped_entry != null and equipped_entry.accessory_type == entry.accessory_type:
+            return slot_index
+    return empty_accessory_slot if empty_accessory_slot >= 0 else first_accessory_slot
+
+func _on_character_equipment_gui_input(event: InputEvent, source_slot_index: int) -> void:
+    if event is not InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT or not event.double_click:
+        return
+    var equipped_source := CHARACTER_EQUIPMENT_SLOTS.has(source_slot_index)
+    var source_record = _character_equipment_records.get(source_slot_index) if equipped_source else _character_item_bag_equipment_records[source_slot_index]
+    if source_record == null:
+        return
+    var target_slot_index := -1
+    if equipped_source:
+        target_slot_index = _character_item_bag_equipment_uuids.find(0)
+    else:
+        target_slot_index = _automatic_character_equipment_slot(source_record)
+    if target_slot_index < 0:
+        return
+    var data := {
+        "type": CHARACTER_EQUIPMENT_DRAG_DATA_TYPE,
+        "source": CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED if equipped_source else CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG,
+        "source_slot_index": source_slot_index,
+        "equipment_uuid": int(source_record.get_uuid()),
+    }
+    _drop_character_equipment_data(Vector2.ZERO, data, target_slot_index)
+    get_viewport().set_input_as_handled()
 
 func _is_character_equipment_drag_data(data: Variant) -> bool:
     if typeof(data) != TYPE_DICTIONARY:
@@ -594,16 +765,16 @@ func _cancel_character_equipment_drag() -> void:
         viewport.gui_cancel_drag()
     _hide_character_equipment_drop_highlights()
 
-# 拖拽开始后同时标出所有合法落点. 背包没有稳定槽位编号, 所以卸下武器时每个可见空格都是等价手势入口.
-func _show_character_equipment_drop_highlights(drag_source: int) -> void:
+# 拖拽开始后同时标出所有合法落点. 背包没有稳定槽位编号, 所以卸下装备时每个可见空格都是等价手势入口.
+func _show_character_equipment_drop_highlights(data: Dictionary) -> void:
     _hide_character_equipment_drop_highlights()
     var drop_controls: Array[Control] = []
-    if drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG:
-        drop_controls.append(character_weapon_slot)
-    elif drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_WEAPON and _character_item_bag_has_capacity_for_weapon:
-        for slot_index in range(_character_item_bag_equipment_uuids.size()):
-            if _character_item_bag_equipment_uuids[slot_index] == 0:
-                drop_controls.append(character_item_bag_grid.get_child(slot_index) as Control)
+    for slot_index in CHARACTER_EQUIPMENT_SLOTS:
+        if _can_drop_character_equipment_data(Vector2.ZERO, data, slot_index):
+            drop_controls.append(_character_equipment_controls[slot_index])
+    for slot_index in range(_character_item_bag_equipment_uuids.size()):
+        if _can_drop_character_equipment_data(Vector2.ZERO, data, slot_index):
+            drop_controls.append(character_item_bag_grid.get_child(slot_index) as Control)
     for highlight_index in range(drop_controls.size()):
         var highlight := _character_equipment_drop_highlight(highlight_index)
         highlight.reparent(drop_controls[highlight_index], false)
@@ -740,49 +911,33 @@ func _build_character_item_detail_window() -> void:
     _character_item_detail_description.add_theme_color_override("default_color", SECONDARY_TEXT_COLOR)
     content.add_child(_character_item_detail_description)
 
-func _update_character_item_hover(mouse_screen_position: Vector2i) -> void:
+# 装备悬停只响应 Godot 已完成窗口遮挡和控件命中的 GUI 事件, 不读取系统全局鼠标位置.
+func _on_character_item_slot_mouse_entered(slot_index: int) -> void:
+    if asset_tabs.current_tab != ASSET_PET_TAB_INDEX or not is_visible_in_tree() or not character_item_bag_grid.is_visible_in_tree():
+        return
     var viewport := get_viewport()
     if viewport.gui_is_dragging() and _is_character_equipment_drag_data(viewport.gui_get_drag_data()):
-        if _character_item_hovered_slot_index >= 0:
-            _hide_character_item_detail()
-        return
-    var hovered_slot_index := -1
-    if is_visible_in_tree() and character_item_bag_grid.visible:
-        for slot_index in range(_character_item_bag_item_ids.size()):
-            if _character_item_bag_equipment_uuids[slot_index] == 0:
-                continue
-            var slot := character_item_bag_grid.get_child(slot_index) as TextureRect
-            if _control_screen_rect(slot).has_point(mouse_screen_position):
-                hovered_slot_index = slot_index
-                break
-        if hovered_slot_index < 0 and _character_weapon_record != null and _control_screen_rect(character_weapon_slot).has_point(mouse_screen_position):
-            hovered_slot_index = CHARACTER_WEAPON_HOVER_SLOT_INDEX
-
-    if hovered_slot_index == _character_item_hovered_slot_index:
-        return
-    if hovered_slot_index < 0:
-        _hide_character_item_detail()
         return
 
-    var equipment_record = (
-        _character_weapon_record
-        if hovered_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX
-        else _character_item_bag_equipment_records[hovered_slot_index]
-    )
-    var item_id := 0 if equipment_record == null else int(equipment_record.get_asset_id())
+    var slot := _character_equipment_controls.get(slot_index) as TextureRect
+    var equipment_record = _character_equipment_records.get(slot_index)
+    if slot_index >= 0 and slot_index < _character_item_bag_equipment_records.size():
+        slot = character_item_bag_grid.get_child(slot_index) as TextureRect
+        equipment_record = _character_item_bag_equipment_records[slot_index]
+    elif slot == null:
+        return
+    if not slot.is_visible_in_tree() or equipment_record == null or slot_index == _character_item_hovered_slot_index:
+        return
+
+    var item_id := int(equipment_record.get_asset_id())
     var item_entry := GCfgMgr.item_config.get_by_id(item_id)
-    if item_entry == null or equipment_record == null:
-        push_error("角色背包悬停武器配置不存在: slot:%d item:%d" % [hovered_slot_index, item_id])
+    if item_entry == null:
+        push_error("角色悬停装备配置不存在: slot:%d item:%d" % [slot_index, item_id])
         _hide_character_item_detail()
         return
 
     _hide_character_item_detail()
-    _character_item_hovered_slot_index = hovered_slot_index
-    var slot := (
-        character_weapon_slot
-        if hovered_slot_index == CHARACTER_WEAPON_HOVER_SLOT_INDEX
-        else character_item_bag_grid.get_child(hovered_slot_index) as TextureRect
-    )
+    _character_item_hovered_slot_index = slot_index
     _character_item_highlight.reparent(slot, false)
     _character_item_highlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _character_item_highlight.visible = true
@@ -792,10 +947,31 @@ func _update_character_item_hover(mouse_screen_position: Vector2i) -> void:
     _character_item_highlight_tween.tween_property(_character_item_highlight, "modulate:a", 1.0, CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     _show_character_item_detail(item_entry, equipment_record, slot)
 
+func _on_character_item_slot_mouse_exited(slot_index: int) -> void:
+    if slot_index == _character_item_hovered_slot_index:
+        _hide_character_item_detail()
+
+func _refresh_character_item_detail_for_current_hover() -> void:
+    if not get_window().has_focus():
+        return
+    var hovered_control := get_viewport().gui_get_hovered_control()
+    if hovered_control == null:
+        return
+    for slot_index in _character_equipment_controls:
+        var slot := _character_equipment_controls[slot_index]
+        if hovered_control == slot or slot.is_ancestor_of(hovered_control):
+            _on_character_item_slot_mouse_entered(slot_index)
+            return
+    for slot_index in range(_character_item_bag_icons.size()):
+        var slot := character_item_bag_grid.get_child(slot_index) as TextureRect
+        if hovered_control == slot or slot.is_ancestor_of(hovered_control):
+            _on_character_item_slot_mouse_entered(slot_index)
+            return
+
 func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record, slot: TextureRect) -> void:
     _character_item_detail_texture.texture = item_entry.get_texture()
     _character_item_detail_name.text = item_entry.get_display_name()
-    _character_item_detail_description.text = _build_character_weapon_detail_description(item_entry, equipment_record)
+    _character_item_detail_description.text = _build_character_equipment_detail_description(item_entry, equipment_record)
     _character_item_detail_description.custom_minimum_size.y = 0.0
     _character_item_detail_description.size = Vector2(CHARACTER_ITEM_DETAIL_CONTENT_WIDTH, 1.0)
     var description_height := maxf(20.0, ceilf(_character_item_detail_description.get_content_height()))
@@ -822,8 +998,10 @@ func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record,
     )
     _character_item_detail_window.show()
 
-func _build_character_weapon_detail_description(item_entry: ConfigItem.Entry, equipment_record) -> String:
+func _build_character_equipment_detail_description(item_entry: ConfigItem.Entry, equipment_record) -> String:
     var lines: Array[String] = []
+    if item_entry.is_accessory():
+        lines.append("首饰类型: " + AccessoryRules.type_name(item_entry.accessory_type))
     if item_entry.level > 0:
         lines.append("需要等级 %d" % item_entry.level)
     if item_entry.profession > GPB.CharacterProfession.CharacterProfession_None:
@@ -949,14 +1127,14 @@ func _show_character_item_bag() -> void:
         _character_item_bag_item_ids[slot_index] = 0
         _character_item_bag_equipment_uuids[slot_index] = 0
         _character_item_bag_equipment_records[slot_index] = null
-    _character_item_bag_has_capacity_for_weapon = false
+    _character_item_bag_has_capacity_for_equipment = false
 
     if _character_record == null or _character_record.get_item_bag() == null:
         return
 
     var item_bag = _character_record.get_item_bag()
     var equipment_record_map: Dictionary = _character_record.get_item_bag().get_equipment_record_map()
-    _character_item_bag_has_capacity_for_weapon = item_bag.get_item_count_map().size() + equipment_record_map.size() < _character_item_bag_icons.size()
+    _character_item_bag_has_capacity_for_equipment = item_bag.get_item_count_map().size() + equipment_record_map.size() < _character_item_bag_icons.size()
     if equipment_record_map.size() > _character_item_bag_icons.size():
         push_error("角色背包装备数量超过协议容量: actual:%d max:%d" % [equipment_record_map.size(), _character_item_bag_icons.size()])
 
@@ -974,12 +1152,9 @@ func _show_character_item_bag() -> void:
             push_error("角色背包装备记录非法: uuid:%d" % equipment_uuid)
             continue
         var item_id := int(equipment_record.get_asset_id())
-        if item_id < int(GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start) or item_id > int(GPB.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_End):
-            push_error("角色背包装备不是有效武器: uuid:%d item:%d" % [equipment_uuid, item_id])
-            continue
         var item_entry := GCfgMgr.item_config.get_by_id(item_id)
-        if item_entry == null:
-            push_error("角色背包装备引用不存在的道具配置: uuid:%d item:%d" % [equipment_uuid, item_id])
+        if item_entry == null or not item_entry.is_equipment():
+            push_error("角色背包装备引用无效的装备配置: uuid:%d item:%d" % [equipment_uuid, item_id])
             continue
         var item_texture := item_entry.get_texture()
         if item_texture == null:
@@ -990,26 +1165,34 @@ func _show_character_item_bag() -> void:
         _character_item_bag_equipment_uuids[slot_index] = equipment_uuid
         _character_item_bag_equipment_records[slot_index] = equipment_record
         slot_index += 1
+    call_deferred("_refresh_character_item_detail_for_current_hover")
 
 func _show_character_equipment() -> void:
-    _character_weapon_icon.texture = null
-    _character_weapon_record = null
+    _character_equipment_records.clear()
+    for icon in _character_equipment_icons.values():
+        icon.texture = null
     if _character_record == null or _character_record.get_equipment() == null:
         return
-    var weapon_record = _character_record.get_equipment().get_weapon()
-    if weapon_record == null:
-        return
-    var item_id := int(weapon_record.get_asset_id())
-    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
-    if item_entry == null or not item_entry.is_weapon() or int(weapon_record.get_uuid()) <= 0:
-        push_error("角色已装备武器记录无效: item:%d uuid:%d" % [item_id, int(weapon_record.get_uuid())])
-        return
-    var item_texture := item_entry.get_texture()
-    if item_texture == null:
-        push_error("角色已装备武器没有可显示纹理: item:%d uuid:%d" % [item_id, int(weapon_record.get_uuid())])
-        return
-    _character_weapon_icon.texture = item_texture
-    _character_weapon_record = weapon_record
+    for slot_index in CHARACTER_EQUIPMENT_SLOTS:
+        var equipment_type := int(CHARACTER_EQUIPMENT_SLOTS[slot_index][0])
+        var field := str(Constants.CHARACTER_EQUIPMENT_SLOT_FIELDS[equipment_type])
+        var equipped = _character_record.get_equipment().call("get_" + field)
+        if equipped == null:
+            continue
+        var item_id := int(equipped.get_asset_id())
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+        if item_entry == null or int(equipped.get_uuid()) <= 0:
+            push_error("角色已装备记录无效: item:%d uuid:%d" % [item_id, int(equipped.get_uuid())])
+            continue
+        if (equipment_type == GPB.EquipmentType.EquipmentType_Weapon and not item_entry.is_weapon()) or (AccessoryRules.is_slot(equipment_type) and not item_entry.is_accessory()):
+            push_error("角色装备与穿戴部位不匹配: item:%d slot:%d" % [item_id, equipment_type])
+            continue
+        var item_texture := item_entry.get_texture()
+        if item_texture == null:
+            push_error("角色已装备没有可显示纹理: item:%d uuid:%d" % [item_id, int(equipped.get_uuid())])
+            continue
+        _character_equipment_icons[slot_index].texture = item_texture
+        _character_equipment_records[slot_index] = equipped
 
 func _use_character_exp_layout() -> void:
     if exp_margin.get_parent() != character_stats_column:
@@ -1074,6 +1257,245 @@ func _build_collection_pager() -> void:
     var right_spacer := Control.new()
     right_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     collection_pager.add_child(right_spacer)
+
+func _build_team_page() -> void:
+    team_page = VBoxContainer.new()
+    team_page.name = "TeamPage"
+    team_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    team_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    team_page.add_theme_constant_override("separation", 8)
+    asset_tabs.add_child(team_page)
+    asset_tabs.move_child(team_page, ASSET_TEAM_TAB_INDEX)
+
+    var header := HBoxContainer.new()
+    header.add_theme_constant_override("separation", 10)
+    team_page.add_child(header)
+
+    team_enabled_check = CheckBox.new()
+    team_enabled_check.name = "TeamEnabledCheck"
+    team_enabled_check.text = "组队"
+    team_enabled_check.focus_mode = Control.FOCUS_NONE
+    team_enabled_check.toggled.connect(_on_team_enabled_toggled)
+    header.add_child(team_enabled_check)
+
+    var action_row := HBoxContainer.new()
+    action_row.name = "TeamActionRow"
+    action_row.add_theme_constant_override("separation", 6)
+    team_page.add_child(action_row)
+
+    team_leave_button = Button.new()
+    team_leave_button.name = "TeamLeaveButton"
+    team_leave_button.text = "离开"
+    team_leave_button.focus_mode = Control.FOCUS_NONE
+    team_leave_button.pressed.connect(_on_team_leave_pressed)
+    action_row.add_child(team_leave_button)
+
+    team_disband_button = Button.new()
+    team_disband_button.name = "TeamDisbandButton"
+    team_disband_button.text = "解散"
+    team_disband_button.focus_mode = Control.FOCUS_NONE
+    team_disband_button.pressed.connect(_on_team_disband_pressed)
+    action_row.add_child(team_disband_button)
+
+    team_status_label = Label.new()
+    team_status_label.name = "TeamStatusLabel"
+    team_status_label.text = "角色上线后可操作队伍."
+    team_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    team_status_label.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    team_page.add_child(team_status_label)
+
+    var member_title := Label.new()
+    member_title.name = "TeamMemberTitle"
+    member_title.text = "本人队伍"
+    member_title.add_theme_font_size_override("font_size", 14)
+    member_title.add_theme_color_override("font_color", TEXT_COLOR)
+    team_page.add_child(member_title)
+
+    var member_scroll := ScrollContainer.new()
+    member_scroll.name = "TeamMemberScroll"
+    member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    member_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    team_page.add_child(member_scroll)
+
+    team_member_list = VBoxContainer.new()
+    team_member_list.name = "TeamMemberList"
+    team_member_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    team_member_list.add_theme_constant_override("separation", 4)
+    member_scroll.add_child(team_member_list)
+    _refresh_team_page()
+
+func _build_task_page() -> void:
+    task_page = CharacterTaskPanelScript.new()
+    task_page.name = "TaskPage"
+    task_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    task_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    task_page.task_accept_requested.connect(task_accept_requested.emit)
+    task_page.task_submit_requested.connect(task_submit_requested.emit)
+    task_page.task_reward_claim_requested.connect(task_reward_claim_requested.emit)
+    task_page.task_challenge_requested.connect(task_challenge_requested.emit)
+    task_page.map_enter_requested.connect(map_enter_requested.emit)
+    asset_tabs.add_child(task_page)
+    asset_tabs.move_child(task_page, ASSET_TASK_TAB_INDEX)
+    task_page.set_view_active(false)
+
+func set_team_state(character_aid: int, character_uuid: int, state: Dictionary) -> void:
+    _team_character_aid = int(character_aid)
+    _team_character_uuid = int(character_uuid)
+    _team_online = bool(state.get("online", false))
+    _team_in_combat = bool(state.get("in_combat", false))
+    _team_pending = bool(state.get("pending", false))
+    _team_error_message = str(state.get("error_message", ""))
+    _team_character_list = (state.get("own_team_character_list", []) as Array).duplicate()
+    team_enabled_check.set_pressed_no_signal(bool(state.get("team_enabled", false)))
+    _refresh_team_page()
+    if current_map_roster != null:
+        _refresh_current_map_roster()
+
+func _refresh_team_page() -> void:
+    if team_enabled_check == null:
+        return
+    var base_operation_disabled := not _team_online or _team_pending
+    var combat_restricted_operation_disabled := base_operation_disabled or _team_in_combat
+    var own_member_index := _find_team_member_index(_team_character_aid, _team_character_uuid)
+    var has_team := _team_character_list.size() > 1 and own_member_index >= 0
+    var is_leader := has_team and own_member_index == 0
+    team_enabled_check.disabled = combat_restricted_operation_disabled
+    team_leave_button.visible = has_team and not is_leader
+    team_leave_button.disabled = base_operation_disabled
+    team_disband_button.visible = is_leader
+    team_disband_button.disabled = combat_restricted_operation_disabled
+    _refresh_team_member_list(combat_restricted_operation_disabled, is_leader)
+    if not _team_error_message.is_empty():
+        team_status_label.text = _team_error_message
+    elif not _team_online:
+        team_status_label.text = "角色上线后可操作队伍."
+    elif _team_in_combat:
+        team_status_label.text = "战斗中可离开队伍, 本次战斗继续." if has_team and not is_leader else "战斗中不能操作队伍."
+    elif _team_pending:
+        team_status_label.text = "正在等待服务端响应..."
+    elif _team_character_list.size() > 1 and own_member_index < 0:
+        team_status_label.text = "本人队伍数据缺少当前角色."
+    elif not has_team:
+        team_status_label.text = "当前未加入队伍."
+    elif is_leader:
+        team_status_label.text = "当前队伍共 %d 人, 你是队长." % _team_character_list.size()
+    else:
+        team_status_label.text = "当前队伍共 %d 人." % _team_character_list.size()
+
+func _refresh_team_member_list(operation_disabled: bool, viewer_is_leader: bool) -> void:
+    if team_member_list == null:
+        return
+    _clear_map_container(team_member_list)
+    if _team_character_list.size() <= 1:
+        _add_team_member_empty("当前未加入队伍")
+        return
+    var rendered_member_count := 0
+    for member_index in range(_team_character_list.size()):
+        var info = _team_character_list[member_index]
+        if info == null or info.get_character() == null:
+            push_warning("本人队伍列表包含无效成员.")
+            continue
+        var key = info.get_character()
+        var member_aid := int(key.get_aid())
+        var member_character_uuid := int(key.get_character_uuid())
+        if member_aid <= 0 or member_character_uuid <= 0:
+            push_warning("本人队伍成员身份无效.")
+            continue
+        var is_self := member_aid == _team_character_aid and member_character_uuid == _team_character_uuid
+        team_member_list.add_child(
+            _create_team_member_panel(
+                info,
+                member_index,
+                is_self,
+                viewer_is_leader and not is_self,
+                operation_disabled,
+            )
+        )
+        rendered_member_count += 1
+    if rendered_member_count == 0:
+        _add_team_member_empty("本人队伍暂无有效成员")
+
+func _create_team_member_panel(
+    info,
+    member_index: int,
+    is_self: bool,
+    can_kick: bool,
+    operation_disabled: bool,
+) -> PanelContainer:
+    var panel := PanelContainer.new()
+    panel.name = "TeamMember%d" % member_index
+    panel.custom_minimum_size = Vector2(0.0, 34.0)
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 3))
+    var margin := MarginContainer.new()
+    margin.add_theme_constant_override("margin_left", 8)
+    margin.add_theme_constant_override("margin_right", 4)
+    margin.add_theme_constant_override("margin_top", 4)
+    margin.add_theme_constant_override("margin_bottom", 4)
+    panel.add_child(margin)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 4)
+    margin.add_child(row)
+    var role_text := "[队长]" if member_index == 0 else "[队员]"
+    if is_self:
+        role_text += " [本人]"
+    var label := Label.new()
+    label.name = "TeamMemberLabel%d" % member_index
+    label.text = "%s %s" % [role_text, _current_map_character_text(info, false, true)]
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    label.add_theme_font_size_override("font_size", 13)
+    label.add_theme_color_override("font_color", TEXT_COLOR if is_self else SECONDARY_TEXT_COLOR)
+    row.add_child(label)
+    if can_kick:
+        var key = info.get_character()
+        var kick_button := Button.new()
+        kick_button.name = "TeamMemberKickButton%d" % member_index
+        kick_button.custom_minimum_size = Vector2(60.0, 22.0)
+        kick_button.focus_mode = Control.FOCUS_NONE
+        kick_button.text = "踢出"
+        kick_button.disabled = operation_disabled
+        _apply_training_map_enter_button_theme(kick_button)
+        kick_button.pressed.connect(
+            _on_team_member_kick_pressed.bind(int(key.get_aid()), int(key.get_character_uuid()))
+        )
+        row.add_child(kick_button)
+    return panel
+
+func _add_team_member_empty(message: String) -> void:
+    var label := Label.new()
+    label.name = "TeamMemberEmpty"
+    label.text = message
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR)
+    team_member_list.add_child(label)
+
+func _find_team_member_index(character_aid: int, character_uuid: int) -> int:
+    if character_aid <= 0 or character_uuid <= 0:
+        return -1
+    for member_index in range(_team_character_list.size()):
+        var info = _team_character_list[member_index]
+        if info == null or info.get_character() == null:
+            continue
+        var key = info.get_character()
+        if int(key.get_aid()) == character_aid and int(key.get_character_uuid()) == character_uuid:
+            return member_index
+    return -1
+
+func _on_team_enabled_toggled(enabled: bool) -> void:
+    team_enabled_toggled.emit(enabled)
+
+func _on_team_leave_pressed() -> void:
+    team_leave_requested.emit()
+
+func _on_team_disband_pressed() -> void:
+    team_disband_requested.emit()
+
+func _on_team_member_kick_pressed(target_aid: int, target_character_uuid: int) -> void:
+    if target_aid <= 0 or target_character_uuid <= 0:
+        return
+    team_kick_requested.emit(target_aid, target_character_uuid)
 
 func _build_mail_page() -> void:
     mail_page = Control.new()
@@ -1296,24 +1718,33 @@ func _calculate_list_page_size(
     var list_height := list_vbox.size.y - pager_height - float(list_vbox.get_theme_constant("separation"))
     return maxi(1, floori((maxf(0.0, list_height) + item_separation) / (item_height + item_separation)))
 
-# TabContainer 管理七个真实页面. 人·宠与宠·仓复用详情区, 道具页提供GM增加道具入口, 战况显示角色权威战斗日志, 聊天使用独立输入区, 图鉴按宠物系别展示配置中的全部宠物, 邮箱显示当前在线角色的系统邮件.
+# TabContainer 管理十个真实页面. 人·宠与宠·仓复用详情区, 道具页提供GM增加道具入口, 任务页按已接、可接、已完成展示服务端权威任务记录及步骤奖励, 地图页按测试、练级和任务地图分类进入地图并实时展示当前地图中的其他单人和队伍, 队伍页管理当前会话队伍, 战况显示角色权威战斗日志, 聊天使用独立输入区, 图鉴按宠物系别展示配置中的全部宠物, 邮箱显示当前在线角色的系统邮件.
 func _configure_tabs() -> void:
     asset_tabs.set_tab_title(ASSET_PET_TAB_INDEX, "人·宠")
     asset_tabs.set_tab_title(ASSET_PET_WAREHOUSE_TAB_INDEX, "宠·仓")
     asset_tabs.set_tab_title(ASSET_ITEM_TAB_INDEX, "道具")
+    asset_tabs.set_tab_title(ASSET_TASK_TAB_INDEX, "任务")
+    asset_tabs.set_tab_title(ASSET_MAP_TAB_INDEX, "地图")
     asset_tabs.set_tab_title(ASSET_COMBAT_LOG_TAB_INDEX, "战况")
     asset_tabs.set_tab_title(ASSET_CHAT_TAB_INDEX, "聊天")
     asset_tabs.set_tab_title(ASSET_CATALOG_TAB_INDEX, "图鉴")
     asset_tabs.set_tab_title(ASSET_MAIL_TAB_INDEX, "邮箱")
     asset_tabs.set_tab_disabled(ASSET_PET_WAREHOUSE_TAB_INDEX, false)
+    asset_tabs.set_tab_title(ASSET_TEAM_TAB_INDEX, "队伍")
     asset_tabs.set_tab_tooltip(ASSET_PET_WAREHOUSE_TAB_INDEX, "显示账号宠物仓库.")
     asset_tabs.set_tab_disabled(ASSET_ITEM_TAB_INDEX, false)
     asset_tabs.set_tab_tooltip(ASSET_ITEM_TAB_INDEX, "选择道具和数量后通过GM命令增加道具.")
+    asset_tabs.set_tab_disabled(ASSET_TASK_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_TASK_TAB_INDEX, "查看并操作当前角色的运行任务.")
+    asset_tabs.set_tab_disabled(ASSET_MAP_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_MAP_TAB_INDEX, "查看测试、练级、任务地图及当前地图中的其他角色和队伍.")
     asset_tabs.set_tab_disabled(ASSET_COMBAT_LOG_TAB_INDEX, false)
     asset_tabs.set_tab_tooltip(ASSET_COMBAT_LOG_TAB_INDEX, "显示当前角色最近一场服务端权威战斗日志.")
     asset_tabs.set_tab_disabled(ASSET_CHAT_TAB_INDEX, false)
     asset_tabs.set_tab_tooltip(ASSET_CHAT_TAB_INDEX, "显示当前角色的聊天和 GM 命令消息.")
     asset_tabs.set_tab_disabled(ASSET_CATALOG_TAB_INDEX, false)
+    asset_tabs.set_tab_disabled(ASSET_TEAM_TAB_INDEX, false)
+    asset_tabs.set_tab_tooltip(ASSET_TEAM_TAB_INDEX, "管理当前会话中的队伍.")
     asset_tabs.set_tab_tooltip(ASSET_CATALOG_TAB_INDEX, "按系别浏览宠物图鉴.")
     asset_tabs.set_tab_disabled(ASSET_MAIL_TAB_INDEX, true)
     asset_tabs.set_tab_tooltip(ASSET_MAIL_TAB_INDEX, "角色上线后可查看邮箱.")
@@ -1338,6 +1769,408 @@ func _configure_gm_controls() -> void:
     item_add_button.disabled = item_selector.item_count == 0
     item_quantity_input.set_value_no_signal(1.0)
 
+func _configure_map_controls() -> void:
+    _test_map_entries = CharacterMapCatalog.get_test_entries()
+    _training_map_entries = CharacterMapCatalog.get_entries()
+    _task_map_entries = CharacterMapCatalog.get_task_entries()
+    _map_item_panel_by_id.clear()
+    _map_enter_button_by_id.clear()
+    for child in test_map_list.get_children():
+        test_map_list.remove_child(child)
+        child.queue_free()
+    for child in training_map_list.get_children():
+        training_map_list.remove_child(child)
+        child.queue_free()
+    for child in task_map_list.get_children():
+        task_map_list.remove_child(child)
+        child.queue_free()
+
+    test_map_family_button.text = "▶ 测试地图"
+    test_map_family_button.disabled = _test_map_entries.is_empty()
+    _apply_catalog_family_button_theme(test_map_family_button)
+    test_map_family_button.pressed.connect(_toggle_test_map_family)
+    for entry in _test_map_entries:
+        _create_map_item(int(entry["map_id"]), str(entry["display_name"]), test_map_list, "Test")
+
+    training_map_family_button.text = "▶ 练级"
+    training_map_family_button.disabled = _training_map_entries.is_empty()
+    _apply_catalog_family_button_theme(training_map_family_button)
+    training_map_family_button.pressed.connect(_toggle_training_map_family)
+    for entry in _training_map_entries:
+        _create_map_item(int(entry["map_id"]), str(entry["display_name"]), training_map_list, "Training")
+
+    task_map_family_button.text = "▶ 任务地图"
+    task_map_family_button.disabled = _task_map_entries.is_empty()
+    _apply_catalog_family_button_theme(task_map_family_button)
+    task_map_family_button.pressed.connect(_toggle_task_map_family)
+    for entry in _task_map_entries:
+        _create_map_item(int(entry["map_id"]), str(entry["display_name"]), task_map_list, "Task")
+    _refresh_map_controls()
+    _refresh_current_map_roster()
+
+func _create_map_item(map_id: int, display_name: String, target_list: VBoxContainer, name_prefix: String) -> void:
+    var item_panel := PanelContainer.new()
+    item_panel.name = "%sMapItem%d" % [name_prefix, map_id]
+    item_panel.custom_minimum_size = Vector2(0.0, 32.0)
+    item_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    target_list.add_child(item_panel)
+
+    var margin := MarginContainer.new()
+    margin.add_theme_constant_override("margin_left", 6)
+    margin.add_theme_constant_override("margin_top", 3)
+    margin.add_theme_constant_override("margin_right", 4)
+    margin.add_theme_constant_override("margin_bottom", 3)
+    item_panel.add_child(margin)
+
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 4)
+    margin.add_child(row)
+
+    var name_label := Label.new()
+    name_label.name = "%sMapName%d" % [name_prefix, map_id]
+    name_label.text = display_name
+    name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    name_label.add_theme_font_size_override("font_size", 13)
+    name_label.add_theme_color_override("font_color", TEXT_COLOR)
+    row.add_child(name_label)
+
+    var enter_button := Button.new()
+    enter_button.name = "%sMapEnterButton%d" % [name_prefix, map_id]
+    enter_button.custom_minimum_size = Vector2(48.0, 22.0)
+    enter_button.focus_mode = Control.FOCUS_NONE
+    enter_button.text = "进入"
+    enter_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    _apply_training_map_enter_button_theme(enter_button)
+    enter_button.pressed.connect(_on_map_enter_pressed.bind(map_id))
+    row.add_child(enter_button)
+
+    _map_item_panel_by_id[map_id] = item_panel
+    _map_enter_button_by_id[map_id] = enter_button
+
+func _toggle_test_map_family() -> void:
+    _test_map_family_expanded = not _test_map_family_expanded
+    test_map_children.visible = _test_map_family_expanded
+    test_map_family_button.set_pressed_no_signal(_test_map_family_expanded)
+    test_map_family_button.text = "%s 测试地图" % ("▼" if _test_map_family_expanded else "▶")
+
+func _toggle_training_map_family() -> void:
+    _training_map_family_expanded = not _training_map_family_expanded
+    training_map_children.visible = _training_map_family_expanded
+    training_map_family_button.set_pressed_no_signal(_training_map_family_expanded)
+    training_map_family_button.text = "%s 练级" % ("▼" if _training_map_family_expanded else "▶")
+
+func _toggle_task_map_family() -> void:
+    _task_map_family_expanded = not _task_map_family_expanded
+    task_map_children.visible = _task_map_family_expanded
+    task_map_family_button.set_pressed_no_signal(_task_map_family_expanded)
+    task_map_family_button.text = "%s 任务地图" % ("▼" if _task_map_family_expanded else "▶")
+
+func _on_map_enter_pressed(map_id: int) -> void:
+    if not CharacterMapCatalog.is_character_map(map_id):
+        push_warning("忽略不存在的可进入地图请求.")
+        return
+    map_enter_requested.emit(map_id)
+
+# 地图页只展示服务端确认的地图和其他分组. 等待响应时保留旧快照, 仅锁定全部进入按钮.
+func set_map_state(state: Dictionary) -> void:
+    if not is_node_ready():
+        return
+    var next_map_id := int(state.get("map_id", 0))
+    if next_map_id != _current_map_id:
+        _expanded_current_map_team_by_identity.clear()
+    _map_online = bool(state.get("online", false))
+    _map_in_combat = bool(state.get("in_combat", false))
+    _map_own_team_member = bool(state.get("own_team_member", false))
+    _map_pending_id = int(state.get("pending_map_id", 0))
+    _current_map_id = next_map_id
+    _current_map_group_list = (state.get("group_list", []) as Array).duplicate()
+    _prune_current_map_expanded_teams()
+    _refresh_map_controls()
+    _refresh_current_map_roster()
+
+func _refresh_map_controls() -> void:
+    _refresh_map_entry_controls(_test_map_entries)
+    _refresh_map_entry_controls(_training_map_entries)
+    _refresh_map_entry_controls(_task_map_entries)
+
+func _refresh_map_entry_controls(entries: Array[Dictionary]) -> void:
+    for entry in entries:
+        var map_id := int(entry["map_id"])
+        var item_panel := _map_item_panel_by_id.get(map_id) as PanelContainer
+        var enter_button := _map_enter_button_by_id.get(map_id) as Button
+        if item_panel == null or enter_button == null:
+            continue
+        var is_current := map_id == _current_map_id
+        var is_pending_target := _map_pending_id > 0 and map_id == _map_pending_id
+        enter_button.text = "进入中" if is_pending_target else ("当前" if is_current else "进入")
+        enter_button.disabled = not _map_online or _map_in_combat or _map_pending_id > 0 or is_current
+        item_panel.add_theme_stylebox_override(
+            "panel",
+            _style_box(SELECTED_COLOR, GOLD_COLOR, 2, 3) if is_current else _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 3)
+        )
+
+func _refresh_current_map_roster() -> void:
+    _clear_map_container(current_map_roster)
+    var map_name := CharacterMapCatalog.get_display_name(_current_map_id)
+    if map_name.is_empty():
+        current_map_title.text = "当前地图"
+        _show_current_map_empty("当前未进入测试、练级或任务地图")
+        return
+    current_map_title.text = "当前地图: %s" % map_name
+    if _current_map_group_list.is_empty():
+        _show_current_map_empty("当前地图暂无其他角色或队伍")
+        return
+
+    var rendered_group_count := 0
+    for group_index in range(_current_map_group_list.size()):
+        var group = _current_map_group_list[group_index]
+        if group == null:
+            push_warning("当前地图列表包含空分组.")
+            continue
+        var character_list := group.get_character_list() as Array
+        if character_list.is_empty():
+            push_warning("当前地图列表包含无角色分组.")
+            continue
+        rendered_group_count += 1
+        if character_list.size() == 1:
+            var solo_info = character_list[0]
+            current_map_roster.add_child(
+                _create_current_map_info_panel(
+                    _current_map_character_text(solo_info, true, true),
+                    false,
+                    "CurrentMapSolo%d" % group_index,
+                    solo_info,
+                    bool(solo_info.get_in_combat()),
+                    1,
+                    "CurrentMapSoloJoinButton%d" % group_index,
+                )
+            )
+            continue
+        _create_current_map_team_rows(group_index, character_list)
+
+    if rendered_group_count == 0:
+        _show_current_map_empty("当前地图暂无其他角色或队伍")
+        return
+    current_map_empty.visible = false
+    current_map_roster_scroll.visible = true
+
+func _create_current_map_team_rows(group_index: int, character_list: Array) -> void:
+    var leader_info = character_list[0]
+    var team_identity := _map_character_info_identity(leader_info)
+    if team_identity.is_empty():
+        push_warning("当前地图队伍缺少有效队长身份.")
+        return
+    var expanded := bool(_expanded_current_map_team_by_identity.get(team_identity, false))
+    var team_in_combat := _current_map_team_in_combat(character_list)
+    var row := HBoxContainer.new()
+    row.name = "CurrentMapTeamRow%d" % group_index
+    row.custom_minimum_size = Vector2(0.0, 32.0)
+    row.add_theme_constant_override("separation", 4)
+    current_map_roster.add_child(row)
+
+    var team_button := Button.new()
+    team_button.name = "CurrentMapTeamButton%d" % group_index
+    team_button.custom_minimum_size = Vector2(0.0, 32.0)
+    team_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    team_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    team_button.toggle_mode = true
+    team_button.set_pressed_no_signal(expanded)
+    team_button.text = "%s %s [%d人]" % ["▼" if expanded else "▶", _current_map_character_text(leader_info, false, false), character_list.size()]
+    if team_in_combat:
+        team_button.text += " [vs]"
+    team_button.text += " %s" % _current_map_team_status_text(leader_info)
+    _apply_current_map_team_button_theme(team_button)
+    team_button.pressed.connect(_toggle_current_map_team.bind(team_identity))
+    row.add_child(team_button)
+    row.add_child(
+        _create_current_map_join_button(
+            leader_info,
+            team_in_combat,
+            character_list.size(),
+            "CurrentMapTeamJoinButton%d" % group_index,
+        )
+    )
+    if not expanded:
+        return
+    for member_index in range(1, character_list.size()):
+        current_map_roster.add_child(
+            _create_current_map_info_panel(
+                _current_map_character_text(character_list[member_index], false, false),
+                true,
+                "CurrentMapMember%d_%d" % [group_index, member_index],
+                null,
+                false,
+                1,
+                "CurrentMapMemberJoinButton%d_%d" % [group_index, member_index],
+            )
+        )
+
+func _toggle_current_map_team(team_identity: String) -> void:
+    if team_identity.is_empty():
+        return
+    if bool(_expanded_current_map_team_by_identity.get(team_identity, false)):
+        _expanded_current_map_team_by_identity.erase(team_identity)
+    else:
+        _expanded_current_map_team_by_identity[team_identity] = true
+    _refresh_current_map_roster()
+
+func _prune_current_map_expanded_teams() -> void:
+    var surviving_team_identity_set: Dictionary = {}
+    for group in _current_map_group_list:
+        if group == null:
+            continue
+        var character_list := group.get_character_list() as Array
+        if character_list.size() > 1:
+            var identity := _map_character_info_identity(character_list[0])
+            if not identity.is_empty():
+                surviving_team_identity_set[identity] = true
+    for raw_identity in _expanded_current_map_team_by_identity.keys():
+        if not surviving_team_identity_set.has(str(raw_identity)):
+            _expanded_current_map_team_by_identity.erase(raw_identity)
+
+func _show_current_map_empty(message: String) -> void:
+    current_map_empty_label.text = message
+    current_map_empty.visible = true
+    current_map_roster_scroll.visible = false
+
+func _clear_map_container(container: Container) -> void:
+    for child in container.get_children():
+        container.remove_child(child)
+        child.queue_free()
+
+func _create_current_map_info_panel(
+    text: String,
+    indented: bool,
+    node_name: String,
+    target_info,
+    target_in_combat: bool,
+    team_size: int,
+    join_button_name: String,
+) -> PanelContainer:
+    var panel := PanelContainer.new()
+    panel.name = node_name
+    panel.custom_minimum_size = Vector2(0.0, 30.0)
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 3))
+    var margin := MarginContainer.new()
+    margin.add_theme_constant_override("margin_left", 22 if indented else 8)
+    margin.add_theme_constant_override("margin_right", 4)
+    margin.add_theme_constant_override("margin_top", 4)
+    margin.add_theme_constant_override("margin_bottom", 4)
+    panel.add_child(margin)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 4)
+    margin.add_child(row)
+    var label := Label.new()
+    label.name = "%sLabel" % node_name
+    label.text = text
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    label.add_theme_font_size_override("font_size", 13)
+    label.add_theme_color_override("font_color", SECONDARY_TEXT_COLOR if indented else TEXT_COLOR)
+    row.add_child(label)
+    row.add_child(_create_current_map_join_button(target_info, target_in_combat, team_size, join_button_name))
+    return panel
+
+func _create_current_map_join_button(target_info, target_in_combat: bool, team_size: int, node_name: String) -> Button:
+    var button := Button.new()
+    button.name = node_name
+    button.custom_minimum_size = Vector2(76.0, 22.0)
+    button.focus_mode = Control.FOCUS_NONE
+    button.text = "队伍已满" if team_size >= 5 else "加入队伍"
+    button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    _apply_training_map_enter_button_theme(button)
+    var target_key = null if target_info == null else target_info.get_character()
+    var target_aid := 0 if target_key == null else int(target_key.get_aid())
+    var target_character_uuid := 0 if target_key == null else int(target_key.get_character_uuid())
+    button.disabled = (
+        target_info == null
+        or target_aid <= 0
+        or target_character_uuid <= 0
+        or not _map_online
+        or _map_in_combat
+        or _team_in_combat
+        or _map_pending_id > 0
+        or _team_pending
+        or _map_own_team_member
+        or not bool(target_info.get_team_enabled())
+        or target_in_combat
+        or team_size >= 5
+    )
+    if target_aid > 0 and target_character_uuid > 0:
+        button.pressed.connect(_on_current_map_team_join_pressed.bind(target_aid, target_character_uuid))
+    return button
+
+func _on_current_map_team_join_pressed(target_aid: int, target_character_uuid: int) -> void:
+    if target_aid <= 0 or target_character_uuid <= 0:
+        return
+    team_join_requested.emit(target_aid, target_character_uuid)
+
+func _current_map_character_text(info, include_team_status: bool, include_combat: bool) -> String:
+    if info == null:
+        return "无效角色"
+    var nick := str(info.get_nick()).strip_edges()
+    if nick.is_empty():
+        nick = "未命名角色"
+    var rebirth_count := int(info.get_rebirth_count())
+    var level := int(GCfgMgr.experience.get_level(int(info.get_exp())))
+    var text := "%s %d转%d级" % [nick, rebirth_count, level]
+    if include_combat and bool(info.get_in_combat()):
+        text += " [vs]"
+    if include_team_status:
+        text += " %s" % _current_map_team_status_text(info)
+    return text
+
+func _current_map_team_in_combat(character_list: Array) -> bool:
+    for info in character_list:
+        if info != null and bool(info.get_in_combat()):
+            return true
+    return false
+
+func _current_map_team_status_text(info) -> String:
+    return "[可组队]" if info != null and bool(info.get_team_enabled()) else "[拒绝组队]"
+
+func _map_character_info_identity(info) -> String:
+    if info == null or info.get_character() == null:
+        return ""
+    var key = info.get_character()
+    var aid := int(key.get_aid())
+    var character_uuid := int(key.get_character_uuid())
+    if aid <= 0 or character_uuid <= 0:
+        return ""
+    return "%d:%d" % [aid, character_uuid]
+
+func _apply_training_map_enter_button_theme(button: Button) -> void:
+    button.add_theme_font_size_override("font_size", 12)
+    button.add_theme_color_override("font_color", GOLD_COLOR)
+    button.add_theme_color_override("font_hover_color", GOLD_COLOR)
+    button.add_theme_color_override("font_pressed_color", GOLD_COLOR)
+    button.add_theme_color_override("font_disabled_color", DISABLED_TEXT_COLOR)
+    button.add_theme_stylebox_override("normal", _map_status_button_style_box(DISABLED_COLOR, GOLD_COLOR, 1))
+    button.add_theme_stylebox_override("hover", _map_status_button_style_box(HOVER_COLOR, GOLD_COLOR, 1))
+    button.add_theme_stylebox_override("pressed", _map_status_button_style_box(SELECTED_COLOR, GOLD_COLOR, 1))
+    button.add_theme_stylebox_override("focus", _map_status_button_style_box(Color.TRANSPARENT, GOLD_COLOR, 1))
+    button.add_theme_stylebox_override("disabled", _map_status_button_style_box(DISABLED_COLOR, BORDER_COLOR, 1))
+
+func _map_status_button_style_box(fill_color: Color, border_color: Color, border_width: int) -> StyleBoxFlat:
+    var style := _style_box(fill_color, border_color, border_width, 3, 5.0)
+    style.content_margin_top = 2.0
+    style.content_margin_bottom = 2.0
+    return style
+
+func _apply_current_map_team_button_theme(button: Button) -> void:
+    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_color_override("font_color", TEXT_COLOR)
+    button.add_theme_color_override("font_hover_color", TEXT_COLOR)
+    button.add_theme_color_override("font_pressed_color", TEXT_COLOR)
+    button.add_theme_color_override("font_focus_color", TEXT_COLOR)
+    button.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
+    button.add_theme_stylebox_override("hover", _style_box(HOVER_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    button.add_theme_stylebox_override("pressed", _style_box(SELECTED_COLOR, GOLD_COLOR, 2, 3, 8.0))
+    button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 3, 8.0))
+
 # 动作项直接复用公共宠物动作顺序和运行期枚举 ID, 下拉框无需维护另一套索引映射.
 func _configure_catalog_preview_controls() -> void:
     catalog_pet_action_selector.clear()
@@ -1358,8 +2191,10 @@ func _move_content_to_page(tab_index: int) -> void:
     content_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _on_tab_changed(tab_index: int) -> void:
-    if _ignore_tab_change or tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
+    _hide_character_item_detail()
+    if _ignore_tab_change or tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_TASK_TAB_INDEX, ASSET_MAP_TAB_INDEX, ASSET_TEAM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
         return
+    task_page.set_view_active(tab_index == ASSET_TASK_TAB_INDEX)
     if tab_index in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX]:
         _current_collection_tab_index = tab_index
         _move_content_to_page(tab_index)
@@ -1389,7 +2224,7 @@ func _build_catalog_family_list() -> void:
     catalog_pet_add_button.disabled = true
     catalog_pet_action_selector.disabled = true
 
-    # ConfigPet 已按声明顺序排除测试宠物, 并为重复 bestiary frame 保留首个宠物.
+    # ConfigPet 已按声明顺序排除测试宠物, 正式宠物允许复用 bestiary frame.
     for pet_id in GCfgMgr.pet_config.get_bestiary_ids():
         var family_name := GCfgMgr.pet_config.get_family_name(pet_id)
         if not _catalog_pet_ids_by_family.has(family_name):
@@ -1504,7 +2339,6 @@ func _select_catalog_pet(pet_id: int) -> void:
         int(entry.elemental[3])
     )
     _show_catalog_panel_reference(entry.panel_reference)
-    catalog_pet_level1_spawn_label.text = entry.level1_spawn
     catalog_pet_skill_label.text = _catalog_skill_names(entry.skill_slots)
     _show_catalog_pet_preview(pet_id)
 
@@ -1617,6 +2451,7 @@ func show_character(
     _character_attribute_reset_pending = character_attribute_reset_pending
     _character_record = character_record
     _character_effective_attribute = character_effective_attribute
+    task_page.set_character(character_record, _task_operation_state, _task_error_message)
     _pet_warehouse_record_map = pet_warehouse_record_map.duplicate()
     _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = (
         CHARACTER_SELECTION_KEY if preferred_carried_asset_key == 0 else preferred_carried_asset_key
@@ -1629,13 +2464,14 @@ func show_character(
         _load_pet_loyalty_items(item_count_map)
 
     var target_tab_index := preferred_tab_index
-    if target_tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
+    if target_tab_index not in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX, ASSET_ITEM_TAB_INDEX, ASSET_TASK_TAB_INDEX, ASSET_MAP_TAB_INDEX, ASSET_TEAM_TAB_INDEX, ASSET_COMBAT_LOG_TAB_INDEX, ASSET_CHAT_TAB_INDEX, ASSET_CATALOG_TAB_INDEX, ASSET_MAIL_TAB_INDEX]:
         target_tab_index = ASSET_PET_TAB_INDEX
     if target_tab_index == ASSET_MAIL_TAB_INDEX and asset_tabs.is_tab_disabled(ASSET_MAIL_TAB_INDEX):
         target_tab_index = ASSET_PET_TAB_INDEX
     _ignore_tab_change = true
     asset_tabs.current_tab = target_tab_index
     _ignore_tab_change = false
+    task_page.set_view_active(target_tab_index == ASSET_TASK_TAB_INDEX)
     if target_tab_index in [ASSET_PET_TAB_INDEX, ASSET_PET_WAREHOUSE_TAB_INDEX]:
         _current_collection_tab_index = target_tab_index
         _move_content_to_page(target_tab_index)
@@ -1742,7 +2578,7 @@ func _build_character_data(character_record) -> Dictionary:
     var water := int(base_record.get_water())
     var fire := int(base_record.get_fire())
     var wind := int(base_record.get_wind())
-    var weapon_type := GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    var weapon_type: int = GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
     if _character_effective_attribute != null and int(_character_effective_attribute.get_character_uuid()) == character_uuid:
         var effective_elemental = _character_effective_attribute.get_elemental()
         durability = int(_character_effective_attribute.get_max_hp())
@@ -1957,6 +2793,12 @@ func get_selected_asset_key_for_tab(tab_index: int) -> int:
 
 func get_current_tab_index() -> int:
     return asset_tabs.current_tab
+
+func set_task_operation_state(state: Dictionary, error_message: String = "") -> void:
+    _task_operation_state = state.duplicate()
+    _task_error_message = error_message
+    if task_page != null:
+        task_page.set_operation_state(_task_operation_state, _task_error_message)
 
 func set_mailbox_state(online: bool, state: Dictionary) -> void:
     _mailbox_online = online
@@ -2337,16 +3179,21 @@ func _build_pet_data(pet_record, source_label: String) -> Dictionary:
         display_name = entry.name
     var rebirth_count := int(pet_record.get_rebirth_count())
 
+    var skill_id_list: Array[int] = pet_record.get_skill_id_list()
+    if skill_id_list.size() != PET_SKILL_SLOT_COUNT:
+        push_error("宠物技能槽数量非法: uuid:%d count:%d" % [pet_uuid, skill_id_list.size()])
+        return _invalid_pet_data("技能槽数量非法", pet_uuid)
+
     var skills: Array[Dictionary] = []
     for slot_index in range(PET_SKILL_SLOT_COUNT):
-        var skill_id := int(entry.skill_slots[slot_index]) if slot_index < entry.skill_slots.size() else 0
+        var skill_id := int(skill_id_list[slot_index])
         if skill_id == 0:
             skills.append({"id": 0, "name": "", "description": ""})
             continue
         var skill_entry = GCfgMgr.skill.get_by_id(skill_id)
         if skill_entry == null:
-            skills.append({"id": 0, "name": "", "description": ""})
-            continue
+            push_error("宠物技能槽引用不存在的技能: uuid:%d slot:%d skill:%d" % [pet_uuid, slot_index, skill_id])
+            return _invalid_pet_data("技能配置不存在", pet_uuid)
         skills.append({
             "id": skill_id,
             "name": skill_entry.name,
@@ -2874,12 +3721,13 @@ func _show_empty(message: String) -> void:
     _clear_preview()
 
 func _reset_panel_data() -> void:
+    _hide_character_item_detail()
     _clear_visible_pet_list()
     _character_record = null
     _character_effective_attribute = null
-    _character_weapon_record = null
-    if _character_weapon_icon != null:
-        _character_weapon_icon.texture = null
+    _character_equipment_records.clear()
+    for icon in _character_equipment_icons.values():
+        icon.texture = null
     _cancel_character_equipment_drag()
     _pet_warehouse_record_map.clear()
     _selected_asset_key_by_tab[ASSET_PET_TAB_INDEX] = CHARACTER_SELECTION_KEY
@@ -2997,6 +3845,21 @@ func _build_skill_description_dialog() -> void:
     _skill_description_dialog.min_size = Vector2i(300, 130)
     add_child(_skill_description_dialog)
 
+func _build_skill_management_controls() -> void:
+    _skill_menu = PopupMenu.new()
+    _skill_menu.name = "PetSkillMenu"
+    _apply_popup_menu_theme(_skill_menu)
+    _skill_menu.id_pressed.connect(_on_skill_menu_id_pressed)
+    add_child(_skill_menu)
+
+    _skill_confirm_dialog = ConfirmationDialog.new()
+    _skill_confirm_dialog.name = "PetSkillConfirmDialog"
+    _skill_confirm_dialog.ok_button_text = "确定"
+    _skill_confirm_dialog.cancel_button_text = "取消"
+    _skill_confirm_dialog.min_size = Vector2i(360, 150)
+    _skill_confirm_dialog.confirmed.connect(_on_skill_confirmed)
+    add_child(_skill_confirm_dialog)
+
 func _build_mail_delete_dialog() -> void:
     _mail_delete_dialog = ConfirmationDialog.new()
     _mail_delete_dialog.name = "MailDeleteDialog"
@@ -3042,7 +3905,7 @@ func _show_status_menu(pet_uuid: int) -> void:
     _status_menu.add_item("入库", PET_WAREHOUSE_DEPOSIT_MENU_ID)
 
     var item := _item_by_asset_key[pet_uuid] as PetStatusListItem
-    var anchor_rect := item.get_status_button_rect()
+    var anchor_rect := _control_screen_rect(item.status_button)
     var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
     _status_menu.popup(Rect2i(popup_position, Vector2i(92, 0)))
 
@@ -3171,7 +4034,7 @@ func _on_loyalty_add_button_pressed() -> void:
         loyalty_add_button.disabled = true
         loyalty_add_button.tooltip_text = "没有可用的宠物罐头."
         return
-    var anchor_rect := loyalty_add_button.get_global_rect()
+    var anchor_rect := _control_screen_rect(loyalty_add_button)
     var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
     _loyalty_item_menu.popup(Rect2i(popup_position, Vector2i(260, 0)))
 
@@ -3237,7 +4100,7 @@ func _on_exp_add_button_pressed() -> void:
         exp_add_button.disabled = true
         exp_add_button.tooltip_text = "没有可用的角色经验道具." if asset_type == ASSET_TYPE_CHARACTER else "没有可用的宠物经验道具."
         return
-    var anchor_rect := exp_add_button.get_global_rect()
+    var anchor_rect := _control_screen_rect(exp_add_button)
     var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
     _exp_item_menu.popup(Rect2i(popup_position, Vector2i(280, 0)))
 
@@ -3280,14 +4143,121 @@ func _show_skills(skills: Array[Dictionary]) -> void:
         button.add_theme_stylebox_override("focus", _style_box(Color.TRANSPARENT, GOLD_COLOR, 1, 2, 3.0))
         if skill_id == 0:
             button.text = "✚"
-            button.tooltip_text = "空技能位."
+            button.tooltip_text = "点击学习宠物技能."
         else:
             var skill_name := str(skill_data.get("name", ""))
             var skill_description := str(skill_data.get("description", ""))
             button.text = skill_name
-            button.tooltip_text = skill_description
-            button.pressed.connect(_show_skill_description.bind(skill_name, skill_description))
+            button.tooltip_text = "%s\n点击查看、替换或遗忘." % skill_description
+        button.pressed.connect(_show_skill_menu.bind(slot_index, button))
         skill_list.add_child(button)
+
+func _show_skill_menu(slot_index: int, anchor_button: Button) -> void:
+    if (
+        _current_collection_tab_index != ASSET_PET_TAB_INDEX
+        or slot_index < 0
+        or slot_index >= PET_SKILL_SLOT_COUNT
+        or not _asset_data_by_key.has(_selected_asset_key)
+    ):
+        return
+    var data := _asset_data_by_key[_selected_asset_key] as Dictionary
+    var skills := data.get("skills", []) as Array
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET or slot_index >= skills.size():
+        return
+
+    var current_skill := skills[slot_index] as Dictionary
+    _skill_menu_pet_uuid = int(data["uuid"])
+    _skill_menu_slot_index = slot_index
+    _skill_menu_current_skill_id = int(current_skill.get("id", 0))
+    _skill_menu.clear()
+    if _skill_menu_current_skill_id != 0:
+        _skill_menu.add_item("技能说明", PET_SKILL_MENU_DESCRIPTION_ID)
+        _skill_menu.add_item("遗忘技能", PET_SKILL_MENU_FORGET_ID)
+        _skill_menu.add_separator()
+
+    for skill_id in GCfgMgr.skill.get_ids():
+        var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+        if entry == null or not entry.pet_learnable or skill_id == _skill_menu_current_skill_id:
+            continue
+        var action := "学习" if _skill_menu_current_skill_id == 0 else "替换为"
+        _skill_menu.add_item("%s %s (%d 石币)" % [action, entry.name, entry.cost], skill_id)
+
+    if _skill_menu.get_item_count() == 0:
+        return
+    var anchor_rect := _control_screen_rect(anchor_button)
+    var popup_position := Vector2i(roundi(anchor_rect.position.x), roundi(anchor_rect.end.y + 2.0))
+    _skill_menu.popup(Rect2i(popup_position, Vector2i(260, 0)))
+
+func _on_skill_menu_id_pressed(item_id: int) -> void:
+    if not _is_current_skill_menu_target_valid():
+        return
+    if item_id == PET_SKILL_MENU_DESCRIPTION_ID:
+        var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
+        if entry != null:
+            _show_skill_description(entry.name, entry.description)
+        return
+    if item_id == PET_SKILL_MENU_FORGET_ID:
+        if _skill_menu_current_skill_id != 0:
+            _show_skill_confirm_dialog(0)
+        return
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(item_id)
+    if entry == null or not entry.pet_learnable or item_id == _skill_menu_current_skill_id:
+        return
+    _show_skill_confirm_dialog(item_id)
+
+func _is_current_skill_menu_target_valid() -> bool:
+    if (
+        _current_collection_tab_index != ASSET_PET_TAB_INDEX
+        or _selected_asset_key != _skill_menu_pet_uuid
+        or not _asset_data_by_key.has(_skill_menu_pet_uuid)
+        or _skill_menu_slot_index < 0
+        or _skill_menu_slot_index >= PET_SKILL_SLOT_COUNT
+    ):
+        return false
+    var data := _asset_data_by_key[_skill_menu_pet_uuid] as Dictionary
+    var skills := data.get("skills", []) as Array
+    return (
+        int(data.get("asset_type", -1)) == ASSET_TYPE_PET
+        and _skill_menu_slot_index < skills.size()
+        and int((skills[_skill_menu_slot_index] as Dictionary).get("id", 0)) == _skill_menu_current_skill_id
+    )
+
+func _show_skill_confirm_dialog(skill_id: int) -> void:
+    var current_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
+    var next_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    if skill_id == 0:
+        if current_entry == null:
+            return
+        _skill_confirm_dialog.title = "遗忘宠物技能"
+        _skill_confirm_dialog.dialog_text = "确定遗忘“%s”吗? 遗忘免费, 已支付的石币不会返还." % current_entry.name
+    elif next_entry == null or not next_entry.pet_learnable:
+        return
+    elif current_entry == null:
+        _skill_confirm_dialog.title = "学习宠物技能"
+        _skill_confirm_dialog.dialog_text = "确定学习“%s”吗? 将消耗 %d 石币." % [next_entry.name, next_entry.cost]
+    else:
+        _skill_confirm_dialog.title = "替换宠物技能"
+        _skill_confirm_dialog.dialog_text = "确定将“%s”替换为“%s”吗? 将消耗 %d 石币, 原技能费用不会返还." % [current_entry.name, next_entry.name, next_entry.cost]
+
+    _skill_confirm_pet_uuid = _skill_menu_pet_uuid
+    _skill_confirm_slot_index = _skill_menu_slot_index
+    _skill_confirm_skill_id = skill_id
+    _skill_confirm_dialog.popup_centered()
+
+func _on_skill_confirmed() -> void:
+    if (
+        _skill_confirm_pet_uuid <= 0
+        or _skill_confirm_slot_index < 0
+        or _skill_confirm_slot_index >= PET_SKILL_SLOT_COUNT
+    ):
+        return
+    var pet_uuid := _skill_confirm_pet_uuid
+    var slot_index := _skill_confirm_slot_index
+    var skill_id := _skill_confirm_skill_id
+    _skill_confirm_pet_uuid = 0
+    _skill_confirm_slot_index = -1
+    _skill_confirm_skill_id = 0
+    pet_skill_set_requested.emit(pet_uuid, slot_index, skill_id)
 
 func _show_skill_description(skill_name: String, skill_description: String) -> void:
     if skill_name.is_empty() or skill_description.is_empty():
@@ -3525,6 +4495,11 @@ func _apply_theme() -> void:
     left_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
     detail_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
     preview_panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 4))
+    training_map_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    current_map_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
+    current_map_title.add_theme_font_size_override("font_size", 14)
+    current_map_title.add_theme_color_override("font_color", TEXT_COLOR)
+    current_map_empty_label.add_theme_font_size_override("font_size", 13)
     combat_log_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
     combat_log_text.add_theme_font_size_override("normal_font_size", 13)
     combat_log_text.add_theme_color_override("default_color", TEXT_COLOR)
