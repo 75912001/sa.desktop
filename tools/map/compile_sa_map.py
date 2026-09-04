@@ -26,7 +26,8 @@ CLIENT_PRIORITY_TYPE_3_IMAGE_NUMBERS = frozenset(
     (*range(10132, 10137), *range(12802, 12812))
 )
 OFFSET_PATTERN = re.compile(
-    r"^\s*(\d+)\s*:\s*\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]\s*$"
+    r"^\s*(\d+)\s*:\s*\[\s*(-?\d+)\s*,\s*(-?\d+)\s*,"
+    r"\s*(\d+)\s*,\s*(\d+)\s*\]\s*$"
 )
 
 
@@ -161,8 +162,11 @@ def parse_adrn_by_frame_id(path: Path) -> dict[int, AdrnFrame]:
     return frames_by_id
 
 
-def parse_offsets(path: Path, required_frame_ids: set[int]) -> dict[int, tuple[int, int]]:
-    offsets: dict[int, tuple[int, int]] = {}
+def parse_offsets(
+    path: Path, required_frame_ids: set[int]
+) -> dict[int, tuple[int, int, int, int]]:
+    offsets: dict[int, tuple[int, int, int, int]] = {}
+    seen_frame_ids: set[int] = set()
     with path.open("r", encoding="utf-8-sig") as offset_file:
         for line_number, raw_line in enumerate(offset_file, start=1):
             line = raw_line.strip()
@@ -172,15 +176,30 @@ def parse_offsets(path: Path, required_frame_ids: set[int]) -> dict[int, tuple[i
             if match is None:
                 raise ValueError(f"offset 格式非法: path={path}, line={line_number}")
             frame_id = int(match.group(1))
+            if frame_id <= 0 or frame_id in seen_frame_ids:
+                raise ValueError(
+                    f"offset frame_id 非法或重复: path={path}, "
+                    f"line={line_number}, frame={frame_id}"
+                )
+            seen_frame_ids.add(frame_id)
+            width = int(match.group(4))
+            height = int(match.group(5))
+            if width <= 0 or height <= 0:
+                raise ValueError(
+                    f"offset 尺寸非法: path={path}, line={line_number}, "
+                    f"frame={frame_id}, size={(width, height)}"
+                )
             if frame_id in required_frame_ids:
-                offsets[frame_id] = (int(match.group(2)), int(match.group(3)))
+                offsets[frame_id] = (
+                    int(match.group(2)), int(match.group(3)), width, height
+                )
 
     return offsets
 
 
 def resolve_frame_offsets(
     required_frame_ids: set[int],
-    yaml_offsets: dict[int, tuple[int, int]],
+    yaml_offsets: dict[int, tuple[int, int, int, int]],
     image_numbers: set[int],
     adrn: dict[int, AdrnFrame],
 ) -> tuple[dict[int, tuple[int, int]], Counter[str]]:
@@ -201,12 +220,13 @@ def resolve_frame_offsets(
             )
         adrn_offset = next(iter(adrn_offsets))
         if frame_id in yaml_offsets:
-            if yaml_offsets[frame_id] != adrn_offset:
+            yaml_offset = yaml_offsets[frame_id][:2]
+            if yaml_offset != adrn_offset:
                 raise ValueError(
                     f"offset.yaml 与 ADRN 偏移冲突: frame={frame_id}, "
-                    f"offset.yaml={yaml_offsets[frame_id]}, adrn={adrn_offset}"
+                    f"offset.yaml={yaml_offset}, adrn={adrn_offset}"
                 )
-            resolved[frame_id] = yaml_offsets[frame_id]
+            resolved[frame_id] = yaml_offset
             source_counts["offset.yaml"] += 1
         else:
             # 原版 ADRN 是地图图号到帧号和绘制偏移的最终来源. offset.yaml 缺项时保留原版值,

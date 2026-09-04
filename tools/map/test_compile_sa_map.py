@@ -47,13 +47,28 @@ class CompileSaMapTest(unittest.TestCase):
         self.assertEqual(1002, parsed[500].frame_id)
         self.assertEqual((-16, -24), (parsed[500].offset_x, parsed[500].offset_y))
 
+    def test_offset_metadata_requires_width_and_height(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "offset.yaml"
+            path.write_text(
+                "# frame_id: [offset_x, offset_y, width, height]\n"
+                "10: [-32,-24,64,48]\n",
+                encoding="utf-8",
+            )
+            parsed = compile_sa_map.parse_offsets(path, {10})
+            self.assertEqual({10: (-32, -24, 64, 48)}, parsed)
+
+            path.write_text("10: [-32,-24]\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "offset 格式非法"):
+                compile_sa_map.parse_offsets(path, {10})
+
     def test_missing_yaml_offset_falls_back_to_adrn(self) -> None:
         adrn = {
             100: compile_sa_map.AdrnFrame(10, -32, -24, 64, 48),
             101: compile_sa_map.AdrnFrame(11, -30, -20, 64, 48),
         }
         offsets, counts = compile_sa_map.resolve_frame_offsets(
-            {10, 11}, {10: (-32, -24)}, {100, 101}, adrn
+            {10, 11}, {10: (-32, -24, 64, 48)}, {100, 101}, adrn
         )
         self.assertEqual({10: (-32, -24), 11: (-30, -20)}, offsets)
         self.assertEqual(1, counts["offset.yaml"])
