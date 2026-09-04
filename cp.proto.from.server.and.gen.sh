@@ -26,10 +26,15 @@ SYNC_PROTO_FILES=(
 	equipment.proto
 	msg.character.proto
 	msg.combat.proto
+	msg.equipment.proto
 	msg.gm.proto
 	msg.item.proto
 	msg.mail.proto
+	msg.map.proto
+	msg.npc.proto
 	msg.pet.proto
+	msg.team.proto
+	msg.task.proto
 	record.proto
 	cmd.proto
 	msg.account.proto

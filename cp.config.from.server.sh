@@ -14,8 +14,13 @@ SYNC_CONFIG_FILES=(
 	exp.yaml
 	information.yaml
 	item.yaml
+	item.weapon.yaml
+	item.accessory.yaml
 	pet.sprite.yaml
 	pet.yaml
+	enemy.group.yaml
+	reward.yaml
+	task.yaml
 )
 SELECTED_CONFIG_FILES=()
 
