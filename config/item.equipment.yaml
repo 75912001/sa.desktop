@@ -1,0 +1,4 @@
+# 装备配置, 由 Godot make_armor 导出.
+# 仅包含已发布记录, 请在装备插件中编辑并重新导出.
+items:
+  equipment: {}
