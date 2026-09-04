@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7461
-npcs: []
+npcs:
+  - {"id":3,"name":"海盗的藏宝箱","x":12,"y":10,"visual":{"type":"static","frame_id":304227},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/sa85/moyu.create","createBlockIndex":2,"createLine":30,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:my/sa85/box.arg","arguments":[{"kind":"file","path":"my/sa85/box.arg","resolved":true,"size":419,"sha256":"0afb86dbbbf7f9d376a084e885a006fcb9c1212122e6201844fdd35639437f7c","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzqjqNXiysfKssO0z+TX06O/usPP87G7y/jXocHLsMmjoaOho6kKUGFydHlNc2c6o6jV4srHyrLDtM/k19Ojv7rDz/Oxu8v416HBy7DJo6GjoaOpCk9WRVIKClRBTEtFVkVOVDEKV0FSUDowLDAsMApGUkVFOk5PV0VWPTkwJklURU09MjExMDEmSVRFTSE9MjExMDIKSXRlbUZ1bGxNc2c6xOO1wL7f0tG+rcL6wcujrM7StcS2q873srvE3Lj4xOMuLi4KR2V0UmFuZEl0ZW06MTUxNCwxNTE0LDE1MTQsMTUxNCwyMTEwMgpEZWxJdGVtOjIxMTAxKjEKRnJlZU1zZzqjqN/XfqOhsabP5LK7vPvBy35+o6kKTlBDUE9JTlQ6NzQ2MSwxMiwxMDs3NDU5LDE0LDEyOzc0NjAsNSwxMjs3NDYyLDgsODs3NDYxLDQsMTU7NzQ2Myw0LDg7NzQ1Nyw0LDI7NzQ1OCw0LDk7NzQ1Niw0LDgKT1ZFUgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 9,17","x":9,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7460,"x":9,"y":1}}]}
   - {"id":2,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7460,"x":10,"y":1}}]}

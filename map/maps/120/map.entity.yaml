@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 120
 npcs:
-  - {"id":5,"name":"房子主人","x":19,"y":15,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"}}
+  - {"id":5,"name":"房子主人","x":19,"y":15,"visual":{"type":"static","frame_id":5863},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/meiro.create","createBlockIndex":16,"createLine":158,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_120_19_15","arguments":[{"kind":"file","path":"genout/wpm_120_19_15","resolved":true,"size":309,"sha256":"9e0fd5764cf5ae4bd8d0008ed7d0a49cce80dd243258d48a20f9c982a9d5797e","contentEncoding":"base64","contentBase64":"V0FSUDoxMjIsNiw1CkZSRUU6TFY+NDkKTU9ORVk6LTEKRnJlZU1zZzpcbsTjvs3L4734yOu12M/CtcTD1LmstrS/31xu0rLDu9PQzsrM4rDJoaNcbrXIvLa1zbXEyMtcbrW9xMfA77vhutzOo8/VsKGho1xuxOPSqr34yOvD1LmswvCjvwpQYXlNc2c6XG7V4sDvtcS12M/CtrS/38rH0ru49sPUuaywoaGjXG7S1MTjtcS1yLy2wLTLtbu5zKvOo8/VwctcbsTju7nKx7K70qrIpbHIvc+6w6GjClBhcnR5TXNnOs3FttPDu7Dst6i9+MjrxMfA71xuCk1vbmV5TXNnOsTjtcTHv7bIu7myu9fj0tTIpcTHwO9cbsTjseTHv9K7tePU2cC0sci9z7rDoaMKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":549,"y":637}}]}
   - {"id":2,"name":"传送格 10,17","x":10,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":549,"y":638}}]}
-interactives:
-  - {"id":3,"name":"","x":10,"y":17,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":10,"y":16,"visual":{"type":"none"}}
+interactives: []

@@ -1,13 +1,10 @@
 format: sa-map-entity-v2
 map_id: 10705
-npcs: []
+npcs:
+  - {"id":5,"name":"痚珆懂","x":44,"y":41,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[80859,80860,80861,80860]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"100/sb_nusu.create","createBlockIndex":2,"createLine":25,"matchConfidence":"exact","templateFile":"100/sb_nusu.template","templateLine":27},"templateName":"sb_n3","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_n3|file:100/sb_nusu3.arg","arguments":[{"kind":"file","path":"100/sb_nusu3.arg","resolved":true,"size":324,"sha256":"05c15614825df5025d2967b0e28f7ebd7f320079665741476b7a81b842986682","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTqwoaGixMfKx87Sw8e1xL3F06HSrqGtoaMKYXNrYmF0dGxlbXNnMjrI57n7ysfP1tTatcS7sM7Su7m/ydLU1K3BwsTjoaMKYXNrYmF0dGxlbXNnMzqw0cTHuPbEw7n9wLShowpzdGFydG1zZzq5/rn+uf6ho8Tjyc+1scHLo6EKZGllYWN0OjAKaXRlbToyNDMxCmVuZCBtc2c6ztK+08i7u+HK5KGtoaMKZW5lbXlubzo1MTUsNTE5CmRlbmllZG1zZzrDu8fDw8W+zb34yOvK58WutcS3v7zkyseyu7rPwPG/+9PmQKGjztLP1tTautzDpqOsv8nS1MfrxOOz9silwvCjv8jnufvE48yrzNbR4bXEu7DO0r7NvdDIy8C0xbajoQp0aW1lOjMwMAoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 39,28","x":39,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":153,"y":361}}]}
   - {"id":2,"name":"传送格 10,47","x":10,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":153,"y":361}}]}
   - {"id":3,"name":"传送格 76,67","x":76,"y":67,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10704,"x":44,"y":45}}]}
   - {"id":4,"name":"传送格 53,74","x":53,"y":74,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10704,"x":19,"y":45}}]}
-interactives:
-  - {"id":5,"name":"","x":53,"y":74,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":76,"y":67,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":39,"y":28,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":10,"y":47,"visual":{"type":"none"}}
+interactives: []

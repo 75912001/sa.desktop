@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7126
-npcs: []
+npcs:
+  - {"id":3,"name":"女性","x":10,"y":6,"visual":{"type":"static","frame_id":243397},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/delta/citizen.create","createBlockIndex":25,"createLine":368,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden2/delta/citizen29","arguments":[{"kind":"file","path":"eden2/delta/citizen29","resolved":true,"size":230,"sha256":"f335c0b2588947c7cfc65b69b86c4ea6543f5f831b5445e633124ebd518f0057","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOsnPtM7M/bW909DIy8u1ztLDx8v+tvrL/rXEyMvD8ba816HU2rXYtrTA76OsuPrNw9fTw7vBvdH5o6zV5srHxvjLwMjLwcujoQoKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+ODAmRU5ERVY9ODEKTm9tYWxXaW5kb3dNc2c6yc+0zsz9tb3T0MjLy7XO0sPHy/62+sv+tcTIy8PxtrzXodTaXG612La0wO+jrLj6zcPX08O7wb3R+aOs1ebKx8b4y8DIy8HLo6EKRXZlbnRFbmQ="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 6,9","x":6,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7109,"x":11,"y":8}}]}
   - {"id":2,"name":"传送格 7,9","x":7,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7109,"x":12,"y":8}}]}

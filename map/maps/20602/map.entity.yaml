@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20602
 npcs:
-  - {"id":3,"name":"旅人","x":60,"y":39,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"旅人","x":60,"y":39,"visual":{"type":"static","frame_id":5892},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20600npc.create","createBlockIndex":1,"createLine":20,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_20602_60_39","arguments":[{"kind":"file","path":"genout/msg_20602_60_39","resolved":true,"size":84,"sha256":"3485ec95ae30aa212d9a96bbbf1f931917a25efa960887bc62852389e53d6f4e","contentEncoding":"base64","contentBase64":"1eK49rPYzMHA78Pmv7TG8MC0usPP8dPQ0+OjrM/CtM7Ew7X2vt/AtLX2tfa/tKGjLNKq19/N+cnPtcTCpczdo6y6w8/x0qrPyL2ys/awtbrFoaMK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 64,3","x":64,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20601,"x":49,"y":4}}]}
   - {"id":2,"name":"传送格 22,39","x":22,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20603,"x":9,"y":4}}]}

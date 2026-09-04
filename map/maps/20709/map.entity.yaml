@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20709
 npcs:
-  - {"id":3,"name":"情报商","x":51,"y":45,"visual":{"type":"static","frame_id":5879},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"情报商","x":51,"y":45,"visual":{"type":"static","frame_id":5879},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20700npc.create","createBlockIndex":11,"createLine":142,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_20709_51_45","arguments":[{"kind":"file","path":"genout/msg_20709_51_45","resolved":true,"size":180,"sha256":"a18b27b8d557902df0626413806c9483637514dfbe7ab64327e252cc1e69cc56","contentEncoding":"base64","contentBase64":"ttTBy7bUwcujocTjsrvSqrj6sfDIy8u14LijoaPKo8Kjwbj6o9OjwqPDusPP8bnYz7Wyu8yrusOho8vkyLuyu9bB09rLrrvwsrvI3aOstavKx7rDz/G1xMi309DSu9Cpuf292qGtoaMsttTBy7bUwcujrNXi0rKyu8TcuPqx8MjLy7XguKOh1+69/LK7ysfT0Mm91PTC8KOsxMfQqcjLusPP8ba8sru74bzTt6jguKGtoaMK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 5,4","x":5,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20710,"x":6,"y":28}}]}
   - {"id":2,"name":"传送格 19,41","x":19,"y":41,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20708,"x":13,"y":3}}]}

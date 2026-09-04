@@ -1,11 +1,9 @@
 format: sa-map-entity-v2
 map_id: 20801
-npcs: []
+npcs:
+  - {"id":4,"name":"守护者","x":13,"y":63,"visual":{"type":"static","frame_id":5928},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"jaruga/event/event17.create","createBlockIndex":3,"createLine":40,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:jaruga/event/event17_4","arguments":[{"kind":"file","path":"jaruga/event/event17_4","resolved":true,"size":914,"sha256":"43a5b7a432d4133c1fb986abd161135238fc0bce2f08b519cbd9f9c6044ebaeb","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOs7SysfV4rj2trS/37XEyti7pNXfICAgIAoKRXZlbnRObzoxNwpUWVBFOkFDQ0VQVApFVkVOVDpOT1dFVj0xNyZJVEVNIT0yNTA1CkFjY2VwdE1zZzrE47DRwfrWrvfItdG4+LjjtqrBy6Os09C6zrTyy+Ojv9KqsrvSqtTZtsi908rcyrnD/LCho78KVGhhbmtzTXNnOtXmxMPE48O76fyjrL/JsrvSqtTZuOO2qsHLCkl0ZW1GdWxsTXNnOsTjtcS1wL7ftPzS0b6twvrBy6GjwfTPwtCpyrLDtM/CwLSwyaOhCkdldEl0ZW06MjUwNQpFdmVudEVuZAoKCkV2ZW50Tm86MTcKVFlQRTpSRVFVRVNUCkVWRU5UOkxWPjAmSVRFTSE9MjUwNQpSZXF1ZXN0TXNnOtXiwO/Kx8H6tcSzstGoo6zOrLPW19TIu73ntcTGvbriXG7Kx8TjtcTKucP8XG7E49S40uK908rc1eK49sq5w/zC8KO/ClRoYW5rc01zZzrO0s/W1Nq9q9XiuPbB+tau98i10b7Nvbu4trj4xOPBy1xuyOe0y9K7wLSjrMTjvs3T0Lv6u+G/ydLU0/a8+1xuyP3GpcH6ClN0b3BNc2c6xOPS0b6tyaXKp9DF0MTBy8Lwo78KRW5kU3RvcE1zZzrUrcC0xOPSu7Xjtryyu7nY0MTX1Mi7vee1xMa9uuJcbrrDwcujrM7S0tG+rcjPx+XE48HLo6EKTm9TdG9wTXNnOrrDusO809PNo6EKSXRlbUZ1bGxNc2c6xOO1xLXAvt+0/NLRvq3C+sHLo6zB9M/C0KnKssO0z8LAtLDJo6EKR2V0SXRlbToyNTA1CkV2ZW50RW5kCgpFdmVudE5vOjE3ClRZUEU6TUVTU0FHRQpFVkVOVDpOT1dFVj0xNyZJVEVNPTI1MDUKTm9tYWxNc2c6wfrIur/JysfDu8THw7TI3dLXvs3P1snttcSho8TN18XQ1NfTwv3C/bXY1dKwyaOhCkV2ZW50RW5kCgoKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6RU5ERVY9MTcKTm9tYWxNc2c61eLR+bCho6HS0b6t0/a1vcH6tcTK2LukyMu6zcj9xqXB+qGjtNO98dLUuvPSssfrvqHBprGju6TX1Mi7veejrM6ss9bG5Ma9uuKhowpFdmVudEVuZAo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 12,4","x":12,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20802,"x":10,"y":3}}]}
   - {"id":2,"name":"传送格 33,69","x":33,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":433,"y":742}}]}
   - {"id":3,"name":"传送格 34,69","x":34,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":200,"x":433,"y":742}}]}
-interactives:
-  - {"id":4,"name":"","x":33,"y":69,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":34,"y":69,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":12,"y":4,"visual":{"type":"none"}}
+interactives: []

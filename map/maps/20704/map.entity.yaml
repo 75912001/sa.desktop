@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20704
 npcs:
-  - {"id":2,"name":"本部联络员","x":14,"y":14,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"本部联络员","x":14,"y":14,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20700npc.create","createBlockIndex":6,"createLine":79,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_20704_14_14","arguments":[{"kind":"file","path":"genout/wpm_20704_14_14","resolved":true,"size":369,"sha256":"28a3de3af45911e77e85762fca90c73a7c3599842aeb3d07d42c87eb057e78cb","contentEncoding":"base64","contentBase64":"V0FSUDoyMDcxMiw0LDUKRlJFRTpJVEVNPTI0ODAKTU9ORVk6LTEKRnJlZU1zZzqjvaO9o72jvaO9o72hobG+sr/BqsLn1LGhoaO9o72jvaO9o72jvVxuXG7E+tPQyM+2qNakwu+joVxux+u9+MfrvfijoQpQYXlNc2c6o72jvaO9o72jvaO9oaGxvrK/warC59SxoaGjvaO9o72jvaO9o71cblxuz+vSqrTT1eLA782ouf21xLuw0qrT0KPKo8KjwcjPtqjWpKGjXG7V4rj2trS/37XEo7GjsMKl09DU2rei0NDIz7ao1qShowpQYXJ0eU1zZzqjvaO9o72jvaO9o72hobG+sr/BqsLn1LGhoaO9o72jvaO9o72jvVxuXG7O3reozcXM5b34yOuhowpNb25leU1zZzqjvaO9o72jvaO9o72hobG+sr/BqsLn1LGhoaO9o72jvaO9o72jvVxuXG7H69TZwLTSu7TOoaMKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,3","x":15,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20702,"x":4,"y":2}}]}
 interactives: []

@@ -15,19 +15,25 @@ map/
 │  └─ map.entity.yaml
 ├─ atlas/
 │  ├─ map/<frame_id分桶>/page.NNN.{png,tpsheet}
-│  └─ npc/<frame_id分桶>/page.NNN.{png,tpsheet}
+│  ├─ npc/<frame_id分桶>/page.NNN.{png,tpsheet}
+│  └─ npc_patch/<frame_id分桶>/page.NNN.{png,tpsheet}
 ├─ reports/
 │  ├─ migration.summary.json
-│  └─ npc.migration.summary.json
+│  ├─ npc.migration.summary.json
+│  ├─ npc.full.merge.summary.json
+│  ├─ npc.reconstructed.maps.summary.json
+│  └─ npc.recovered.projects.summary.json
 └─ .build/
 ```
 
 - `map.workspace.yaml`是工作区入口.
 - `map.catalog.json`按map_id升序保存地图名称和尺寸.
 - `frame.atlas.json`登记全部共享图集页.
-- `maps`保存1290张可编辑地图. 地面、建筑、behavior和0/1阻挡位于`map.source.bin`; NPC、传送和交互物位于`map.entity.yaml`.
+- `maps`保存1299张可编辑地图. 地面、建筑、behavior和0/1阻挡位于`map.source.bin`; NPC、传送和交互物位于`map.entity.yaml`.
 - `.tpsheet`维护`frame_id -> 图集页/矩形/offset/占地/排序属性`.
 - `reports`只保存迁移证据, 客户端运行时不读取.
+
+NPC迁移递归读取原版服务端`data/npc`下346个`.create`文件. 当前工作区保存3704个坐标有效的可视NPC; 原配置另有3个坐标越界NPC未写入实体层, 8个NPC因原版客户端缺少对应图形描述而保留为`visual: none`, 1个未闭合配置块不构成有效NPC. 详细来源和异常见`reports/npc.full.merge.summary.json`.
 - `.build`预留给以后生成`map.data`或其他发布二进制, 不进入Git.
 
 每张地图不再保存`map.frame.id.yaml`. 编辑器和客户端加载时直接统计`map.source.bin`及实体动画中的frame_id, 再通过全局图集索引计算所需图集页.
@@ -69,4 +75,10 @@ Godot_v4.6.3-stable_win64_console.exe --headless --path . tests/test_sa_map_runt
 Godot_v4.6.3-stable_win64_console.exe --headless --path . tests/test_make_map_v2_editor.tscn
 ```
 
-当前应验证出1290张地图、45949个frame、51个图集页和0个未解析传送目标. 地图2000有效阻挡格应为11900, 地图2006有效阻挡格应为941.
+当前应验证出1299张地图, 53615个frame, 57个图集页和0个未解析传送目标. 地图2000当前阻挡格为11912, 地图2006当前阻挡格为949.
+
+原版传送入口和落点允许与阻挡格重叠. 传送只校验地图存在及坐标范围, 不修改或放宽地图自己的逐格阻挡数据.
+
+### 地图背景音乐标记
+
+`map.project.yaml` 使用 `bgm_markers` 稀疏保存 `[ground|building, x, y, 40..55]`. `map.source.bin`继续只保存frame、behavior和blocked_bits. 当前1299张地图共13976个标记: 13969个来自主原版DAT, 7个来自已恢复DAT; 无可靠恢复源的地图使用空数组.

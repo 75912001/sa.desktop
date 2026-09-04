@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7208
-npcs: []
+npcs:
+  - {"id":3,"name":"男性","x":5,"y":4,"visual":{"type":"static","frame_id":243523},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/nyx/nyx_citizen.create","createBlockIndex":4,"createLine":56,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden2/nyx/nyx_citizen05","arguments":[{"kind":"file","path":"eden2/nyx/nyx_citizen05","resolved":true,"size":226,"sha256":"8cbf19be2ecd46733b6105bd7572bfaae50db419c7e33bcc4678a062c850c2c2","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOsTj1qq1wMLwo7/L/rb6y/61xMjLtrzKx9eh1Nq12LXXz8LE2KOh1eayu7/Jy7zS6aOhy/vDx8rH1PXDtL2o1Oy1xMTYo78KCkV2ZW50Tm86LTEKVFlQRTpNRVNTQUdFCkVWRU5UOkxWPjgwJkVOREVWPTgxCk5vbWFsV2luZG93TXNnOsTj1qq1wMLwo7/L/rb6y/61xMjLtrzKx9eh1Nq12LXXz8LE2KOhXG7V5rK7v8nLvNLpo6HL+8PHysfU9cO0vajU7LXExNijvwpFdmVudEVuZA=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":93,"y":46}}]}
   - {"id":2,"name":"传送格 0,7","x":0,"y":7,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7200,"x":93,"y":46}}]}

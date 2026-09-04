@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60208
-npcs: []
+npcs:
+  - {"id":2,"name":"水怪克拉肯","x":18,"y":11,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[179677,179678,179679,179680,179681,179682]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/kraken/kraken88.create","createBlockIndex":2,"createLine":27,"matchConfidence":"exact","templateFile":"eden2/kraken/ev88_02.template","templateLine":3},"templateName":"ev88_02","functionset":"NPCEnemy","callbacks":{},"enemy":"ev88_02|file:eden2/kraken/ev88_02.arg","arguments":[{"kind":"file","path":"eden2/kraken/ev88_02.arg","resolved":true,"size":405,"sha256":"e36aa4befa083d935aaf30426e4bebe1a7a4b564724c6234607efcc0f9c10900","contentEncoding":"base64","contentBase64":"TkVXTlBDRU5FTVkKCmVudHlwZToyCmFza2JhdHRsZW1zZzE6ub7g4ODgoauhq6OousPP8dKquaW797n9wLS1xNH519OjrNKq06bVvcLwo7+jqQpzdGFydG1zZzqjqL/LwK2/z827yLu5pbv3uf3AtMHLo6GjqQpkaWVhY3Q6MQp3YXJwZmw6MAp3YXJweDowCndhcnB5OjAKaXRlbToyNDE0CmVuZW15bm86MTgwMSwxODMyLDE4MzIsMTgzMiwxODMyLDE4MzMsMTgzMywxODMzCmRlbmllZG1zZzq5vuDg4OChq6Gro6i63Mn6xvi1xNH519OhraGto6kKYWxyZWFkeW1zZzq5vuDg4ODg4KGroaujqNX91Nq6zcbky/vIy9f31b21xNH519OhraGto6kKb25lYmF0dGxlOjEKT1ZFUgoKTkVXRVZFTlQxOgpGUkVFOkxWPjkwJkVOREVWPTgxJk5PV0VWPTg4CldBUlA6NjAyMTMsMTgsMTIKZW5kbXNnOrm+4OC5vuDgoa2hrQpPVkVS"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 23,17","x":23,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60207,"x":55,"y":16}}]}
 interactives: []

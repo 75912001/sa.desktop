@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 30606
-npcs: []
+npcs:
+  - {"id":2,"name":"卡卡金宝","x":29,"y":9,"direction":1,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":1,"action":3,"duration_ms":1000,"loop":true,"frames":[116641,116642,116643,116644,116645,116646]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"king/event69_alpha.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:king/event69_2","arguments":[{"kind":"file","path":"king/event69_2","resolved":true,"size":166,"sha256":"d7bdbff5577aaf6038e163ca10c306e1988163c78f3f94b1fab8d0c710755087","contentEncoding":"base64","contentBase64":"V0FSUDozMDYwMSw4NiwzNApGUkVFOkVOREVWPTQmTk9XRVY9NjkmSVRFTT0xOTYyMSxFTkRFVj00Jk5PV0VWPTY5Jk5PV0VWPTcwJklURU09MTk2MjEKTU9ORVk6LTEKRGVsSXRlbToxOTYyMQpGcmVlTXNnOt/J38nfyd/J38mjvwpOb21hbE1zZzrfyd/J38mjvwpQYXJ0eU1zZzrfyd/J38mjoQ=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":266,"y":284}}]}
-interactives:
-  - {"id":2,"name":"","x":0,"y":6,"visual":{"type":"none"}}
+interactives: []

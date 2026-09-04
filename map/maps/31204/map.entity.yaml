@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 31204
-npcs: []
+npcs:
+  - {"id":3,"name":"ǐア緗﹁吹","x":44,"y":27,"direction":5,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":5,"action":3,"duration_ms":3500,"loop":true,"frames":[113685,113686,113687,113688,113689,113690,113691,113691,113691,113691,113691,113691,113691,113691,113691,113691,113691,113690,113689,113688,113687,113686,113685,113685,113685,113685,113685,113685,113685,113685,113685,113685,113685]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"300/sb_hag.create","createBlockIndex":0,"createLine":3,"matchConfidence":"exact","templateFile":"300/sb_hag.template","templateLine":3},"templateName":"sb_hag","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_hag|file:300/sb_hag.arg","arguments":[{"kind":"file","path":"300/sb_hag.arg","resolved":true,"size":191,"sha256":"c6ef8284c847a7957f50b8f7b955a42402c8c91a31155205a54b935cde6faa04","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrHsbW9xNqyv8vGuvXT0Mqyw7TEv7XEoaMKYXNrYmF0dGxlbXNnMjrSqs35x7C9+MLwo78Kc3RhcnQgbXNnOs27yLvU4rW919/Kp7XEuPHCs873y7nPrrv3o6GjoQpkaWVhY3Q6MAplbmQgbXNnOgplbmVteW5vOjEwMDMKZGVuaWVkbXNnOrrDz/HDu9PQ8N5Otb3V4rHfoaShpKGkCnRpbWU6MTgwCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,3","x":10,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31203,"x":23,"y":3}}]}
   - {"id":2,"name":"传送格 55,29","x":55,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31205,"x":0,"y":13}},{"condition":"always","target":{"map_id":31205,"x":0,"y":14}}]}

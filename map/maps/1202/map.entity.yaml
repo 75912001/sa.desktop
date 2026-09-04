@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1202
 npcs:
-  - {"id":3,"name":"柯尔克的道具店","x":15,"y":13,"visual":{"type":"static","frame_id":5884},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"柯尔克的道具店","x":15,"y":13,"visual":{"type":"static","frame_id":5884},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":38,"createLine":481,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":83},"templateName":"npcgen_shop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_shop|file:genout/ss_1202_15_13","arguments":[{"kind":"file","path":"genout/ss_1202_15_13","resolved":true,"size":483,"sha256":"a2653e725b883d72a90f7a40846f83876a36875dd17d7931828f098203734f4a","contentEncoding":"base64","contentBase64":"YnV5X3JhdGU6MS4wCnNlbGxfcmF0ZTowLjE2CmJ1eV9tc2c6wvIsubrC8iy40NC7xPosa2F1LGJ1eSxtZW51LNC70LsswvK2q873CnNlbGxfbXNnOsL0tqvO9yzC9CxzZWxsLHVydQpvdGhlcl9tc2c6xMfDtApoaW50X21zZzrI57rOo78Kc2VsbG9ubHlfbXNnOru5usPSrgptYWluX21zZzq7ttOtCmJ1eV9tYWluOtbV09rAtMHLoaNcbtKqxMfQqbarzvfE2KO/CnNlbGxfbWFpbjrSqsL0tfTKssO0tqvO98TYo78Kd2hhdF9tc2c60qq24MnZxNijvwpzdG9uZV9tc2c6sKbRvaOhx666w7bg4LijoQpsZXZlbF9tc2c6tci8trK7ubu437W9yrnTw9XiuPahowpyZWFseV9tc2c61eK49tXmtcS/ydLUwvCjvwppdGVtZnVsbF9tc2c6sKGjobarzvfS0b6twvrBy6GjCkl0ZW1MaXN0OjEyMDgsMTI2OCwxMzAwLDEzNTYsMTM1OCwxNDA1CkxpbWl0SXRlbVR5cGU6QUNDRVNTT1JZCkxpbWl0SXRlbU5vOgpzcGVjaWFsX3JhdGU6MS41CnNwZWNpYWxfaXRlbToKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":68,"y":77}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":69,"y":77}}]}
-interactives:
-  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

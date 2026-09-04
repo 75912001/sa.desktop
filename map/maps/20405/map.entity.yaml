@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20405
-npcs: []
+npcs:
+  - {"id":3,"name":"乌力泰","x":40,"y":32,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[96567,96568,96569,96570,96571,96572]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"jaruga/event/event07n.create","createBlockIndex":7,"createLine":98,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:jaruga/event/event07_9","arguments":[{"kind":"file","path":"jaruga/event/event07_9","resolved":true,"size":311,"sha256":"1e75e0332c90e3630fa21f0788858e60e0b394ebde3724890b5d6441d900b3f3","contentEncoding":"base64","contentBase64":"IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKI72rztrBpsu5v621xNDFvP69u7j4ztrBpsPA1q7Kwrz+ICi459HHyb0pIwojIAkJCQkgICAgICAgtaPIztXfOs731vEKIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKCk5vbWFsTWFpbk1zZzrO2sGmwaajoQoKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6SVRFTT0yNDE0Ck5vbWFsTXNnOs7awabDwNChveOjv8O709C8x7TttcS7sKOsztK6w8/xzP3Ltcm9tqXJz9PQ1eLSu7rFyMvO7wpFdmVudEVuZAoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 38,9","x":38,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20406,"x":23,"y":34}}]}
   - {"id":2,"name":"传送格 12,29","x":12,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20404,"x":20,"y":7}}]}

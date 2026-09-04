@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 8256
-npcs: []
+npcs:
+  - {"id":22,"name":"月兔","x":52,"y":52,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":714,"loop":true,"frames":[171684,171685,171686,171687,171688,171689,171690,171690,171689,171688,171687,171686,171685,171684]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"party/moon/moon.create","createBlockIndex":11,"createLine":133,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:party/moon/moonwarp3.arg","arguments":[{"kind":"file","path":"party/moon/moonwarp3.arg","resolved":true,"size":129,"sha256":"ba41be1f5754a75bf29d58f872d8a1924ab230f3431245452b6cbab70221ecf6","contentEncoding":"base64","contentBase64":"VEFMS0VWRU5UMQpXQVJQOjYwMDAsNTYsNjEKRlJFRTpMVj4wCkZyZWVNc2c6XG5cblxuztLLzcTju9i12MnPo6zXo8TjusPUy6OhusijoSjT8c3Dt8nM3ykKUGFydHlNc2c6XG5cblxuwum3s9K7uPbSu7j2wLSwyaO/Ck9WRVIK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 82,14","x":82,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8258,"x":24,"y":48}}]}
   - {"id":2,"name":"传送格 84,14","x":84,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8256,"x":30,"y":79}}]}

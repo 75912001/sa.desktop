@@ -1,6 +1,9 @@
 format: sa-map-entity-v2
 map_id: 7014
-npcs: []
+npcs:
+  - {"id":7,"name":"伊甸游乐场兔女郎","x":12,"y":12,"visual":{"type":"static","frame_id":242394},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo1/eden_city.create","createBlockIndex":31,"createLine":407,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/zoo1/employee00_07","arguments":[{"kind":"file","path":"eden1/zoo1/employee00_07","resolved":true,"size":128,"sha256":"f79107ea4b39cf9dc960ef25699c18dbeaec1ea798388898e799045f0b405736","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOgoKI8/QwcQKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzq98czsyc+w4LXEyrG68tPQxOHLucC0tcS/zcjLzbXD/s7S4LijrLrDzNbR4eC4o6EKRXZlbnRFbmQ="}]}}}]}
+  - {"id":8,"name":"伊甸游乐场兔女郎","x":15,"y":5,"visual":{"type":"static","frame_id":242397},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo1/eden_city.create","createBlockIndex":32,"createLine":420,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/zoo1/employee00_09","arguments":[{"kind":"file","path":"eden1/zoo1/employee00_09","resolved":true,"size":112,"sha256":"50e5bd124b1fc2005e9808da5ae5eeafbc7785c1c0b97567fb450c0933d16d21","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOgoKI8/QwcQKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzrN26OsuaTX98HL0rvV+8zso6zA28vAwcvA28vAwcuhowpFdmVudEVuZA=="}]}}}]}
+  - {"id":9,"name":"伊甸宠物店员工","x":2,"y":6,"visual":{"type":"static","frame_id":242398},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo1/eden_city.create","createBlockIndex":33,"createLine":433,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/zoo1/employee00_10","arguments":[{"kind":"file","path":"eden1/zoo1/employee00_10","resolved":true,"size":126,"sha256":"344c19aacd17b79d1f3076b04a9a82fa9a7ed146fb7ed15e2cec956648bbf68f","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOgoKI8/QwcQKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzrX7r38usO24L/NyMvAtMLywvSz6M7vo6zV1bnLs+jO77Xq1ebKx8Dby8DBy6GjCkV2ZW50RW5k"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,5","x":0,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":168}}]}
   - {"id":2,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":169}}]}
@@ -8,10 +11,4 @@ warps:
   - {"id":4,"name":"传送格 0,13","x":0,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":174}}]}
   - {"id":5,"name":"传送格 0,19","x":0,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":179}}]}
   - {"id":6,"name":"传送格 0,20","x":0,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":64,"y":180}}]}
-interactives:
-  - {"id":7,"name":"","x":0,"y":5,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":0,"y":6,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":0,"y":12,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":0,"y":13,"visual":{"type":"none"}}
-  - {"id":11,"name":"","x":0,"y":19,"visual":{"type":"none"}}
-  - {"id":12,"name":"","x":0,"y":20,"visual":{"type":"none"}}
+interactives: []

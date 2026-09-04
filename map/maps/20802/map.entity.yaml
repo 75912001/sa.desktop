@@ -1,11 +1,9 @@
 format: sa-map-entity-v2
 map_id: 20802
 npcs:
-  - {"id":3,"name":"守卫","x":42,"y":16,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
-  - {"id":4,"name":"守卫","x":45,"y":41,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"守卫","x":42,"y":16,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20800npc.create","createBlockIndex":1,"createLine":19,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_20802_42_16","arguments":[{"kind":"file","path":"genout/msg_20802_42_16","resolved":true,"size":70,"sha256":"a50b49ebc7c6cbc16f073ef9247a05260e21d5d4379be4c253bbeb440261a689","contentEncoding":"base64","contentBase64":"1eLA78rHwfq1xLOy0aijrNKyysfB+rWuyfq1xLXYt72hoyzE3LrNyP3Wu8H6z+DT9rXE1rvT0NO109C10dfTtcTIy6GjCg=="}]}}}]}
+  - {"id":4,"name":"守卫","x":45,"y":41,"visual":{"type":"static","frame_id":5925},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20800npc.create","createBlockIndex":4,"createLine":58,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_20802_45_41","arguments":[{"kind":"file","path":"genout/lbis_20802_45_41","resolved":true,"size":344,"sha256":"c66beb5e98706659265fe7affb8aaa9ae0e1079d1f48e443043e398ef269703d","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZTowLjYKYnV5X21zZzrE47rDLNC70LsswvIswvIswvIs0LvQuyzC8izC8izP69KqLGthdSxidXksx+u4+M7SCm1haW5fbXNnOru206254sHZCnNlbGxfbXNnOsL0LML0LML0LML0LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjrE+s/r0qq19dHkxMTSu9bWyOKjvwpvdGhlcl9tc2c6sLXKvizH6bGoLNe0v/YsyOIsbmlrdQpoaW50X21zZzrB+rXEta7J+rOy0agKc2VsbG9ubHlfbXNnOsT60qqyu9KqtfXR5MT6y/m0+LXEyOKjvwpzdG9uZV9tc2c6vfDHrtLRwvqjoQpyZWFseV9tc2c61ea1xL/J0tTC8KO/CkxpbWl0SXRlbU5vOjEyMzQtMTI0OQoKc3BlY2lhbF9yYXRlOjEuMAoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,3","x":10,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20801,"x":12,"y":4}}]}
   - {"id":2,"name":"传送格 5,40","x":5,"y":40,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20803,"x":21,"y":7}}]}
-interactives:
-  - {"id":5,"name":"","x":10,"y":3,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":5,"y":40,"visual":{"type":"none"}}
+interactives: []

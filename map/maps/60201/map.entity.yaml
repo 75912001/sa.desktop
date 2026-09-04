@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60201
-npcs: []
+npcs:
+  - {"id":2,"name":"近卫队员卡麦叶","x":56,"y":52,"visual":{"type":"static","frame_id":243559},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/kraken/kraken88.create","createBlockIndex":10,"createLine":132,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:eden2/kraken/kraken88_10","arguments":[{"kind":"file","path":"eden2/kraken/kraken88_10","resolved":true,"size":291,"sha256":"56ee2fcea51da0eb4567bb0da2e28ef5312ce6914020239485fa99fe5c49bcaf","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+ODAmRU5ERVY9ODEKTm9tYWxNc2c61eLA777Nyse/y8Ctv8/G3M+itcS12M/Cy67Ct6Osx+vQodDEo6EKUGFydHlNc2c6ttSyu8bwo6zOqsHLsrvS/cbwv8vArb/PtcTXotLio6zH69K7uPbSu7j2yMvX37rDwvCjvwpXQVJQOjk4NzYsNTAsNTAKT1ZFUgoKI7Sry83N5rzSu9i1vcThv8vLubPHClRBTEtFVkVOVDEKRlJFRTpMVj45MCZFTkRFVj04MQpXQVJQOjcyMDAsOTcsMjUKRnJlZU1zZzrE+tKqu9jIpcThv8vLucHLwvCjv8fryMPO0rT4xPq72MilsMmjvwpPVkVS"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 27,46","x":27,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60202,"x":27,"y":46}}]}
 interactives: []

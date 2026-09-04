@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20710
 npcs:
-  - {"id":2,"name":"JBA人员","x":6,"y":3,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"JBA人员","x":6,"y":3,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20700npc.create","createBlockIndex":12,"createLine":155,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_20710_6_3","arguments":[{"kind":"file","path":"genout/wpm_20710_6_3","resolved":true,"size":420,"sha256":"3e452ad037f0e3670be5df5d19c23ab1370d1805b8f5d2289bef4c467fddc171","contentEncoding":"base64","contentBase64":"V0FSUDoyMDcxMSw0LDMKRlJFRTpMVj4wCk1PTkVZOi0xCkZyZWVNc2c6o72jvaO9o72jvaO9oaGjyqPCo8HIy9SxoaGjvaO9o72jvaO9o71cblxuu7bTrcC0tb2808Kzv6jLx9P90K274aGjXG6jucKlysfJ87Lp1LG1xLe/vOSho1xu09DIz7ao1qS1xMjLv8nS1NaxvdO008j9wqVcbsewzfmxvrK/oaMKUGF5TXNnOqO9o72jvaO9o72jvaGho8qjwqPByMvUsaGho72jvaO9o72jvaO9XG5cbs/rzai5/dXiwO++zdKq09DNqNDQ1qSho1xuzajQ0Nak1Nq/qMKztuDEx7/J0tTC8rXDtb2howpQYXJ0eU1zZzqjvaO9o72jvaO9o72hoaPKo8KjwcjL1LGhoaO9o72jvaO9o72jvVxuXG621LK7xvCjrM7et6jNxczlvfjI66GjXG4KTW9uZXlNc2c6o72jvaO9o72jvaO9oaGjyqPCo8HIy9SxoaGjvaO9o72jvaO9o71cblxux+vPyMLyzajQ0NakoaMKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 6,28","x":6,"y":28,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20709,"x":5,"y":4}}]}
 interactives: []

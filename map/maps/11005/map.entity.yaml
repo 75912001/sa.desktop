@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 11005
 npcs:
-  - {"id":3,"name":"外送中的女性","x":41,"y":30,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"外送中的女性","x":41,"y":30,"visual":{"type":"static","frame_id":5859},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/11000npc.create","createBlockIndex":0,"createLine":7,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_11005_41_30","arguments":[{"kind":"file","path":"genout/msg_11005_41_30","resolved":true,"size":123,"sha256":"85b8b4e1c25d48a6d6c083dddd451c0087e872a814b81e687d9171a0d51b12ae","contentEncoding":"base64","contentBase64":"zrmjrMTj1PXDtMHLo7/E47rDz/HT0MrCz+vOys7StcTR+dfToaMsztLWu8rHzOa9zMray82z1LXEwLS2+NLRoaMszP3LtdXiwO+1xL3MytrU2r340NCz6M7vtcTR0L6/oaO1vbXXysfU9dH5tcTR0L6/xNijv6O/o78K"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 7,27","x":7,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11006,"x":43,"y":3}}]}
   - {"id":2,"name":"传送格 45,30","x":45,"y":30,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11004,"x":45,"y":3}}]}

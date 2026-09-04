@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 32020
-npcs: []
+npcs:
+  - {"id":12,"name":"帖拉所伊朵","x":20,"y":9,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":7500,"loop":true,"frames":[122735,122735,122735,122735,122735,122736,122740,122740,122736,122735,122735,122735,122735,122735,122736,122740,122740,122736,122735,122735,122735,122735,122735,122736,122738,122738,122738,122738,122738,122738,122738,122738,122738,122738,122738,122737,122738,122739,122738,122737,122738,122739,122738,122737,122738,122739,122738,122737,122738,122739,122738,122736,122735,122736,122740,122736,122735,122736,122740,122740,122736,122735,122735,122735,122735,122735]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"300/sb_sikkoku.create","createBlockIndex":1,"createLine":15,"matchConfidence":"exact","templateFile":"300/sb_sikkoku.template","templateLine":15},"templateName":"sb_skt","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_skt|file:300/sb_skt.arg","arguments":[{"kind":"file","path":"300/sb_skt.arg","resolved":true,"size":357,"sha256":"5844223293d7cef81fdb7e2bc7d85fa73ccb70f6ebafb52ed78b2210f7458670","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrE49Kyz+vSqrXDtb3QwrXEwabBv8Lwo78KYXNrYmF0dGxlbXNnMjq/ycrHxNy0q8ra0MLBpsG/tcS+q8HpzfXU2rrzw+YKYXNrYmF0dGxlbXNnMzqxu87St+LTocbwwLTAsqGjCmFza2JhdHRsZW1zZzQ6z+vSqr3iv6q34tOhtcS7sKOsxMfE477NwLS08rW5ztKwyaGjCnN0YXJ0IG1zZzoKZGllYWN0OjEKd2FycGZsOjMyMDIxCndhcnB4OjI5CndhcnB5OjU3CmVuZCBtc2c6CmVuZW15bm86MTQwNCwxNDA2LDE0MDcsMTQwNSwxNDA4LDE0MTAsMTQwOSwxNDExLDE0MTIsMTQxMwpkZW5pZWRtc2c6IMTjusPP8cO709C08rW5ztKjrMi7uvO8zND4x7C9+LXE18q48cW2oaMKb25lYmF0dGxlOjAK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 19,5","x":19,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":180,"y":99}}]}
   - {"id":2,"name":"传送格 20,5","x":20,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":180,"y":99}}]}
@@ -13,5 +14,4 @@ warps:
   - {"id":9,"name":"传送格 21,7","x":21,"y":7,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":225,"y":13}}]}
   - {"id":10,"name":"传送格 20,8","x":20,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":225,"y":13}}]}
   - {"id":11,"name":"传送格 95,29","x":95,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32019,"x":52,"y":22}}]}
-interactives:
-  - {"id":12,"name":"","x":95,"y":29,"visual":{"type":"none"}}
+interactives: []

@@ -1,9 +1,8 @@
 format: sa-map-entity-v2
 map_id: 3110
-npcs: []
+npcs:
+  - {"id":3,"name":"村庄小姑娘","x":16,"y":15,"visual":{"type":"static","frame_id":5911},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"jaruga/event/event.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:jaruga/event/event01_1","arguments":[{"kind":"file","path":"jaruga/event/event01_1","resolved":true,"size":769,"sha256":"c680167a7c6783bcf42cfdcfab60840359bf54a7b79db93019e4bb89a4607492","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOsTjusMKCkV2ZW50Tm86MQpUWVBFOkFDQ0VQVApFVkVOVDpOT1dFVj0xJklURU09MjQwMQpBY2NlcHRNc2c6sKGjodXiuPay3dKpoaNcbsyruNC8pMTjwcujrMzmztLLzbn9wLRcbtXmysfC6bezxOPBy1xuxOPV5srHztK4uMfXtcS+yMP8tvfIywpUaGFua3NNc2c61ea1xLrc0LvQu8TjXG7OqsHLse3Kvs7StcTQxNLio6zH68TjytXPwtXiuPa7pMntt/sKSXRlbUZ1bGxNc2c6sKHRvaOhztK1xLXAvt+0/NLRvq3C+sHLCkdldEl0ZW06MjQyNwpEZWxJdGVtOjI0MDEKRW5kU2V0RmxnOjEKRXZlbnRFbmQKCgpFdmVudE5vOjEKVFlQRTpSRVFVRVNUCkVWRU5UOkxWPjAKUmVxdWVzdE1zZzrE47rDXG6yu7rD0uLLvKOsv8m38cfrxOOw787SXG7Su7j2w6ZcbrzSuLjS8rKhztS1udTatLJcbs/rx+vE48il0rvMy7n+wt7JvbalxMO72LLd0qlcbsTj1LjS4tb6ztLSu7Hb1q7BpsLwo78KVGhhbmtzTXNnOtC70LvE41xu1eLW1tKpst3Wu9PQuf7C3sm9yc+1xNK9yfrT0FxuxMe+zc3yysKw3c3QwcsKU3RvcE1zZzrSqsnPuf7C3sm9tqXLxrr1srvKx7z+yN3S17XEysKhrQpFbmRTdG9wTXNnOtXi0fm1xLuwXG7O0sq11NrKx87evMa/ycqpwcujrNXiuPbSqsfzzKvAp8TRwctcbsv50tShrQpOb1N0b3BNc2c6x+vE487xsdjSqrTw06bO0izE48rHztLOqNK7tcTPo837CkV2ZW50RW5kCgoKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6RU5ERVY9MQpOb21hbE1zZzrE47XEtPO297TztcKjrM7S0ruxstfTtryyu7vhzfy8x7XECkV2ZW50RW5kCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":44,"y":55}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":44,"y":55}}]}
-interactives:
-  - {"id":3,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

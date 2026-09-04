@@ -1,15 +1,11 @@
 format: sa-map-entity-v2
 map_id: 60016
-npcs: []
+npcs:
+  - {"id":6,"name":"奇特的石头","x":6,"y":6,"visual":{"type":"static","frame_id":242283},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/saveking.create","createBlockIndex":6,"createLine":79,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/saveking/saveking5","arguments":[{"kind":"file","path":"eden1/saveking/saveking5","resolved":true,"size":417,"sha256":"921da9a5bd81912155a7ee0b2d7909ce302ca97e5adb9eddb4cd32e9bec93338","contentEncoding":"base64","contentBase64":"IyMjI8qvzbcjIyMjCgpOb21hbE1haW5Nc2c60ru/xc3iudu63MbmzNi1xMqvzbejrqOuo66jrgoKRXZlbnRObzotMQpUWVBFOkFDQ0VQVApFVkVOVDpMVj4wCkFjY2VwdE1zZzrSqsqwxvDV4sbmzNi1xMqvzbfC8KO/ClRoYW5rc01zZzE61eLKr823v7TAtMvGuvXT0Mqyw7TTw82+xNihqwpHZXRJdGVtOjE5NzI2Ckl0ZW1GdWxsTXNnOsntyc+2q873zKu24MHLo6zV+8Dt0rvPwtTZwLSwyaGroasKTnBjV2FycDo2MDAyOS40LjE3LDYwMDE2LjYuNiw2MDAyMy42LjYsNjAwMzAuOS44LDYwMDIxLjguMyw2MDAyNy42LjQsNjAwMjIuMTkuNCw2MDAyOC4yMC4xOSw2MDAxOC4yMS40LDYwMDI0LjUuMjAsNjAwMTkuMjAuMTksNjAwMjYuMTAuOCw2MDAyMC40LjE3LDYwMDI1LjE5LjE4LDYwMDE3LjkuOCw2MDAzMS4xOS40CgpFdmVudEVuZAoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 13,3","x":13,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60016,"x":12,"y":24}}]}
   - {"id":2,"name":"传送格 21,11","x":21,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60016,"x":0,"y":12}}]}
   - {"id":3,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60016,"x":21,"y":11}}]}
   - {"id":4,"name":"传送格 12,15","x":12,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60012,"x":13,"y":3}}]}
   - {"id":5,"name":"传送格 12,24","x":12,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60016,"x":13,"y":3}}]}
-interactives:
-  - {"id":6,"name":"","x":12,"y":15,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":13,"y":3,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":12,"y":24,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":21,"y":11,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":0,"y":12,"visual":{"type":"none"}}
+interactives: []

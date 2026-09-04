@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 8121
-npcs: []
+npcs:
+  - {"id":1,"name":"梅屋塔夫的弟子","x":20,"y":27,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[133702,133703,133704,133703]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/huangquan/huangquan.create","createBlockIndex":5,"createLine":64,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:my/huangquan/warp.arg","arguments":[{"kind":"file","path":"my/huangquan/warp.arg","resolved":true,"size":106,"sha256":"4eaa17b35069f7145e9198225a798178e8c7b7f4492ab1037a97e8a4ef1cf9f6","contentEncoding":"base64","contentBase64":"V0FSUDo4MTIyLDUyLDkwCkZSRUU6TFY+MApGcmVlTXNnOsrHsO/O0sDPyqbAtNGw1dLR0L6/yum1xNG9o6HEx77Nt8XE48PHuf3IpbDJo6EKUGFydHlNc2c61eLA787et6jX6bbTzai5/Q=="}]}}}]}
 warps: []
 interactives: []

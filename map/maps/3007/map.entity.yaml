@@ -1,11 +1,9 @@
 format: sa-map-entity-v2
 map_id: 3007
 npcs:
-  - {"id":3,"name":"竞技场介绍者","x":52,"y":63,"visual":{"type":"static","frame_id":5879},"movement":{"type":"fixed"}}
-  - {"id":4,"name":"麦克风","x":50,"y":49,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"竞技场介绍者","x":52,"y":63,"visual":{"type":"static","frame_id":5879},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":15,"createLine":191,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_3007_52_63","arguments":[{"kind":"file","path":"genout/msg_3007_52_63","resolved":true,"size":222,"sha256":"d054aad2867956c7505b81bb878fe22a2c7457b8cbebd3cbcc53e5db2e55c692","contentEncoding":"base64","contentBase64":"u7bTrcC0tb2+ury8s6GjobG+vrq8vLOhysfIw7TzvNK/ydLUsLLQxLXY19TTybbU1b21xLOhy/mhoyy+ury8s6HE2rK/09DRocrWtci0/crSoaPEx8Dv09C7pMq/0KG948vmyrHOqsT6w+K30bf+zvGho7vhs6HE2tKy09DC8sL0zuTG97rNt8C+37XIzu/Gt6GjLL66vLyzocTav8nS1Lnbv7TL+8jLtcS21NW9oaMsvrq8vLOhxNrJ6NbD09DC87/Lt+ejrL7ZsOy77ravyrHH67bgtuDA+9PDoaMK"}]}}}]}
+  - {"id":4,"name":"麦克风","x":50,"y":49,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Mic","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":20,"createLine":256,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":273},"templateName":"npcgen_mic","functionset":"Mic","callbacks":{},"enemy":"npcgen_mic|file:genout/mic_3007_50_49","arguments":[{"kind":"file","path":"genout/mic_3007_50_49","resolved":true,"size":18,"sha256":"1790797157804d776bf9e5bbb4c7c8befdc26eb0a2687b90ee4dc5dc1f922e1e","contentEncoding":"base64","contentBase64":"MzAwN3wwfDB8ODB8ODB8fHwK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 49,69","x":49,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":92,"y":86}}]}
   - {"id":2,"name":"传送格 50,69","x":50,"y":69,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3000,"x":92,"y":86}}]}
-interactives:
-  - {"id":5,"name":"","x":50,"y":69,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":49,"y":69,"visual":{"type":"none"}}
+interactives: []

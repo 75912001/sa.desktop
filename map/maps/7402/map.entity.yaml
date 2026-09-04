@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7402
-npcs: []
+npcs:
+  - {"id":7,"name":"海盗船","x":175,"y":79,"direction":0,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":0,"action":0,"duration_ms":1600,"loop":true,"frames":[404319,404321,404322,404323,404324,404325,404326,404327,404328,404329,404330,404331,404332,404333,404334,404335]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"my/sa85/moyu.create","createBlockIndex":0,"createLine":3,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:my/sa85/haidaochuan.arg","arguments":[{"kind":"file","path":"my/sa85/haidaochuan.arg","resolved":true,"size":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","contentEncoding":"base64","contentBase64":""}]}}}]}
 warps:
   - {"id":1,"name":"传送格 172,80","x":172,"y":80,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7459,"x":3,"y":9}}]}
   - {"id":2,"name":"传送格 16,91","x":16,"y":91,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":704,"x":310,"y":92}}]}

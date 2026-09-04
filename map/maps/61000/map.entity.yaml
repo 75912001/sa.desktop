@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 61000
-npcs: []
+npcs:
+  - {"id":5,"name":"布克瑟","x":114,"y":309,"visual":{"type":"static","frame_id":232703},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/sa85/moyu.create","createBlockIndex":26,"createLine":345,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:my/sa85/bukese.arg","arguments":[{"kind":"file","path":"my/sa85/bukese.arg","resolved":true,"size":477,"sha256":"c378d660de24edc3fd3565b2e1022e70728f6824959dee3e5e8e59f383f83f87","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOrK5uPjGt7u5w7u1vcLwo7+jv8SnvvzC7cnP09bSqsC0wcujoX5+fn4KCiMjIyPIzs7xOTPN6rPJIMntyc/T0LD8ufwjIyMjCkV2ZW50Tm86LTEKVFlQRTpBQ0NFUFQKRVZFTlQ6TFY+NzkmVFJBTlM+NSZFTkRFVj05MCZFTkRFVj05MSZFTkRFVj05MiZFTkRFVj05MyZJVEVNPTIxMTExKjE1CkFjY2VwdE1zZzrE48rHy62jv9XiwO+63M6jz9Wyu9Kq1NrV4sDvtrrB9KOhfn5+fn4KVGhhbmtzTXNnOtStwLTKx9fgt/PH68Tjy83AtMHLsrm4+KOsydnBy9Xi0KnO78a31eLA77XE1b3Kv7/JysfO3reo1qezxcyrvsOjocTjv7SjodW9yr/Dx9PW09C3x7Ojs+TF5rXEwabBv8HLo6EKSXRlbUZ1bGxNc2c6ye3Jz7XAvt/Mq7bgwcvguKOhCkRlbEl0ZW06MjExMTEKR2V0UmFuZEl0ZW06MjExMzAsMjExMzEsMjExMzIsMjExMzMsMjExMzQsMjExMzUsMjExMzYsMjExMzcsMjExMzgsMjExMzksMjExNDAsMjExNDEKRXZlbnRFbmQK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 296,154","x":296,"y":154,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":61001,"x":296,"y":153}}]}
   - {"id":2,"name":"传送格 297,154","x":297,"y":154,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":61001,"x":297,"y":153}}]}

@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60069
-npcs: []
+npcs:
+  - {"id":2,"name":"阿谷拔","x":52,"y":49,"visual":{"type":"static","frame_id":242336},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa50/dodo/dodo.create","createBlockIndex":14,"createLine":186,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:sa50/dodo/dodowarp.arg","arguments":[{"kind":"file","path":"sa50/dodo/dodowarp.arg","resolved":true,"size":354,"sha256":"cc78d1aca084bc1411a91fc0aaf4fc61716efa35294a9015ffb6962b27945dd6","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKIyMjIyDD1LnZwM/Iy7HqyKuyu9X9yLejrLK7wO0gIyMjIwpOT0ZSRUUKRlJFRTpMVj4wCk5vbWFsTXNnOrfJwfq1sMTYo7+joQpQYXJ0eU1zZzouLi4uLi4uLi4uLi4uLi4uLi4uLgpPVkVSCgojIyMjtKvLzcDPyMvT0MbsseqjsaOyo7WjqMntyc/T0LWwo6kjIyMjClRBTEtFVkVOVDEKV0FSUDo2MDA2NywxMjEsOApGUkVFOkxWPjg5JkVOREVWPTQmRU5ERVY9ODEmTk9XRVY9MTI1JklURU09MTQ4MiZJVEVNPTI0MTQKRnJlZU1zZzrgxaGrufvIu7DRtbC4+MTDu9jAtMHLo6zOqsHLuNDQu8Tjo6zO0rvhsNGyvMLltuC24Lj4xOO1xKOssru5/bChoauhq8TjtcPPyNXStb3V5tX9tcTO0rCho6EKT1ZFUgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 32,38","x":32,"y":38,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60065,"x":73,"y":57}}]}
 interactives: []

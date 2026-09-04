@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 31903
 npcs:
-  - {"id":2,"name":"看门者J?","x":39,"y":4,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"看门者J?","x":39,"y":4,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/31900npc.create","createBlockIndex":4,"createLine":58,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_31903_39_4","arguments":[{"kind":"file","path":"genout/wpm_31903_39_4","resolved":true,"size":319,"sha256":"9aa91afea5dbf1bf19119912e0a9337df1e0a2a123a62035aaaa8d80da9f629c","contentEncoding":"base64","contentBase64":"V0FSUDozMTkwNCw3LDMKRlJFRTpJVEVNPTI1NDkKTU9ORVk6LTEKRnJlZU1zZzrguKOhyse53MDtyMu90MTjwLS1xNG9o6FcbsTHyseyu8rH0qrIw87Sv6rDxcjDxOPP8snPxcDE2KO/ClBheU1zZzrV5rGnx7ijrM/W1Nq34sv41tCho1xuysfDu7TtwLKjocXAyc/IpdPQuty24LK7v8nLvNLptcTKwsfpt6LJ+lxuy7XKtdTatcTO0tKyyrXU2srHXG6yu8yrz+vJz8ilwLKjocfrtuC24NCh0MTgoaOhXG4KUGFydHlNc2c60vLOqsyrz8HVrcHLo6yyu9aqv8m38cfruPax8L34yKXE2KO/Ck1vbmV5TXNnOsj0ysfP69KqvfjI66Osvs21w8/IyKXJ6sfr0O2/yaGjCgoKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,66","x":15,"y":66,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":31901,"x":29,"y":59}}]}
 interactives: []

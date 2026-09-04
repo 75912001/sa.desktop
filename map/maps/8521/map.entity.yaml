@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 8521
-npcs: []
+npcs:
+  - {"id":3,"name":"","x":30,"y":36,"visual":{"type":"static","frame_id":338373},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"party/moon/moon.create","createBlockIndex":2,"createLine":30,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:party/moon/moonwarp1.arg","arguments":[{"kind":"file","path":"party/moon/moonwarp1.arg","resolved":true,"size":207,"sha256":"ec3841f40400a5ee339c62b5fe9ca77be4d20ed19128282a7189eb6c29378e07","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzqjqNXi0ru/xcfyysfKssO0o7+jqQpXQVJQOjAsMCwwCk9WRVIKCgpUQUxLRVZFTlQxCldBUlA6ODI1OSwxOCwxOQpGUkVFOklURU09MTkxNTQKRnJlZU1zZzpcblxuXG7U9cO009C5yc78waaw0c7SzfnA78PmwK2hq6Gr1eKhq6GroavV4srHoauhq6GrClBhcnR5TXNnOlxuXG5cbi4uLi4uLgpPVkVS"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 12,31","x":12,"y":31,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":136,"y":97}}]}
   - {"id":2,"name":"传送格 12,32","x":12,"y":32,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":136,"y":98}}]}

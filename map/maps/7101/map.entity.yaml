@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7101
-npcs: []
+npcs:
+  - {"id":2,"name":"魔法道场柜台","x":18,"y":12,"visual":{"type":"static","frame_id":370449},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/magicdou/daochang.create","createBlockIndex":4,"createLine":54,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:my/magicdou/wpm_7101_18_12","arguments":[{"kind":"file","path":"my/magicdou/wpm_7101_18_12","resolved":true,"size":421,"sha256":"b093fbe2029ae45183417524c26f1bf271549963bf001d5e40d986e2125bb76e","contentEncoding":"base64","contentBase64":"V0FSUDo3MTA0LDQwMCwxMzAKRlJFRToKTU9ORVk6TFYqOTk5CkZyZWVNc2c6o72jvaO9o721wLOhtcS58cyoo72jvaO9o70KUGF5TXNnOqO9o72jvaO9tcCzobXEufHMqKO9o72jvaO9XG7V4rj2tcCzocrHv8nS1LrNsNnIy7bU1b21xLXYteOho1xuz9bU2sjrs6HV39PQJTRkyMuho1xu0qq9+MjrtcCzodDo0qolOGS1xL3wx66ho1xu1eLR+b/J0tTC8KO/XG7T1qOstNO1wLOhxNrNy7P2tb21wLOhtcTSvc7xytK681xuvs3O3reo1Nm72LW9tcCzocTaoaMKUGFydHlNc2c6o72jvaO9o721wLOhtcS58cyoo72jvaO9o71cblxuzt63qNLUzcW20734yOu1wLOhoaNcbsfrz8i94smizcW207rzo6xcbtTZ0ru49tK7uPa4trfRyOuzoaGjXG4KTW9uZXlNc2c6XG5cbtXmsafHuKGjxOO1xMeusru5u6GjXG5cbsfrtOa6w8euuvPU2cC00ru0zqGjCgoKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 4,12","x":4,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8257,"x":34,"y":52}}]}
 interactives: []

@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 8028
-npcs: []
+npcs:
+  - {"id":3,"name":"洛林","x":10,"y":7,"visual":{"type":"static","frame_id":318863},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa60/tear/tear.create","createBlockIndex":2,"createLine":30,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:sa60/tear/tear6.arg","arguments":[{"kind":"file","path":"sa60/tear/tear6.arg","resolved":true,"size":254,"sha256":"8d864a2baa6f8cb8821afc3c048ce61289b638fe17e9b761aabd7b2459872db2","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKIyMjI8LlwdYjIyMjCk5PRlJFRQpGUkVFOkxWPjAKTm9tYWxNc2c61eK34tDFyse4+M7StcTC8KO/ClBhcnR5TXNnOtXit+LQxcrHuPjO0rXEwvCjvwpPVkVSCgojIyMjwuXB1rSry83N5rzS1sG51s7v1tAjIyMjClRBTEtFVkVOVDEKV0FSUDo4MDI5LDEwLDgKRlJFRTpMVj4wJkVOREVWPTQmSVRFTT0xNjc5Jk5PV0VWPTEzNgpGcmVlTXNnOtXit+LQxcrHuPjO0rXEwvCjv7XItcijoaO/09DIy8C0wcuhq6Oho6GjoQpPVkVSCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,11","x":0,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":817,"x":189,"y":513}}]}
   - {"id":2,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":817,"x":189,"y":513}}]}

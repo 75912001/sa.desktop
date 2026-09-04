@@ -1,7 +1,8 @@
 format: sa-map-entity-v2
 map_id: 11206
 npcs:
-  - {"id":17,"name":"守人","x":5,"y":42,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"}}
+  - {"id":17,"name":"守人","x":5,"y":42,"visual":{"type":"static","frame_id":5894},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/genou.create","createBlockIndex":59,"createLine":553,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_11206_5_42","arguments":[{"kind":"file","path":"genout/wpm_11206_5_42","resolved":true,"size":260,"sha256":"4a50da101d65029facf963ac489753ec011ec5001dc1db9b9b95e825d9075446","contentEncoding":"base64","contentBase64":"V0FSUDoxMTIwNiw1LDM0CkZSRUU6TFY+NjkKTU9ORVk6LTEKRnJlZU1zZzpcbsTj0qrA67+q1eK49ra0v9/C8KO/XG7I57n7xOPT0KGwt+e1xMrWu7ehsbXEu7BcbsfryMPO0srVu9jIpVxuv8nS1MLwo78KUGF5TXNnOlxuxOO6w8/xw7vT0FxuvMzQ+Mewvfi1xNfKuPHFtqGjClBhcnR5TXNnOlxuvdPPwsC0tcS12Le9XG7Su7TO1rvE3NK7uPbIy734yOvFtqGjCk1vbmV5TXNnOsTjusPP8cO709BcbrzM0PjHsL34tcTXyrjxxbahowpEZWxJdGVtOjI3NTgKCgo="}]}}}]}
+  - {"id":18,"name":"看守人","x":5,"y":36,"visual":{"type":"static","frame_id":126018},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sainasu/event/genou/genou.create","createBlockIndex":4,"createLine":59,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:sainasu/event/genou_4","arguments":[{"kind":"file","path":"sainasu/event/genou_4","resolved":true,"size":658,"sha256":"5fec4e6c5ed1f844a63e874d6fe7878425b4ef44ed36c46bb3e6dd52ea2468ab","contentEncoding":"base64","contentBase64":"IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKI9D+u8a2tL/fILfn1q7K+sfZysK8/iAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICMKIwkJCQkJCbi61PDIy6O6zvfW8SMKIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKCgpOb21hbE1haW5Nc2c6xOPP67zM0PjHsL34tcS7sKOsvs2w0aGwt+fWrsrWu7ehsbT419+wyaGjCgpFdmVudE5vOi0xClRZUEU6QUNDRVBUCkVWRU5UOklURU0hPTI3NTgKQWNjZXB0TXNnOlxuxOPP67zM0PjHsL34tcS7sFxuvs2w0aGwt+fWrsrWu7ehsbT419+wyaGjClRoYW5rc01zZzpcbtXiuPbK1ru3ysfIt8jPxOPKx8nxyqXKudXfXG7L+dDo0qq1xLarzvdcbsfr0KHQxLGjudzHp83ysrvSqrX0wcuhowpJdGVtRnVsbE1zZzpcbsTjye3Jz7arzvfMq7bgo6zDu7Dst6jU2dewtqvO98HLoaNcbsTcsrvE3MfrxOOw0barzvfFqsnZ0ru149auuvNcbtTax+vE47n9wLTSu8zLCkdldEl0ZW06Mjc1OCoxCkV2ZW50RW5kCgoKCkV2ZW50Tm86LTEKVFlQRTpNRVNTQUdFCkVWRU5UOklURU09Mjc1OApOb21hbFdpbmRvd01zZzpcblxuxOO6w8/x0tG+rbXDtb2hsLfn1q7K1ru3obHBy7ChoaMKRXZlbnRFbmQKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 22,6","x":22,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11207,"x":13,"y":28}}]}
   - {"id":2,"name":"传送格 7,19","x":7,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11207,"x":51,"y":9}}]}
@@ -11,12 +12,4 @@ warps:
   - {"id":6,"name":"传送格 5,38","x":5,"y":38,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11206,"x":5,"y":40}}]}
   - {"id":7,"name":"传送格 6,38","x":6,"y":38,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11206,"x":6,"y":40}}]}
   - {"id":8,"name":"传送格 57,43","x":57,"y":43,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":11207,"x":5,"y":39}}]}
-interactives:
-  - {"id":9,"name":"","x":5,"y":31,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":57,"y":43,"visual":{"type":"none"}}
-  - {"id":11,"name":"","x":7,"y":19,"visual":{"type":"none"}}
-  - {"id":12,"name":"","x":22,"y":6,"visual":{"type":"none"}}
-  - {"id":13,"name":"","x":3,"y":38,"visual":{"type":"none"}}
-  - {"id":14,"name":"","x":4,"y":38,"visual":{"type":"none"}}
-  - {"id":15,"name":"","x":5,"y":38,"visual":{"type":"none"}}
-  - {"id":16,"name":"","x":6,"y":38,"visual":{"type":"none"}}
+interactives: []

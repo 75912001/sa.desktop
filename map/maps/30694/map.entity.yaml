@@ -1,12 +1,10 @@
 format: sa-map-entity-v2
 map_id: 30694
-npcs: []
+npcs:
+  - {"id":5,"name":"风守护威恩德","x":54,"y":37,"direction":1,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":1,"action":3,"duration_ms":7500,"loop":true,"frames":[194223,194223,194223,194223,194223,194224,194228,194228,194224,194223,194223,194223,194223,194223,194224,194228,194228,194224,194223,194223,194223,194223,194223,194224,194226,194226,194226,194226,194226,194226,194226,194226,194226,194226,194226,194225,194226,194227,194226,194225,194226,194227,194226,194225,194226,194227,194226,194225,194226,194227,194226,194224,194223,194224,194228,194224,194223,194224,194228,194228,194224,194223,194223,194223,194223,194223]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"king/event69_alpha.create","createBlockIndex":18,"createLine":238,"matchConfidence":"exact","templateFile":"king/event69_21.template","templateLine":3},"templateName":"event69_21","functionset":"NPCEnemy","callbacks":{},"enemy":"event69_21|file:king/event69_21.arg","arguments":[{"kind":"file","path":"king/event69_21.arg","resolved":true,"size":463,"sha256":"2a432f7da3cfacbea5b9419a9e3561609c999913e496b858cf1279a2697e0f7c","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrE3Lm719+1vdXiwO+jrNa1tcO6w7rDs8bU3tK7t6yhrQphc2tiYXR0bGVtc2cyOsrHvcTQ0ru5ysfKtcGmo6y+zcjDztLAtMrUytSwyaOhCmFza2JhdHRsZW1zZzM6ztLKx7fnyti7pM3+tve1wqOsysfV4rLjt+fWrr3ntcTK2Luk1d+howphc2tiYXR0bGVtc2c0Or7NyMPO0rz7yra8+8q2xOO1xMTcwabKx7fxxNy5u7zM0PjHsL34sMmjoQpzdGFydG1zZzrXvLG4usPBy8Lwo7/O0srHsru74crWz8LB9MfptcSjoQpkaWVhY3Q6MQp3YXJwZmw6MzA2OTkKd2FycHg6MTcKd2FycHk6MTQKZW5kbXNnOrn7yLvA97qmoa0KZW5lbXlubzoxNjg5LDE3MDAsMTcwMCwxNzAwLDE3MDAsMTcwMCwxNzAwLDE3MDAsMTcwMCwxNzAwCmRlbmllZG1zZzrO0rK7z7K7ts7e0ua1xMmxyfqjrLjPv+zA67+qzOy/1dautbqwyaGjCmFscmVhZHltc2c6x+vSu7j20ru49sC0sMmhowpvbmViYXR0bGU6MQ=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 72,9","x":72,"y":9,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30698,"x":23,"y":6}}]}
   - {"id":2,"name":"传送格 59,37","x":59,"y":37,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":117,"x":180,"y":99}}]}
   - {"id":3,"name":"传送格 38,49","x":38,"y":49,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30694,"x":69,"y":56}}]}
   - {"id":4,"name":"传送格 69,56","x":69,"y":56,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30694,"x":38,"y":49}}]}
-interactives:
-  - {"id":5,"name":"","x":72,"y":9,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":69,"y":56,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":38,"y":49,"visual":{"type":"none"}}
+interactives: []

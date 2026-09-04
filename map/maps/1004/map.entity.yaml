@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1004
 npcs:
-  - {"id":3,"name":"萨姆吉尔的肉店","x":17,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"萨姆吉尔的肉店","x":17,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":8,"createLine":104,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":83},"templateName":"npcgen_shop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_shop|file:genout/ss_1004_17_13","arguments":[{"kind":"file","path":"genout/ss_1004_17_13","resolved":true,"size":761,"sha256":"faa73290dc05989e1564f7115a4cb843f2959f99ae8f866adb880511a4343283","contentEncoding":"base64","contentBase64":"YnV5X3JhdGU6MS4wCnNlbGxfcmF0ZToxLjAKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1Cm90aGVyX21zZzrX7r38yfrS4sjnus6jvwpoaW50X21zZzrI4rXEt7fC9NKyv6rKvMHL4LihowpzZWxsb25seV9tc2c6sqKyu8rH16jDxcrVwvK2q873tcS16qGjCm1haW5fbXNnOru206254sHZo6EKYnV5X21haW46sb616tPQxrfWysG8usO1xMjioaNcbtDo0qrExNK7uPbE2KO/CnNlbGxfbWFpbjrEx8O0oaLSqsL0xMTSu7/pyOLE2KO/CndoYXRfbXNnOsTcwvK24MnZxNijvwpzdG9uZV9tc2c6x67S0b6tzKu24MHLoaMKbGV2ZWxfbXNnOrXIvLayu9fj0tTKudPDxMe49qGjCnJlYWx5X21zZzrV5rXEwvCjv6O/o78KaXRlbWZ1bGxfbXNnOrK7usPS4su8oaK1wL7f0tG+rcL6wcuhowpJdGVtTGlzdDoyMzQ0LTIzNDcKTGltaXRJdGVtTm86MTIzNC0xMjQ5LDE2MTItMTYxNywxNjQyLTE2NDcsMTY4NC0xNjg5LDE3MDgtMTcxMywxNzYyLTE3NzMsMTg0Ni0xODUxLDE4NjQtMTg2OSwxODgyLTE4ODcsMTkwMC0xOTA1LDE5MzAtMTk0MSwxOTkwLTIwMDEsMjAxNC0yMDE5LDIwNDQtMjA0OSwyMDYyLTIwNjcsMjEzNC0yMTM5LDIyMDAtMjIwNSwyMjEyLTIyMjMsMjIzMC0yMjM1LDIyNDgtMjI1MywyMzIwLTIzMjUsMjM0NC0yMzQ3LDE5Mjg1LTE5NjAyLDE3MzItMTczNywxNzk4LTE4MDMKc3BlY2lhbF9yYXRlOjAuNQpzcGVjaWFsX2l0ZW06MjM0NC0yMzQ3CgoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1000,"x":53,"y":81}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1000,"x":54,"y":81}}]}
-interactives:
-  - {"id":4,"name":"","x":16,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":15,"y":21,"visual":{"type":"none"}}
+interactives: []

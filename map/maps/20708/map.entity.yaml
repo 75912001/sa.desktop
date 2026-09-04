@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20708
 npcs:
-  - {"id":3,"name":"饲育员","x":33,"y":4,"visual":{"type":"static","frame_id":5895},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"饲育员","x":33,"y":4,"visual":{"type":"static","frame_id":5895},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20700npc.create","createBlockIndex":10,"createLine":129,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_20708_33_4","arguments":[{"kind":"file","path":"genout/msg_20708_33_4","resolved":true,"size":102,"sha256":"fc1b9d88a1958d55cf1a20d4b9264f2ec2f39690e18e70f4d71b7d0ed529f643","contentEncoding":"base64","contentBase64":"yfOy6dSxtrzU2qO5wqWjrLrDz/HSqtK7ttTSu7TysNzL+8PHssXQ0KGjusPP8dOuwcu1xLuwvs2/ydLUtNOxvrK/tcO1vcjPtqjWpKGjLMnzsunUscO/uPa2vLrcx7+wyaGtoaMK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 13,3","x":13,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20709,"x":19,"y":41}}]}
   - {"id":2,"name":"传送格 10,65","x":10,"y":65,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20707,"x":44,"y":34}}]}

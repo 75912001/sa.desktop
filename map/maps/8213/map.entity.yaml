@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 8213
-npcs: []
+npcs:
+  - {"id":1,"name":"路普勒斯老婆","x":86,"y":145,"visual":{"type":"static","frame_id":283476},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"heroic/heroic.create","createBlockIndex":13,"createLine":161,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:heroic/heroic_146.arg","arguments":[{"kind":"file","path":"heroic/heroic_146.arg","resolved":true,"size":309,"sha256":"7e2371723cd8840e7eec3469b89c6df7145b9f89a1c52bd296097c87674d33b3","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOsz01b3Ct8bVwNXLuS68tL/Ju/G1w8bGy+mx+b6nLtXSztK7u8ih1MK54rGmutDFtg0KRXZlbnRObzotMQ0KVFlQRTpBQ0NFUFQNCkVWRU5UOklURU09Mjc2MjYNCkFjY2VwdE1zZzrE49PQxsbL6bH5vqfRvSy6wyzV4rj2tcC+38vNuPjE47DJLM+jzfvE48Tcz7K7ti4NCk5vbWFsTWFpbk1zZzrM9NW9wrfG1cDVy7kuvLS/ybvxtcPGxsvpsfm+pw0KVGhhbmtzTXNnOrzM0PjFrMGmxbYuDQpEZWxJdGVtOjI3NjI2KjENCkdldFJhbmRJdGVtOjI5NDIxDQpJdGVtRnVsbE1zZzrJ7cnPtcC+38yrtuDBy+C4o6ENCkV2ZW50RW5k"}]}}}]}
 warps: []
 interactives: []

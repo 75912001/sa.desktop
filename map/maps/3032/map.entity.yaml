@@ -1,6 +1,6 @@
 format: sa-map-entity-v2
 map_id: 3032
 npcs:
-  - {"id":1,"name":"家族对战服务员","x":3,"y":14,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"}}
+  - {"id":1,"name":"家族对战服务员","x":3,"y":14,"visual":{"type":"static","frame_id":5901},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 FMPKMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/family.create","createBlockIndex":11,"createLine":143,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":131},"templateName":"npcgen_fmpkman","functionset":"FMPKMan","callbacks":{},"enemy":"npcgen_fmpkman|file:genout/wpm_3032_3_14","arguments":[{"kind":"file","path":"genout/wpm_3032_3_14","resolved":true,"size":119,"sha256":"8b86d6f508889220b02347db20f66cc2ba2fd9c33814bdfe81b50d2100ac8e7a","contentEncoding":"base64","contentBase64":"V0FSUDozMDMwLDYxLDM4CklEOjMKTWFpbk1zZzpcbs/r0qrX9sqyw7TKwsTYo78KVmlld01zZzpcbsS/x7DBvbj2vNLX5bXEyMvK/cjnz8KjugpMZWF2ZXBrTXNnOlxuz+vSqsDrv6q80tflttTVvbOhwvCjvwo="}]}}}]}
 warps: []
 interactives: []

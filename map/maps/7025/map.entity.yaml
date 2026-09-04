@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 7025
-npcs: []
+npcs:
+  - {"id":1,"name":"饲养森林看守员","x":145,"y":134,"visual":{"type":"static","frame_id":5902},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/kraken/kraken88.create","createBlockIndex":27,"createLine":351,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:eden2/kraken/dreampet","arguments":[{"kind":"file","path":"eden2/kraken/dreampet","resolved":true,"size":333,"sha256":"c5599abb9487a7764b647d9df95752a8be63a511754c50a2cfab4e5fe53c2336","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzq7ttOtwLS1vdLBtem2r87v1LCjrM+jzfvE483mtcO439DLo6HO0sPHu7nUpLaou+HVubP2xuTL+7j81eTG5rXEtq/O76GjClBhcnR5TXNnOrbUsrvG8KOsx+vSu7j20ru49sC0usPC8KO/CldBUlA6NzAyNSwxNDMsMTM0Ck9WRVIKCiPQ6cTisPy21LuwClRBTEtFVkVOVDEKRlJFRTpMVj4wCkZyZWVNc2c6u7bTrcC0tb3SwbXptcTLx9H4ya3B1qGjXG655MDbwcvP69KqwOu/qtXiwO/By8Lwo79cblxu16LS4qO6wOu/qrrzye3Jz7HY0OvTtdPQss6528ivssW/ydLU1Nm9+MC04LijoaOhCldBUlA6NzAwMSw0MSw2Ck9WRVIK"}]}}}]}
 warps: []
 interactives: []

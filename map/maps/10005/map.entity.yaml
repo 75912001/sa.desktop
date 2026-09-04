@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 10005
 npcs:
-  - {"id":3,"name":"地底下的肉铺","x":35,"y":9,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"地底下的肉铺","x":35,"y":9,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_event.create","createBlockIndex":3,"createLine":43,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_10005_35_9","arguments":[{"kind":"file","path":"genout/lbis_10005_35_9","resolved":true,"size":356,"sha256":"28a1f8ae64cc89ab83d9381556044da515d8c938dcb792fbe401d688ff4169c3","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZTowLjgKYnV5X21zZzrE47rDLNC70LsswvIswvIswvIs0LvQuyzC8izC8izP69KqLGthdSxidXksx+sKbWFpbl9tc2c60LvQu6OhCnNlbGxfbXNnOsL0LML0LML0LML0LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjrE49KqxMTSu9bWyOLE2KO/Cm90aGVyX21zZzqwtcq+LMfpsags17S/9srHLMjiLG5pa3UKaGludF9tc2c6CsS/x7DDu9PQoaMKc2VsbG9ubHlfbXNnOrK7usPS4su8o6zO0tXiwO/Wu9PQwvK2+NLRoaNcbtXi0fnSstDQwvCjvwpzdG9uZV9tc2c6xOO1xL3wtu7S0cL6oaMKcmVhbHlfbXNnOtXmtcS6w8HLwvCjvwpzcGVjaWFsX3JhdGU6MC41CkxpbWl0SXRlbU5vOjEyMzQtMTI0OQoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 47,23","x":47,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10004,"x":24,"y":33}}]}
   - {"id":2,"name":"传送格 19,26","x":19,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10006,"x":17,"y":3}}]}

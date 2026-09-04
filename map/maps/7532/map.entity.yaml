@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 7532
-npcs: []
+npcs:
+  - {"id":1,"name":"家族对战服务员","x":18,"y":23,"visual":{"type":"static","frame_id":370384},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 FMPKMan","enabled":false,"config":{"legacy":{"source":{"createFile":"family/fmpoint10/scheduleman.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":131},"templateName":"npcgen_fmpkman","functionset":"FMPKMan","callbacks":{},"enemy":"npcgen_fmpkman|file:family/fmpoint10/wpm_7532_18_23","arguments":[{"kind":"file","path":"family/fmpoint10/wpm_7532_18_23","resolved":true,"size":119,"sha256":"e07932c10235de300edd399f7fa6263ec30088356e61f9b5626025b1cc834a91","contentEncoding":"base64","contentBase64":"V0FSUDo3NTMwLDUzLDUyCklEOjEwCk1haW5Nc2c6XG7P69Kq1/bKssO0ysLE2KO/ClZpZXdNc2c6XG7Ev8ewwb249rzS1+W1xMjLyv3I58/Co7oKTGVhdmVwa01zZzpcbs/r0qrA67+qvNLX5bbU1b2zocLwo78="}]}}}]}
 warps: []
 interactives: []

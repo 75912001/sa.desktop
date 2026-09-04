@@ -16,18 +16,4 @@ warps:
   - {"id":12,"name":"传送格 21,44","x":21,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32004,"x":47,"y":15}}]}
   - {"id":13,"name":"传送格 8,47","x":8,"y":47,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32004,"x":8,"y":48}}]}
   - {"id":14,"name":"传送格 34,54","x":34,"y":54,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32004,"x":42,"y":29}}]}
-interactives:
-  - {"id":15,"name":"","x":53,"y":33,"visual":{"type":"none"}}
-  - {"id":16,"name":"","x":34,"y":54,"visual":{"type":"none"}}
-  - {"id":17,"name":"","x":35,"y":43,"visual":{"type":"none"}}
-  - {"id":18,"name":"","x":41,"y":13,"visual":{"type":"none"}}
-  - {"id":19,"name":"","x":11,"y":27,"visual":{"type":"none"}}
-  - {"id":20,"name":"","x":37,"y":5,"visual":{"type":"none"}}
-  - {"id":21,"name":"","x":21,"y":44,"visual":{"type":"none"}}
-  - {"id":22,"name":"","x":55,"y":19,"visual":{"type":"none"}}
-  - {"id":23,"name":"","x":45,"y":43,"visual":{"type":"none"}}
-  - {"id":24,"name":"","x":8,"y":4,"visual":{"type":"none"}}
-  - {"id":25,"name":"","x":52,"y":4,"visual":{"type":"none"}}
-  - {"id":26,"name":"","x":8,"y":47,"visual":{"type":"none"}}
-  - {"id":27,"name":"","x":27,"y":34,"visual":{"type":"none"}}
-  - {"id":28,"name":"","x":15,"y":12,"visual":{"type":"none"}}
+interactives: []

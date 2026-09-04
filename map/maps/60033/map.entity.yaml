@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60033
-npcs: []
+npcs:
+  - {"id":2,"name":"黑暗精灵王","x":17,"y":12,"direction":1,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":1,"action":3,"duration_ms":1000,"loop":true,"frames":[86487,86488,86489,86490,86491,86492]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/saveking.create","createBlockIndex":3,"createLine":41,"matchConfidence":"exact","templateFile":"eden1/saveking2pk.template","templateLine":3},"templateName":"saveking2pk","functionset":"NPCEnemy","callbacks":{},"enemy":"saveking2pk|file:eden1/saveking2pk.arg","arguments":[{"kind":"file","path":"eden1/saveking2pk.arg","resolved":true,"size":618,"sha256":"e84f1b7e589ae9b95b2e7d7409adde67dd6f2245ee602eca62e0000074eace18","contentEncoding":"base64","contentBase64":"TkVXTlBDRU5FTVkKCmVudHlwZToyCmFza2JhdHRsZW1zZzE6v8m28dG9o6HOqsqyw7TE49fcysfS9bvqsrvJoqO/CmFza2JhdHRsZW1zZzI61eK0zs7S0ru2qNKqtPK/5cTj1eK4w8vAtcS80rvvoauhq6GrCnN0YXJ0bXNnOtXitM7O0tK7tqjSqrrDusO1xL3M0bXE49Xiw7vQxdPDtcS80rvvo6EKZGllYWN0OjEKd2FycGZsOjYwMDMzCndhcnB4OjE3CndhcnB5OjEyCmVuZW15bm86MTc4NiwxNzcyLDE3NzMsMTc3MiwxNzczLDE2OTAsMTc4MiwxNzgzLDE3ODQsMTc4NQpkZW5pZWRtc2c6xOPKx8qyw7S2q873o78KYWxyZWFkeW1zZzrC/cL9wLSjrM/C0ru49r7Nwta1vcTjwcuhrQpvbmViYXR0bGU6MQpPVkVSCgpORVdFVkVOVDE6CkZSRUU6RU5ERVY9NjkmRU5ERVY9NzAmRU5ERVY9NzEmRU5ERVY9NzImTk9XRVY9ODQKV0FSUDo2MDAzNCwxNywxMgplbmRtc2c6v8m28dG9oauhq6GrzqrKssO009bK5MHLoauhq6GrCk9WRVIKCk5FV0VWRU5UMjoKRlJFRTpFTkRFVj04NApXQVJQOjYwMDM0LDE3LDEyCmVuZG1zZzq/ybbx0b2hq6GroavOqsqyw7TT1srkwcuhq6GroasKT1ZFUgoKTkVXRVZFTlQzOgpGUkVFOkxWPjAKV0FSUDoxMTcsMTgwLDk5CmVuZG1zZzqx8M/ru+zLrsP+0+OjoQpPVkVS"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 20,5","x":20,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60032,"x":20,"y":5}}]}
-interactives:
-  - {"id":2,"name":"","x":20,"y":5,"visual":{"type":"none"}}
+interactives: []

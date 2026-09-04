@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 61106
-npcs: []
+npcs:
+  - {"id":2,"name":"结界水晶","x":26,"y":14,"visual":{"type":"static","frame_id":338040},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"my/sa85/moyu.create","createBlockIndex":35,"createLine":458,"matchConfidence":"exact","templateFile":"doujyou/dou.template","templateLine":3},"templateName":"sb_dou","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_dou|file:my/sa85/stonepk2.arg","arguments":[{"kind":"file","path":"my/sa85/stonepk2.arg","resolved":true,"size":355,"sha256":"79b2ba6fcad175ba0622d076856ccabdf06abff1ed3c47167a3dd6f333454a35","contentEncoding":"base64","contentBase64":"TkVXTlBDRU5FTVkKCmVudHlwZToyCmFza2JhdHRsZW1zZzE6xsa7tbX01eK49r3hvefLrr6no6yyosih0ru49rvYyKWwyaOhCnN0YXJ0bXNnOgpkaWVhY3Q6MQp3YXJwZmw6MAp3YXJweDowCndhcnB5OjAKZW5lbXlubzoxNDAyNSwxNDAzMCwxNDAyNiwxNDAyNywxNDAyOCwxNDAyOQpkZW5pZWRtc2c6CmFscmVhZHltc2c6Cm9uZWJhdHRsZToxCk9WRVIKCk5FV0VWRU5UMToKRlJFRTpFTkRFVj05NSZJVEVNPTIxMTU4CldBUlA6MCwwLDAKT1ZFUgoKTkVXRVZFTlQyOgpGUkVFOkxWPjc5JlRSQU5TPjUmRU5ERVY9OTMmRU5ERVY9OTQKV0FSUDo2MTExOCwyNiwxNQpBZGRJdGVtOjIxMTU4CkNIQU5HRUJCSTpNWUJCSQpPVkVSCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 25,39","x":25,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":61105,"x":25,"y":18}}]}
 interactives: []

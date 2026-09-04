@@ -4,6 +4,4 @@ npcs: []
 warps:
   - {"id":1,"name":"传送格 43,5","x":43,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30702,"x":43,"y":35}}]}
   - {"id":2,"name":"传送格 15,44","x":15,"y":44,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":157,"y":209}}]}
-interactives:
-  - {"id":3,"name":"","x":43,"y":5,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":15,"y":44,"visual":{"type":"none"}}
+interactives: []

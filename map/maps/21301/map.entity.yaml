@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 21301
 npcs:
-  - {"id":2,"name":"看门人","x":8,"y":3,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"看门人","x":8,"y":3,"visual":{"type":"static","frame_id":5927},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/dungeon01.create","createBlockIndex":1,"createLine":22,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_21301_8_3","arguments":[{"kind":"file","path":"genout/wpm_21301_8_3","resolved":true,"size":248,"sha256":"052a4098d1f6afc418fb064086a65d721217ca76c32f1fbb39ef3de20192c7d3","contentEncoding":"base64","contentBase64":"V0FSUDoyMDAsMzE2LDcxMgpGUkVFOkxWPjAKTU9ORVk6LTEKRnJlZU1zZzpcbrTT1eLA77/J0tS72LW9tdjD5lxuv8nKx9K7s/bIpbXEu7CjrL7NsrvE3Fxuu9i1vdXiwO/FtqGjXG7SqrvYtdjD5sLwo78KUGF5TXNnOlxuXG7S1MTjtcS1yLy2tb3V4sDvu7nMq86jz9XBy1xuu7nKx7K70qq9+Milsci9z7rDxbahowpQYXJ0eU1zZzrNxbbTsrvE3L34yOvV4sDvXG4KTW9uZXlNc2c6tcjE47Hkx7/Su7Xj1q6689TZwLSxyL3PusOhowoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 37,12","x":37,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21302,"x":36,"y":32}}]}
 interactives: []

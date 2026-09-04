@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 9355
-npcs: []
+npcs:
+  - {"id":2,"name":"蛇王守护","x":22,"y":4,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":900,"loop":true,"frames":[328263,328264,328265,328266,328267,328268]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"sa70/snake/snake.create","createBlockIndex":0,"createLine":5,"matchConfidence":"exact","templateFile":"party/moon/devil.template","templateLine":3},"templateName":"devilpk","functionset":"NPCEnemy","callbacks":{},"enemy":"devilpk|file:sa70/snake/snake","arguments":[{"kind":"file","path":"sa70/snake/snake","resolved":true,"size":343,"sha256":"05917b5fe8862b2386418bd398546d0653a788b075c4ceedfdfce41990998e55","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrLu6Groauhq6GroaMKc3RhcnRtc2c6z+vSqr34yOu+zbHY0OvPyM2ouf3O0sPHo6EKZGllYWN0OjEKd2FycGZsOjkzNTYKd2FycHg6Nwp3YXJweToyMwplbmVteW5vOjI0NzMsMjQ3MywyNDczCmRlbmllZG1zZzrI9dChtcTIy8DgsKGjrLjPv+zA67+q1eKjobK7yLvO0rvhs9TBy8Tjo6EKb25lYmF0dGxlOjAKT1ZFUgoKCk5FV0VWRU5UMjoKRlJFRTpMVj43OSZFTkRFVj00CldBUlA6OTM1Niw3LDIzCmVuZG1zZzrL48Tj09CxvsrCo6EKT1ZFUgoKCk5FV0VWRU5UMjoKRlJFRTpMVj4wCldBUlA6OTM1NiwyMiw1CmVuZG1zZzrDu7G+ysLAtNXi1/bKssO0o6EKT1ZFUg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5106,"x":27,"y":4}}]}
 interactives: []

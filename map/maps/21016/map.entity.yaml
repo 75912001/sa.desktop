@@ -3,10 +3,4 @@ map_id: 21016
 npcs: []
 warps:
   - {"id":1,"name":"传送格 13,21","x":13,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":21011,"x":5,"y":4}},{"condition":"always","target":{"map_id":21011,"x":14,"y":5}},{"condition":"always","target":{"map_id":21011,"x":21,"y":21}},{"condition":"always","target":{"map_id":21011,"x":21,"y":43}},{"condition":"always","target":{"map_id":21011,"x":34,"y":32}},{"condition":"always","target":{"map_id":21011,"x":40,"y":4}}]}
-interactives:
-  - {"id":2,"name":"","x":13,"y":21,"visual":{"type":"none"}}
-  - {"id":3,"name":"","x":13,"y":21,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":13,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":13,"y":21,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":13,"y":21,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":13,"y":21,"visual":{"type":"none"}}
+interactives: []

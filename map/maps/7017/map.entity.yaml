@@ -1,9 +1,8 @@
 format: sa-map-entity-v2
 map_id: 7017
-npcs: []
+npcs:
+  - {"id":3,"name":"小男孩","x":2,"y":10,"visual":{"type":"static","frame_id":242363},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo1/eden_city.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/zoo1/citizen82_01","arguments":[{"kind":"file","path":"eden1/zoo1/citizen82_01","resolved":true,"size":801,"sha256":"b6df1373155a39240ceaac0b3c582c13b1d7840a25e541eb1271a4b3213096eb","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOsqyw7TKwra8srvE3Nf2o6zV5s/rv+y147OktPOjoQoKI8i3yM+2r87v1LDIzs7xveHK+ApFdmVudE5vOi0xClRZUEU6TUVTU0FHRQpFVkVOVDpFTkRFVj04MSZFTkRFVj04MgpOb21hbFdpbmRvd01zZzq636OsztLX7szW0eGGqsv0tcS088jLwcuhowpFdmVudEVuZAoKI83mvNLRr87Ksry45sC4CkV2ZW50Tm86LTEKVFlQRTpNRVNTQUdFCkVWRU5UOkVOREVWPTgxJk5PV0VWPTgyCk5vbWFsV2luZG93TXNnOtT10fmjob7NysfO0s2/tfSyvLjmwLi1xKOssrvQ0MLwo7+3tNX9xMfVpMC4wO/D5tKyw7vT0Lavzu/By6Oszb/Su82/09bDu7nYz7WjoQpLZXlXb3JkOrK8uObAuApFdmVudEVuZAoKI8i3yM/N5rzSvdPBy7avzu/UsMjOzvEKRXZlbnRObzotMQpUWVBFOkFDQ0VQVApFVkVOVDpFTkRFVj04MSZOT1dFVj04MgpBY2NlcHRNc2c6xOPOys7S1qqyu9aqtcC2r87v1LDA77XEsqiyqLbZxdy1vcTEwO/IpcHLo78KVGhhbmtzTXNnMTrgxaOszsq1w7rDo6zO0s/r0rvPwuC4oaNcbrKosqi22brDz/HPsru2y66x36Osz7K7trPUyOLguKGjClRoYW5rc01zZzI6ztLU9cO0u+HEx8O0x+Wz/qO/38ChraGtusPQxLDvxOO7ubuz0snO0qO/srvSqr+0ztLKx9ChuqLX077Nx8ayu8bwztKjrM7S09ayu8rHw7vIpcTuyumhowpFdmVudEVuZAoKI8i3yM/N5rzSzrS907avzu/UsMjOzvEKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzrOqsqyw7TE48PHtPPIy77NysfPsru2y7W9zLCho7/O0ta7yse49tChuqLX06Osz+vX9sqyw7S+zdf2yrLDtKGjCkV2ZW50RW5k"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,7","x":0,"y":7,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":169,"y":132}}]}
   - {"id":2,"name":"传送格 0,8","x":0,"y":8,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":169,"y":133}}]}
-interactives:
-  - {"id":3,"name":"","x":0,"y":7,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":0,"y":8,"visual":{"type":"none"}}
+interactives: []

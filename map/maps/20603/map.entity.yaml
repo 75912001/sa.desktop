@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 20603
 npcs:
-  - {"id":3,"name":"冒险者","x":35,"y":16,"visual":{"type":"static","frame_id":5893},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"冒险者","x":35,"y":16,"visual":{"type":"static","frame_id":5893},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/20600npc.create","createBlockIndex":2,"createLine":33,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_20603_35_16","arguments":[{"kind":"file","path":"genout/msg_20603_35_16","resolved":true,"size":140,"sha256":"55934316c2df815ccbd8ce09191f1ff47a77a22bf8cc23cc360a051730bbd8c5","contentEncoding":"base64","contentBase64":"1eLA78rHx7+1wbXEw9jD3Lv5tdijrNKqzfnJz9fftcS7sNDo0qqwtbrFoa2/ycrHztKyu9aqtcChoyzV4sDvtcTLrrrDsfnguKOhv8nKx7/J0tS/tM24uf3IpdXmxq/BwaGjuMm04L3Qy/yhrrzTvNO/88iqy66hr6OssNHL/MTDyKXC9LrDwcuhowo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 9,4","x":9,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20602,"x":22,"y":39}}]}
   - {"id":2,"name":"传送格 44,11","x":44,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20604,"x":55,"y":15}}]}

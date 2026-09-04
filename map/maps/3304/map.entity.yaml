@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 3304
 npcs:
-  - {"id":3,"name":"乌鲁力的肉店","x":17,"y":16,"visual":{"type":"static","frame_id":5940},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"乌鲁力的肉店","x":17,"y":16,"visual":{"type":"static","frame_id":5940},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":59,"createLine":728,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_3304_17_16","arguments":[{"kind":"file","path":"genout/lbis_3304_17_16","resolved":true,"size":356,"sha256":"bad864281ac3171a77a373e58e507209703ad67b015f6eb7729ad7cb9ce0c3bb","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZToxLjAKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjq7ttOtwLS1vc7awrPBprXEyOK16qGjXG7SqsL0xMS49sjixNijvwpvdGhlcl9tc2c6zOHKvizH6bGoLMn60uLI57rOCmhpbnRfbXNnOs7Sw8e087a8tKbA7b3PtPO/6bXEyOKhowpzZWxsb25seV9tc2c6ztLDx9a7wvLK1b3PtPO/6bXEyOLGt6GjXG7SqsL0yOLC8KO/CnN0b25lX21zZzrE47XEx67Mq7bgwcuhowpyZWFseV9tc2c61eLR+b/J0tTBy8Lwo78KTGltaXRJdGVtTm86MTIzNC0xMjQ5CnNwZWNpYWxfcmF0ZToxLjAKCgoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 11,15","x":11,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":48,"y":64}}]}
   - {"id":2,"name":"传送格 11,16","x":11,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3300,"x":48,"y":65}}]}
-interactives:
-  - {"id":4,"name":"","x":11,"y":15,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":11,"y":16,"visual":{"type":"none"}}
+interactives: []

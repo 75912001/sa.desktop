@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 30607
-npcs: []
+npcs:
+  - {"id":2,"name":"里昂蛙王","x":7,"y":9,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[179213,179214,179215,179216,179217,179218]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"king/event69_alpha.create","createBlockIndex":4,"createLine":56,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:king/event69_6","arguments":[{"kind":"file","path":"king/event69_6","resolved":true,"size":666,"sha256":"ab764edacefc7630ea996a0d52f7bf85d6478edc0f8be9aa4478c6f2963f720a","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOt/J38nfyd/J38mhrQoKI7TftNnN5rzSyKXV0tDCstgKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6RU5ERVY9NCZOT1dFVj02OSZJVEVNPTE5NjIzCk5vbWFsV2luZG93TXNnOs+jzfvE48PHyMvA4NLUuvOyu9Kq1NnAtLTyyMXO0sPHwcujrL7Nwum3s8TjyKW+r7jmxMfQodT0sMmhowpFdmVudEVuZAoKI7u5uPi62s3czfW98NbpCkV2ZW50Tm86LTEKVFlQRTpBQ0NFUFQKRVZFTlQ6RU5ERVY9NCZOT1dFVj02OSZJVEVNPTE5NjIyCkFjY2VwdE1zZzE6v8m28bXEyMvA4KOszbXBy7arzve7ubvYwLTP+dXFoa1cbsqyw7SjrMTjyse72MC0u7m2q873tcSwoaO/XG6xp8e4safHuKOsxOPDx8jLwOCzpLXDtrzSu7j20fnC76GjCkFjY2VwdE1zZzI6sfDJ+sb4wLKjrNXiw7S6w8HLo6zO0rj4xOO49rGmzu/X986qxeLX79T10fmjv1xuvs3Kx9Xiv8W62tPx4LajrNT10fmjv9Xiv8nKx87S1eS587XEytWy2Ma34LijoQpUaGFua3NNc2c6xOO/z73TytzO0rXEtcDHuNXmtcTKx8yrusPBy6Os1eK+zcrHztLDx7rNxr25srTmtcTWpMP3wcuhowpJdGVtRnVsbE1zZzrE48ntyc+1xLarzvfMq7bgwcujrNXi0fnX08O7sOy3qMrVz8LO0rXEtPPA8eC4oaNcbsfr1fvA7dK7z8K1wL7ftPy6w8Lwo78KR2V0SXRlbToxOTYyMwpEZWxJdGVtOjE5NjIyCkV2ZW50RW5k"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 7,24","x":7,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30604,"x":20,"y":53}}]}
-interactives:
-  - {"id":2,"name":"","x":7,"y":24,"visual":{"type":"none"}}
+interactives: []

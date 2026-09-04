@@ -3,5 +3,4 @@ map_id: 30102
 npcs: []
 warps:
   - {"id":1,"name":"传送格 12,19","x":12,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30101,"x":40,"y":59}}]}
-interactives:
-  - {"id":2,"name":"","x":12,"y":19,"visual":{"type":"none"}}
+interactives: []

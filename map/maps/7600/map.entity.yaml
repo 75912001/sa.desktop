@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7600
-npcs: []
+npcs:
+  - {"id":4,"name":"","x":163,"y":149,"visual":{"type":"static","frame_id":243443},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/tami/tami.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:my/tami/warp.arg","arguments":[{"kind":"file","path":"my/tami/warp.arg","resolved":true,"size":309,"sha256":"817bd7de334df2db8a855a3d749f27bc8aab77231d70d4ba35a92d15512f7305","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzqhrQpQYXJ0eU1zZzqhrQpPVkVSCgpUQUxLRVZFTlQxCldBUlA6ODAsMiw3CkZSRUU6TFY+NzkmVFJBTlM+NSZFTkRFVj0xODQmRU5ERVY9MTg1Jk5PV0VWPTE4NwpDSEVDS1BBUlRZOlRSVUUKd2FycF9tc2c6wKTOqrXYv7LOqsuuwOvOqrvw2ePOqrfnCkZyZWVNc2c6uuTCocKhoa0KT1ZFUgoKVEFMS0VWRU5UMgpXQVJQOjk1LDksMTIKRlJFRTpMVj43OSZUUkFOUz41JkVOREVWPTE4NCZFTkRFVj0xODUmRU5ERVY9MTg3JklURU09MjA4NDUKRnJlZU1zZzq65MKhwqGhrQpPVkVS"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 230,5","x":230,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8112,"x":26,"y":41}}]}
   - {"id":2,"name":"传送格 123,57","x":123,"y":57,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8116,"x":95,"y":89}}]}

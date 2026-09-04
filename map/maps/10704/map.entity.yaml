@@ -6,8 +6,4 @@ warps:
   - {"id":2,"name":"传送格 4,26","x":4,"y":26,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10703,"x":6,"y":52}}]}
   - {"id":3,"name":"传送格 19,45","x":19,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10705,"x":53,"y":74}}]}
   - {"id":4,"name":"传送格 44,45","x":44,"y":45,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10705,"x":76,"y":67}}]}
-interactives:
-  - {"id":5,"name":"","x":4,"y":26,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":46,"y":11,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":19,"y":45,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":44,"y":45,"visual":{"type":"none"}}
+interactives: []

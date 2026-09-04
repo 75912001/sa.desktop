@@ -1,15 +1,11 @@
 format: sa-map-entity-v2
 map_id: 60011
-npcs: []
+npcs:
+  - {"id":6,"name":"石柱","x":7,"y":4,"visual":{"type":"static","frame_id":5448},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/saveking.create","createBlockIndex":5,"createLine":66,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:eden1/saveking/saveking4","arguments":[{"kind":"file","path":"eden1/saveking/saveking4","resolved":true,"size":367,"sha256":"24d7c5f54427d1474a1cccb7b99674832e1a6f31dd001cf84388a2fd452c3832","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKIyMjI7Sry83Kr9b5IyMjIwoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzrJz8PmusPP8dPQuPa3xcqvzbe1xLXYt72jrqOuo64KT1ZFUgoKVEFMS0VWRU5UMQpXQVJQOjYwMDMyLDQsMjAKRlJFRTpFTkRFVj04MiZFTkRFVj04MyZOT1dFVj04NCZJVEVNPTE5NzI2CkRlbEl0ZW06MTk3MjYKQ0hFQ0tQQVJUWTpGQUxTRQpGcmVlTXNnOtKqsNHKr823t8XU2sqv1vnJz8Lwo78KT1ZFUgoKVEFMS0VWRU5UMgpXQVJQOjYwMDMyLDQsMjAKRlJFRTpFTkRFVj04MiZFTkRFVj04MyZFTkRFVj04NCZJVEVNPTE5NzI2CkRlbEl0ZW06MTk3MjYKQ0hFQ0tQQVJUWTpGQUxTRQpGcmVlTXNnOtKqsNHKr823t8XU2sqv1vnJz8Lwo78KT1ZFUg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 13,3","x":13,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60013,"x":12,"y":15}}]}
   - {"id":2,"name":"传送格 21,11","x":21,"y":11,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60014,"x":12,"y":15}}]}
   - {"id":3,"name":"传送格 0,12","x":0,"y":12,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60012,"x":12,"y":15}}]}
   - {"id":4,"name":"传送格 12,15","x":12,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":181,"y":53}}]}
   - {"id":5,"name":"传送格 12,24","x":12,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60015,"x":12,"y":15}}]}
-interactives:
-  - {"id":6,"name":"","x":12,"y":15,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":0,"y":12,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":13,"y":3,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":21,"y":11,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":12,"y":24,"visual":{"type":"none"}}
+interactives: []

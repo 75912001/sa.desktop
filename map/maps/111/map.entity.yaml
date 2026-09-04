@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 111
 npcs:
-  - {"id":3,"name":"麦克风","x":12,"y":11,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"麦克风","x":12,"y":11,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Mic","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/chatroom.create","createBlockIndex":10,"createLine":127,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":273},"templateName":"npcgen_mic","functionset":"Mic","callbacks":{},"enemy":"npcgen_mic|file:genout/mic_111_12_11","arguments":[{"kind":"file","path":"genout/mic_111_12_11","resolved":true,"size":17,"sha256":"a76fdb2b379a7875706662fc12e185fd1b5c241f1b563706fd7db9eda83c4c86","contentEncoding":"base64","contentBase64":"MTExfDB8MHwyMHwyMHx8fAo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 12,21","x":12,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":24,"y":1}}]}
   - {"id":2,"name":"传送格 13,21","x":13,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":25,"y":1}}]}
-interactives:
-  - {"id":4,"name":"","x":12,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":13,"y":21,"visual":{"type":"none"}}
+interactives: []

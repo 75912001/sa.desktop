@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60080
-npcs: []
+npcs:
+  - {"id":2,"name":"监牢警卫","x":20,"y":5,"direction":1,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":1,"action":3,"duration_ms":1000,"loop":true,"frames":[89564,89565,89566,89565]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"eden3/earth/earth.create","createBlockIndex":16,"createLine":224,"matchConfidence":"exact","templateFile":"party/moon/devil.template","templateLine":3},"templateName":"devilpk","functionset":"NPCEnemy","callbacks":{},"enemy":"devilpk|file:eden3/earth/earth60080_20_5","arguments":[{"kind":"file","path":"eden3/earth/earth60080_20_5","resolved":true,"size":232,"sha256":"82e7855203a86d46cd4b1701f5750d28a9fbcfb7d934c99767268c0fffd07701","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrV4sDvyse84MDOo6zDu8rCx+vA67+qoaMKc3RhcnRtc2c6z+uzw7vswtKzw7v6veK+yMjL1srC8KO/zKvQob+0ztLBy6OsusO6w7+0v7TO0rXEzf7BprDJo6EKZGllYWN0OjEKd2FycGZsOjYwMDgyCndhcnB4OjYKd2FycHk6MjAKZW5lbXlubzoyNTA1LDI1MDUsMjUwNSwyNTA1LDI1MDUKZGVuaWVkbXNnOtXiw7TI9dCh0rK40r3Z0/yjoQpvbmViYXR0bGU6MApPVkVSCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 6,20","x":6,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":700,"x":102,"y":127}}]}
 interactives: []

@@ -1,13 +1,10 @@
 format: sa-map-entity-v2
 map_id: 4007
 npcs:
-  - {"id":4,"name":"竞技场的留言版","x":90,"y":62,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"}}
-  - {"id":5,"name":"麦克风","x":48,"y":56,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"}}
+  - {"id":4,"name":"竞技场的留言版","x":90,"y":62,"visual":{"type":"static","frame_id":4767},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Dengon","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/4000npc_m.create","createBlockIndex":8,"createLine":108,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":54},"templateName":"npcgen_dengon","functionset":"Dengon","callbacks":{},"enemy":"npcgen_dengon","arguments":[]}}}]}
+  - {"id":5,"name":"麦克风","x":48,"y":56,"visual":{"type":"static","frame_id":4801},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Mic","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":95,"createLine":1168,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":273},"templateName":"npcgen_mic","functionset":"Mic","callbacks":{},"enemy":"npcgen_mic|file:genout/mic_4007_48_56","arguments":[{"kind":"file","path":"genout/mic_4007_48_56","resolved":true,"size":18,"sha256":"03607029962f3c4b12d21a51683bc16f524abd0bdfd907d8a7d5ad4bdc8db0c8","contentEncoding":"base64","contentBase64":"NDAwN3wwfDB8ODB8ODB8fHwK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 47,76","x":47,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
   - {"id":2,"name":"传送格 48,76","x":48,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
   - {"id":3,"name":"传送格 49,76","x":49,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":87,"y":61}}]}
-interactives:
-  - {"id":6,"name":"","x":47,"y":76,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":48,"y":76,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":49,"y":76,"visual":{"type":"none"}}
+interactives: []

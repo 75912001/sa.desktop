@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1106
 npcs:
-  - {"id":3,"name":"柯奥的村长","x":20,"y":14,"visual":{"type":"static","frame_id":5847},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"柯奥的村长","x":20,"y":14,"visual":{"type":"static","frame_id":5847},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":35,"createLine":444,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_1106_20_14","arguments":[{"kind":"file","path":"genout/msg_1106_20_14","resolved":true,"size":65,"sha256":"36df3f402e8349c242230e8f2d3cce8a31ea588de389add082088df05ca91375","contentEncoding":"base64","contentBase64":"sKGjobW9v8KwwsHLoaPV4rj2tOXC5MrH1NrI+NLBxMfLubXExM+x36Os1tzOp7a8sbu/wrDCuN/JvbD8zqehowo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 20,21","x":20,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1100,"x":54,"y":93}}]}
   - {"id":2,"name":"传送格 21,21","x":21,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1100,"x":55,"y":93}}]}
-interactives:
-  - {"id":4,"name":"","x":21,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":20,"y":21,"visual":{"type":"none"}}
+interactives: []

@@ -8,10 +8,4 @@ warps:
   - {"id":4,"name":"传送格 8,99","x":8,"y":99,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":393,"y":245}}]}
   - {"id":5,"name":"传送格 9,99","x":9,"y":99,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":393,"y":245}}]}
   - {"id":6,"name":"传送格 10,99","x":10,"y":99,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":393,"y":245}}]}
-interactives:
-  - {"id":7,"name":"","x":8,"y":99,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":9,"y":99,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":10,"y":99,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":40,"y":59,"visual":{"type":"none"}}
-  - {"id":11,"name":"","x":87,"y":44,"visual":{"type":"none"}}
-  - {"id":12,"name":"","x":73,"y":7,"visual":{"type":"none"}}
+interactives: []

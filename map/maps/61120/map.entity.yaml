@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 61120
-npcs: []
+npcs:
+  - {"id":2,"name":"结界水晶","x":26,"y":14,"visual":{"type":"static","frame_id":338040},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/sa85/moyu.create","createBlockIndex":41,"createLine":538,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:my/sa85/stone.arg","arguments":[{"kind":"file","path":"my/sa85/stone.arg","resolved":true,"size":118,"sha256":"6cabf8c90f334b930ea7d9c07c2b41868bc305e205b481948110a23237d99fb6","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOgoKIyMjI8jOzvE5Ms3qs8kjIyMjCkV2ZW50Tm86LTEKVFlQRTpNRVNTQUdFCkVWRU5UOkxWPjAKTm9tYWxXaW5kb3dNc2c6o6i94b3ny66+p9LRvq2xu8bGu7WjoaOpCkV2ZW50RW5kCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 25,39","x":25,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":61111,"x":25,"y":18}}]}
 interactives: []

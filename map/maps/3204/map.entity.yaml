@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 3204
 npcs:
-  - {"id":3,"name":"多多的肉店","x":18,"y":16,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"多多的肉店","x":18,"y":16,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":46,"createLine":570,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_3204_18_16","arguments":[{"kind":"file","path":"genout/lbis_3204_18_16","resolved":true,"size":353,"sha256":"9673bb9b49505ba2475a054e14d399034dc623185acf3e94733db32601d3ca04","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZToxLjAKbWFpbl9tc2c6u7bTrbniwdm24LbgtcTI4rXqo6EKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1Cm90aGVyX21zZzrM4cq+LMfpsagsyfrS4sjnus6jvyzI4ixuaWt1CmhpbnRfbXNnOs/W1Nq808PLterEvLyv1tCjrMS/seqjuKOyo7W80qGjCnNlbGxvbmx5X21zZzrV4sDvysfWu8LyytW1xLXqoaNcbsTj0qrC9MjiwvCjvwpzdG9uZV9tc2c6xOO1xMeuzKu24MHL4KGjoQpyZWFseV9tc2c61eLR+b7NusPBy8Lwo78KTGltaXRJdGVtTm86MTIzNC0xMjQ5CnNwZWNpYWxfcmF0ZToxLjAKCgoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":58,"y":73}}]}
   - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3200,"x":58,"y":74}}]}
-interactives:
-  - {"id":4,"name":"","x":10,"y":15,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":10,"y":16,"visual":{"type":"none"}}
+interactives: []

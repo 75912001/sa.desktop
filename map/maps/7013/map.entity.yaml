@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7013
-npcs: []
+npcs:
+  - {"id":7,"name":"伊甸护士","x":2,"y":5,"visual":{"type":"static","frame_id":242392},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo1/eden_city.create","createBlockIndex":30,"createLine":394,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden1/zoo1/employee00_06","arguments":[{"kind":"file","path":"eden1/zoo1/employee00_06","resolved":true,"size":120,"sha256":"eab393965033bcd09c93863ee9d52a1de01c26f85ed9c9254be29090903e0bae","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOgoKI8/QwcQKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzrO0tLRvq3PwrDgwcujrNDo0qrWzsHGtcS7sMfrtb3SvdS6yKWwyaGjCkV2ZW50RW5k"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 3,19","x":3,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":47,"y":164}}]}
   - {"id":2,"name":"传送格 4,19","x":4,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":48,"y":164}}]}
@@ -8,10 +9,4 @@ warps:
   - {"id":4,"name":"传送格 14,19","x":14,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":55,"y":165}}]}
   - {"id":5,"name":"传送格 24,19","x":24,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":61,"y":166}}]}
   - {"id":6,"name":"传送格 25,19","x":25,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":62,"y":166}}]}
-interactives:
-  - {"id":7,"name":"","x":3,"y":19,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":4,"y":19,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":13,"y":19,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":14,"y":19,"visual":{"type":"none"}}
-  - {"id":11,"name":"","x":24,"y":19,"visual":{"type":"none"}}
-  - {"id":12,"name":"","x":25,"y":19,"visual":{"type":"none"}}
+interactives: []

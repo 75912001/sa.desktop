@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 10919
-npcs: []
+npcs:
+  - {"id":2,"name":"ＳＢＣ审查员","x":4,"y":7,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":800,"loop":true,"frames":[85130,85131,85132,85131]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"100/sb_sinsa.create","createBlockIndex":0,"createLine":3,"matchConfidence":"exact","templateFile":"100/sb_sinsa.template","templateLine":3},"templateName":"sb_sbc","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_sbc|file:100/sb_sbc.arg","arguments":[{"kind":"file","path":"100/sb_sbc.arg","resolved":true,"size":269,"sha256":"87f8798d5d301c3bf54ee0a5bcc1043f237808422c4b8aee9da6fca752194233","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrO0srHo9OjwqPDtcTJ87Lp1LGhowphc2tiYXR0bGVtc2cyOsTj0qq908rcy8fT/dSxtcTIz7aoyfOy6cLwo78Kc3RhcnRtc2c6yMPO0srUytS/tMTjtcTBpsG/sMmhowpkaWVhY3Q6MQp3YXJwZmw6MTA5MjAKd2FycHg6NTUKd2FycHk6MjgKZW5kIG1zZzoKZW5lbXlubzo5NDEsOTQyCmRlbmllZG1zZzrO0srHo9OjwqPDtcTJ87Lp1LGhowphbHJlYWR5bXNnOsbky/u1xM3mvNLV/dTayfOy6dbQoaPH68nUtP2howpvbmViYXR0bGU6MQo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 17,14","x":17,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10918,"x":10,"y":22}}]}
-interactives:
-  - {"id":2,"name":"","x":17,"y":14,"visual":{"type":"none"}}
+interactives: []

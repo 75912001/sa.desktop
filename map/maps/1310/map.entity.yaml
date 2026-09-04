@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1310
 npcs:
-  - {"id":3,"name":"营养剂研究名人","x":16,"y":16,"visual":{"type":"static","frame_id":5910},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"营养剂研究名人","x":16,"y":16,"visual":{"type":"static","frame_id":5910},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":118,"createLine":1445,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":83},"templateName":"npcgen_shop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_shop|file:genout/ss_1310_18_15","arguments":[{"kind":"file","path":"genout/ss_1310_18_15","resolved":true,"size":543,"sha256":"3fd8d26d205c5d886c1411335a9cc54e641fb9c4f747f8aef94a55cc29a03aee","contentEncoding":"base64","contentBase64":"YnV5X3JhdGU6MjAwLjAKc2VsbF9yYXRlOjEuMApidXlfbXNnOsLyLLm6wvIs09DQ6NKq1NnAtLDJLGthdSxidXksbWVudSzQu9C7LMLytqvO9wpzZWxsX21zZzrC9LarzvcswvQsc2VsbCx1cnUKb3RoZXJfbXNnOtfuvfzI57rOo78KaGludF9tc2c6sKGjodfuvfzO77zbyc/Vx8HLo6EKc2VsbG9ubHlfbXNnOrK7ysfXqMPFtcShowptYWluX21zZzq7ttOtueLB2aGjCmJ1eV9tYWluOtDo0qrQqcqyw7TE2KO/XG7O0tXiwO/Wu9PQs+jO78jaus+1sMv50OjSqrXE06rR+MvYssShowpzZWxsX21haW460qrC9Mqyw7TE2KO/CndoYXRfbXNnOrbgydnE2KO/CnN0b25lX21zZzrHrrT4tcS6w7bgsKGjoQpsZXZlbF9tc2c6tci8trK7ubu437W9yrnTw9XiuPahowpyZWFseV9tc2c61eLR+b7NusPBy8Lwo78KaXRlbWZ1bGxfbXNnOrbUsrvG8KOstcC+39LRwvqhowpJdGVtTGlzdDoxNTQ2LTE1NTcsMTU3OC0xNTgxCkxpbWl0SXRlbVR5cGU6CkxpbWl0SXRlbU5vOjE1NDYtMTU1NywxNTc4LTE1ODYKc3BlY2lhbF9yYXRlOjEuMApzcGVjaWFsX2l0ZW06MTU4Mi0xNTg2"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,15","x":10,"y":15,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":68,"y":44}}]}
   - {"id":2,"name":"传送格 10,16","x":10,"y":16,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":68,"y":45}}]}
-interactives:
-  - {"id":4,"name":"","x":10,"y":15,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":10,"y":16,"visual":{"type":"none"}}
+interactives: []

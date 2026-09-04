@@ -3,5 +3,4 @@ map_id: 2007
 npcs: []
 warps:
   - {"id":1,"name":"传送格 48,76","x":48,"y":76,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":2000,"x":84,"y":78}}]}
-interactives:
-  - {"id":2,"name":"","x":48,"y":76,"visual":{"type":"none"}}
+interactives: []

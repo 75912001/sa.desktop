@@ -1,9 +1,8 @@
 format: sa-map-entity-v2
 map_id: 32006
-npcs: []
+npcs:
+  - {"id":3,"name":"考古家","x":46,"y":46,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[70090,70091,70092,70091]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"giiru/event/sikkoku/sikkoku.create","createBlockIndex":1,"createLine":21,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:giiru/event/sikkoku02","arguments":[{"kind":"file","path":"giiru/event/sikkoku02","resolved":true,"size":639,"sha256":"5a0bfb9479bb24076d559b05e6d587f6a9806d8939a08f3136cdf1c63c7fdf10","contentEncoding":"base64","contentBase64":"IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMNCiPG4bratcS2tL/fICAxNsKlvbLK9rSry7W1xE5QQyAgICAgICAgICAgICAgICAgICAgICAgICAgICAjDQojIAkJCQkJICAgICAguLrU8MjLo7rO99bxIw0KIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMNCiMjI72yyva0q8u1tcROUEO1xMnotqgyDQoNCg0KRXZlbnRObzotMQ0KVFlQRTpNRVNTQUdFDQpFVkVOVDpMVj4wJklURU09Mjc3Mg0KTm9tYWxXaW5kb3dNc2c6XG4yMDAwxOrHsKOsv7S1vdXiuPbKwL3nvLS9q7HAvOxcbsvEtPO+q8HpzqrBy7jRsc/V4rj2zqPqg1xutvi9tcHZtb212MnPoaMNCkV2ZW50RW5kDQoNCkV2ZW50Tm86LTENClRZUEU6TUVTU0FHRQ0KRVZFTlQ6TFY+MCZJVEVNIT0yNzcyDQpOb21hbFdpbmRvd01zZzpcbjIwMDDE6sewo6y/tLW91eK49srAvee8tL2rscC87Fxuy8S0876rwenOqsHLuNGxz9XiuPbOo+qDXG62+L21wdm1vbXYyc+ho1xuXG7V4r7NysfE473xzOydULW9tcTKwrXE1qS+3aGjDQpHZXRJdGVtOjI3NzINCkl0ZW1GdWxsTXNnOiBcblxuxOPJ7cnPtqvO98yrtuDBy1zL+dLU17Cyu8/Cxbahow0KRXZlbnRFbmQNCg0K"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 17,20","x":17,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32005,"x":37,"y":23}}]}
   - {"id":2,"name":"传送格 13,56","x":13,"y":56,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32007,"x":29,"y":4}}]}
-interactives:
-  - {"id":3,"name":"","x":17,"y":20,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":13,"y":56,"visual":{"type":"none"}}
+interactives: []

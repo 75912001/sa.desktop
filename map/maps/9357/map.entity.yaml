@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 9357
-npcs: []
+npcs:
+  - {"id":2,"name":"蛇王守护","x":22,"y":4,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":900,"loop":true,"frames":[328263,328264,328265,328266,328267,328268]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa70/snake/snake.create","createBlockIndex":3,"createLine":40,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:sa70/snake/snake_3","arguments":[{"kind":"file","path":"sa70/snake/snake_3","resolved":true,"size":184,"sha256":"65c8864075f6831776f405ddab509bf728b534030a850716e02c7068eda912d9","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzrLu6Groauhq6GroauhowpQYXJ0eU1zZzrLu6Groauhq6Groauhq6Gro78KT1ZFUgoKVEFMS0VWRU5UMQpXQVJQOjkzNTYsNywyMwpGUkVFOkxWPjc5JkVOREVWPTQmTk9XRVY9MTY1Ck1PTkVZOi0xCkZyZWVNc2c6y7uhq6Groauhq6Gry7uhq6OhCk9WRVIKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":5106,"x":27,"y":4}}]}
 interactives: []

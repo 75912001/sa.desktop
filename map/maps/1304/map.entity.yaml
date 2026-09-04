@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1304
 npcs:
-  - {"id":3,"name":"霍特尔的肉店","x":18,"y":16,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"霍特尔的肉店","x":18,"y":16,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":62,"createLine":772,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_1304_18_16","arguments":[{"kind":"file","path":"genout/lbis_1304_18_16","resolved":true,"size":351,"sha256":"770c90ae9ee8c46c7be6b7ec08c3506dbe711ce2b5cd6cf083d1378a8a416731","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZToxLjAKbWFpbl9tc2c6u7bTrbniwdkKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjrSqsL0tfTExLj2xNijvwpvdGhlcl9tc2c6zOHKvizH6bGoLNe0v/YsyOIsbmlrdQpoaW50X21zZzrEv7Hqo7GjsqO1teqho8/W1NrV/bzTw8vEvLyv1tChowpzZWxsb25seV9tc2c6u/TM2Lb7tcTI4sa3tepcbsC0wvTI4rXEoa2/ydLUwvCjvwpzdG9uZV9tc2c6x666w7bg4LijoQpyZWFseV9tc2c61ea1xLrDwvCjvwpMaW1pdEl0ZW1ObzoxMjM0LTEyNDkKCnNwZWNpYWxfcmF0ZToxLjAKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":66,"y":42}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1300,"x":67,"y":42}}]}
-interactives:
-  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

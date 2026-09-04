@@ -6,3 +6,6 @@ height: 100
 map_source: map.source.bin
 entities: map.entity.yaml
 default_position: [50, 50]
+bgm_markers:
+  - [building, 17, 9, 46]
+  - [building, 18, 60, 46]

@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 8231
-npcs: []
+npcs:
+  - {"id":2,"name":"警卫","x":41,"y":7,"visual":{"type":"static","frame_id":232700},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa70/beers/beers.create","createBlockIndex":2,"createLine":30,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:sa70/beers/beers3.arg","arguments":[{"kind":"file","path":"sa70/beers/beers3.arg","resolved":true,"size":270,"sha256":"2ac93a86629dd7dae5a79358dfef6f0906018becf0fc24e50242157953eb68ef","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKIyMjIyC+r87AICMjIyMKTk9GUkVFCkZSRUU6TFY+MApOb21hbE1zZzrV4sDvsrvKx8Tjy7XP6734yKW+zb/J0tS9+MiltcTguKOhClBhcnR5TXNnOtXiwO+yu8rHxOPLtc/rvfjIpb7Nv8nS1L34yKW1xOC4o6EKT1ZFUgoKIyMjI76vzsCjqMntyc/Lrrn7vsajqSMjIyMKVEFMS0VWRU5UMQpXQVJQOjgyMzIsMjIsNgpGUkVFOkxWPjAmSVRFTT0yMDIwCkZyZWVNc2c6xOPJ7cnP09C6w8WotcS+xs62o6HO0qGroauhq9ftwcuhq6Groauhq6GroasKT1ZFUgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 45,39","x":45,"y":39,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8230,"x":50,"y":4}}]}
 interactives: []

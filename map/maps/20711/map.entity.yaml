@@ -1,15 +1,11 @@
 format: sa-map-entity-v2
 map_id: 20711
-npcs: []
+npcs:
+  - {"id":6,"name":"ＪＢＡ审查员","x":19,"y":4,"direction":0,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":0,"action":3,"duration_ms":1000,"loop":true,"frames":[88295,88296,88297,88296]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"100/sb_sinsa.create","createBlockIndex":1,"createLine":15,"matchConfidence":"exact","templateFile":"100/sb_sinsa.template","templateLine":15},"templateName":"sb_jba","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_jba|file:100/sb_jba.arg","arguments":[{"kind":"file","path":"100/sb_jba.arg","resolved":true,"size":268,"sha256":"77cdabd2ea91e349181126be774a31c2667ed88320427d301ddff80b30e8f467","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrO0srHo8qjwqPBtcTJ87Lp1LGhowphc2tiYXR0bGVtc2cyOsTj0qq908rcy8fT/dSxtcTIz7aoyfOy6cLwo78Kc3RhcnRtc2c6yMPO0srUytS/tMTjtcTBpsG/sMmhowpkaWVhY3Q6MQp3YXJwZmw6MjA3MTEKd2FycHg6MjMKd2FycHk6NAplbmQgbXNnOgplbmVteW5vOjk0Myw5NDQKZGVuaWVkbXNnOs7SysejyqPCo8G1xMnzsunUsaGjCmFscmVhZHltc2c6xuTL+7XEzea80tX91NrJ87Lp1tCho8frydS0/aGjCm9uZWJhdHRsZToxCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 4,3","x":4,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20710,"x":6,"y":3}}]}
   - {"id":2,"name":"传送格 21,3","x":21,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20711,"x":17,"y":5}}]}
   - {"id":3,"name":"传送格 21,4","x":21,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20711,"x":17,"y":5}}]}
   - {"id":4,"name":"传送格 21,5","x":21,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20711,"x":17,"y":5}}]}
   - {"id":5,"name":"传送格 12,29","x":12,"y":29,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":20712,"x":21,"y":27}}]}
-interactives:
-  - {"id":6,"name":"","x":12,"y":29,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":21,"y":3,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":21,"y":4,"visual":{"type":"none"}}
-  - {"id":9,"name":"","x":21,"y":5,"visual":{"type":"none"}}
-  - {"id":10,"name":"","x":4,"y":3,"visual":{"type":"none"}}
+interactives: []

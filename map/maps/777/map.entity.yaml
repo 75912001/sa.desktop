@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 777
-npcs: []
+npcs:
+  - {"id":1,"name":"家族留言版","x":1,"y":1,"visual":{"type":"static","frame_id":4766},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 FmDengon","enabled":false,"config":{"legacy":{"source":{"createFile":"family/fmdengon.create","createBlockIndex":16,"createLine":211,"matchConfidence":"exact","templateFile":"family/npcgen.template","templateLine":4},"templateName":"npcgen_fmdengon","functionset":"FmDengon","callbacks":{},"enemy":"npcgen_fmdengon","arguments":[]}}}]}
 warps: []
 interactives: []

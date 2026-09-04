@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 10918
 npcs:
-  - {"id":2,"name":"ＳＢＣ事务员","x":10,"y":23,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"ＳＢＣ事务员","x":10,"y":23,"visual":{"type":"static","frame_id":5926},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/10900npc.create","createBlockIndex":14,"createLine":185,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:genout/wpm_10918_10_23","arguments":[{"kind":"file","path":"genout/wpm_10918_10_23","resolved":true,"size":434,"sha256":"425b10c2eb588d9dd488eeceaa72376d3cbb549426a8e9a54d165bc33f4b092b","contentEncoding":"base64","contentBase64":"V0FSUDoxMDkxOSwxNywxNApGUkVFOkxWPjAKTU9ORVk6LTEKRnJlZU1zZzqjvaO9o72jvaO9o72hoaPTo8Kjw8rCzvHUsaGho72jvaO9o72jvaO9XG5cbru2063AtLW9yPjSwcTHy7nLx9P91LHOr9Sxu+Gho1xuo7nCpcrHyfOy6bXEt7+85KGjXG7T0MjPtqjWpLXEyMu/ydLU1rG907TTo7PCpVxux7DN+bG+sr+howpQYXlNc2c6o72jvaO9o72jvaO9oaGj06PCo8PKws7x1LGhoaO9o72jvaO9o72jvVxuXG7Sqs2ouf3V4sDvsdjQ69Kq09DNqNDQ1qSho1xuzajQ0Nak1Nq/qMKzy/zEx9PQt7fC9KGjClBhcnR5TXNnOqO9o72jvaO9o72jvaGho9OjwqPDysLO8dSxoaGjvaO9o72jvaO9o71cblxu1eLA77K7xNzS1M3FzOW3vcq9vfjI66GjXG4KTW9uZXlNc2c6o72jvaO9o72jvaO9oaGj06PCo8PKws7x1LGhoaO9o72jvaO9o72jvVxuXG7H68T6z8K0ztTZwLShowoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 25,22","x":25,"y":22,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10917,"x":84,"y":25}}]}
 interactives: []

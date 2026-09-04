@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60040
-npcs: []
+npcs:
+  - {"id":2,"name":"少年","x":21,"y":10,"visual":{"type":"static","frame_id":242415},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo2/event83a.create","createBlockIndex":17,"createLine":175,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:eden1/zoo2/event83_17","arguments":[{"kind":"file","path":"eden1/zoo2/event83_17","resolved":true,"size":374,"sha256":"fe325389290bf0de9e8e91e39d360b7ef2e4a4dce00c4f1625c17ee4b69bc36c","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKTk9GUkVFCkZSRUU6TFY+MApXQVJQOjAsMCwwCk5vbWFsTXNnOtPQus7WuL3MxNijvwpQYXJ0eU1zZzrH69K7uPbSu7j2wLS62aOho6EKT1ZFUgoKVEFMS0VWRU5UMQpGUkVFOklURU09MTk3MTQmTk9XRVY9ODMmTk9XRVY9ODImRU5ERVY9ODEmTk9XRVY9NzEKV0FSUDo2MDA0MSwzLDI5CkZyZWVNc2c6XG5cbsW2o6zE48/rwLTSqrvYxMfWu8Cty7m7+aO/XG5cbsTHvs3Sqr+0xOO1xLG+ysLBy6OhXG5cbrP9t8fE48TctPK1uc7Sw8ejrMTDtb3O0sPHtcTG7NfTo6EKT1ZFUgoKVEFMS0VWRU5UMgpGUkVFOkVOREVWPTgzJk5PV0VWPTE3NApXQVJQOjYwMDQ1LDEsNgpGcmVlTXNnOlxuXG7E49PQvLHKws2osaijv8frvfjH6734o6EKT1ZFUgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 16,19","x":16,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7000,"x":21,"y":63}}]}
-interactives:
-  - {"id":2,"name":"","x":16,"y":19,"visual":{"type":"none"}}
+interactives: []

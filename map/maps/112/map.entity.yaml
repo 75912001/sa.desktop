@@ -1,9 +1,8 @@
 format: sa-map-entity-v2
 map_id: 112
 npcs:
-  - {"id":2,"name":"","x":5,"y":1,"visual":{"type":"static","frame_id":5396},"movement":{"type":"fixed"}}
-  - {"id":3,"name":"使用时注意","x":1,"y":18,"visual":{"type":"static","frame_id":4797},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"","x":5,"y":1,"visual":{"type":"static","frame_id":5396},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Mic","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/chatroom.create","createBlockIndex":12,"createLine":151,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":273},"templateName":"npcgen_mic","functionset":"Mic","callbacks":{},"enemy":"npcgen_mic|file:genout/mic_112_5_1","arguments":[{"kind":"file","path":"genout/mic_112_5_1","resolved":true,"size":21,"sha256":"d08a496e8996811b3e269a56537c6367d9c8045a896f5c9364b30cb47ea07238","contentEncoding":"base64","contentBase64":"MTEyfDB8MHwxMHwyMHxGUkVFfHwK"}]}}}]}
+  - {"id":3,"name":"使用时注意","x":1,"y":18,"visual":{"type":"static","frame_id":4797},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 SignBoard","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/chatroom.create","createBlockIndex":13,"createLine":163,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":283},"templateName":"npcgen_signboard","functionset":"SignBoard","callbacks":{},"enemy":"npcgen_signboard|file:genout/signb_112_1_18","arguments":[{"kind":"file","path":"genout/signb_112_1_18","resolved":true,"size":130,"sha256":"e7b8e6d919dfa4687d3a1fefd1102e6bd42c1590b3a6fce2c18413ff87284fb1","contentEncoding":"base64","contentBase64":"oaGhoaGhoaG94bvpu+Gzocq508PKsdei0uJcblxu1NrMqL3X1q7HsL/J0tTIw7vhs6HL+dPQtcTIy7a8zP21xLW9XG7J+dL0oaPWwdPa0MLAydDCxO+holxux+vO8bHYsNHBxMzstcTJ+dL0tcTS9MG/yei2qFxutb000tTJz6GjCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 5,19","x":5,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":110,"x":30,"y":1}}]}
-interactives:
-  - {"id":4,"name":"","x":5,"y":19,"visual":{"type":"none"}}
+interactives: []

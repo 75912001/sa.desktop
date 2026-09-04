@@ -1,9 +1,8 @@
 format: sa-map-entity-v2
 map_id: 10701
-npcs: []
+npcs:
+  - {"id":3,"name":"┣皚","x":23,"y":51,"direction":1,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":1,"action":3,"duration_ms":800,"loop":true,"frames":[85210,85211,85212,85211]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"100/sb_nusu.create","createBlockIndex":0,"createLine":3,"matchConfidence":"exact","templateFile":"100/sb_nusu.template","templateLine":3},"templateName":"sb_n1","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_n1|file:100/sb_nusu1.arg","arguments":[{"kind":"file","path":"100/sb_nusu1.arg","resolved":true,"size":277,"sha256":"c902fc462652073459c66423be15da9e581912fe55765d685ec19ed6e549d6e4","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrEx6GixMfKx87Sw8e1xL3F06GhrQphc2tiYXR0bGVtc2cyOrG7t6LP1sHLvs3Du7Dst6jBy6GjCmFza2JhdHRsZW1zZzM6uf3AtKOhx8DX38v8o6GjoQpzdGFydG1zZzq62brZutmho8/W1NqyxbXAx7jS0b6tzKvN7cHLoaMKZGllYWN0OjAKaXRlbToyNDMxCmVuZCBtc2c60POhotDzyfqhrQplbmVteW5vOjUxMyw1MTYKZGVuaWVkbXNnOsTj1/bKssO0o7/O0r/Jyse63MOmtcSho7W9xMex38iloaPV5srHwum3s7XEvNK776GtoaMKdGltZTozMDAKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 12,4","x":12,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":10702,"x":22,"y":3}}]}
   - {"id":2,"name":"传送格 76,67","x":76,"y":67,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":132,"y":421}}]}
-interactives:
-  - {"id":3,"name":"","x":76,"y":67,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":12,"y":4,"visual":{"type":"none"}}
+interactives: []

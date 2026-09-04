@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 8233
-npcs: []
+npcs:
+  - {"id":2,"name":"哥达","x":25,"y":24,"direction":3,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":3,"action":3,"duration_ms":1000,"loop":true,"frames":[87784,87785,87786,87785]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa70/beers/beers.create","createBlockIndex":3,"createLine":43,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:sa70/beers/beers4.arg","arguments":[{"kind":"file","path":"sa70/beers/beers4.arg","resolved":true,"size":179,"sha256":"eb4110177fbccc777afa210b4d76f6916433d9c7f61141d9d3b1b911b6557c15","contentEncoding":"base64","contentBase64":"IyMjIyMjIyPC5cHWIyMjIyMjIyMKCk5vbWFsTWFpbk1zZzrLrrn7xOO2vMTDwcujrLjPv+zA67+qztK1xLXYxcyjoQoKIyMjI7Tyzeq21LuwICMjIyMKRXZlbnRObzotMQpUWVBFOk1FU1NBR0UKRVZFTlQ6TFY+MApOb21hbFdpbmRvd01zZzrLrrn7xOO2vMTDwcujrLjPv+zA67+qztK1xLXYxcyjoQpFdmVudEVuZAo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 22,6","x":22,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8231,"x":40,"y":7}}]}
 interactives: []

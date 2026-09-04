@@ -1,5 +1,6 @@
 format: sa-map-entity-v2
 map_id: 149
-npcs: []
+npcs:
+  - {"id":1,"name":"小护士","x":21,"y":10,"visual":{"type":"static","frame_id":370433},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Healer","enabled":false,"config":{"legacy":{"source":{"createFile":"my/mowang/mowang.create","createBlockIndex":17,"createLine":227,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":33},"templateName":"npcgen_healer","functionset":"Healer","callbacks":{},"enemy":"npcgen_healer|1","arguments":[{"kind":"inline","value":"1"}]}}}]}
 warps: []
 interactives: []

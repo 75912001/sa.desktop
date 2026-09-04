@@ -1,6 +1,8 @@
 format: sa-map-entity-v2
 map_id: 8200
-npcs: []
+npcs:
+  - {"id":12,"name":"小护士","x":208,"y":29,"visual":{"type":"static","frame_id":5858},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WindowHealer","enabled":false,"config":{"legacy":{"source":{"createFile":"heroic/heroic.create","createBlockIndex":0,"createLine":4,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":43},"templateName":"npcgen_winhealer","functionset":"WindowHealer","callbacks":{},"enemy":"npcgen_winhealer|10|0.5|2.0|2","arguments":[{"kind":"inline","value":"10"},{"kind":"inline","value":"0.5"},{"kind":"inline","value":"2.0"},{"kind":"inline","value":"2"}]}}}]}
+  - {"id":13,"name":"英雄战场纪念碑","x":210,"y":29,"visual":{"type":"static","frame_id":4765},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 Alldoman","enabled":false,"config":{"legacy":{"source":{"createFile":"won/syu.create","createBlockIndex":4,"createLine":47,"matchConfidence":"exact","templateFile":"won/syu.template","templateLine":3},"templateName":"npc_alldoman","functionset":"Alldoman","callbacks":{},"enemy":"npc_alldoman|1","arguments":[{"kind":"inline","value":"1"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 149,3","x":149,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":8200,"x":210,"y":30}}]}
   - {"id":2,"name":"传送格 216,6","x":216,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":100,"x":396,"y":186}},{"condition":"always","target":{"map_id":100,"x":396,"y":187}}]}

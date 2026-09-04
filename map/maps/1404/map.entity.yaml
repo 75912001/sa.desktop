@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1404
 npcs:
-  - {"id":3,"name":"卡坦的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"卡坦的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5923},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":74,"createLine":918,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_1404_16_13","arguments":[{"kind":"file","path":"genout/lbis_1404_16_13","resolved":true,"size":340,"sha256":"dcbc76b2056630bc44e0d089bc7cc31fd6c440253138208cad35c7661be88d5b","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZToxLjAKbWFpbl9tc2c6o8ijxaPZo6G7ttOtueLB2QpidXlfbXNnOsLyLLm6wvIsuNDQu8T6LGthdSxidXksbWVudSzQu9C7LMLytqvO9wpzZWxsX21zZzrC9LarzvcswvQsc2VsbCx1cnUKc2VsbF9tYWluOtKqwvTExNbWusPE2KO/Cm90aGVyX21zZzrM4cq+LMfpsags17S/9izI4sa3LG5pa3UKaGludF9tc2c6ztLDx7XqwO/TwzAuOcvj4LijoQpzZWxsb25seV9tc2c61ru4+sTjwvK2q873tvjS0b/J0tTC8KO/CnN0b25lX21zZzrHrrT4zKu24MHLo6EKcmVhbHlfbXNnOtXmtcS6w8Lwo78KTGltaXRJdGVtTm86MTIzNC0xMjQ5CgpzcGVjaWFsX3JhdGU6MC44CgoKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1400,"x":74,"y":89}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1400,"x":75,"y":89}}]}
-interactives:
-  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 1996
-npcs: []
+npcs:
+  - {"id":3,"name":"","x":14,"y":9,"direction":3,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":3,"action":0,"duration_ms":2000,"loop":true,"frames":[350136,350137,350138,350139,350140,350141,350142,350143,350144,350145,350146,350147,350148,350149,350150,350151,350152,350153,350154,350155]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"my/magicdou/daochang.create","createBlockIndex":5,"createLine":67,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:my/magicdou/xxx1.arg","arguments":[{"kind":"file","path":"my/magicdou/xxx1.arg","resolved":true,"size":13,"sha256":"a7b03608df5bec71bf8d15dbad08adb2ba084c2b5e550e5029bb592698ca6467","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 12,19","x":12,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7103,"x":26,"y":13}}]}
   - {"id":2,"name":"传送格 13,19","x":13,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7103,"x":26,"y":13}}]}

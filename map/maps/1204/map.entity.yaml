@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 1204
 npcs:
-  - {"id":3,"name":"柯尔克的肉店","x":18,"y":15,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"柯尔克的肉店","x":18,"y":15,"visual":{"type":"static","frame_id":5899},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m.create","createBlockIndex":46,"createLine":578,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_1204_18_15","arguments":[{"kind":"file","path":"genout/lbis_1204_18_15","resolved":true,"size":336,"sha256":"0f66dbf6f3368003794b3f66049b2a5fb4ab5c7d916e56a0b07d0b146f48be31","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZTowLjgKbWFpbl9tc2c6u7bTrbniwdkKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjrSqsL0xMTW1r/Wwfq1xMjixNijvwpvdGhlcl9tc2c6zOHKvizH6bGoLNe0v/YsyOIsbmlrdQpoaW50X21zZzoKc2VsbG9ubHlfbXNnOru206254sHZXG67ttOttb2/wrb7v8u1xMjixre16lzC9Mjio6EKc3RvbmVfbXNnOseutPi1xLrDtuDguKOhCnJlYWx5X21zZzrV5rXE1eK49rrDwvCjvwpMaW1pdEl0ZW1ObzoxMjM0LTEyNDkKCnNwZWNpYWxfcmF0ZToxLjAKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":33,"y":39}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":1200,"x":34,"y":39}}]}
-interactives:
-  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60044
-npcs: []
+npcs:
+  - {"id":2,"name":"席格","x":8,"y":7,"direction":0,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":0,"action":3,"duration_ms":800,"loop":true,"frames":[235649,235650,235651,235650]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"eden1/zoo2/event83a.create","createBlockIndex":18,"createLine":185,"matchConfidence":"exact","templateFile":"eden1/zoo2/event83_18.template","templateLine":3},"templateName":"event83_18","functionset":"NPCEnemy","callbacks":{},"enemy":"event83_18|file:eden1/zoo2/event83_18.arg","arguments":[{"kind":"file","path":"eden1/zoo2/event83_18.arg","resolved":true,"size":546,"sha256":"924d009c246d61c84f754f2a190c9a4c40cc7c06ffccce1f8c4725f2321e696f","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTrFtqOsxOPE3LbhtcPEx8PmxuyjrLHtyr7E49LRvq2797DcwcvO0rXECmFza2JhdHRsZW1zZzI6tdzQ1sPHo6EKYXNrYmF0dGxlbXNnMzoKYXNrYmF0dGxlbXNnNDrO0sPHx7G3/NTa1eK12M/Co6zD2MPc0bXBt9W9yr+jrL7NysfSqsvFCmFza2JhdHRsZW1zZzU6u/q94rfFv8nBr7XEtq/O78PHo6yyosfSvdK0qdXi0sG16dSwtcS62gphc2tiYXR0bGVtc2c2OsS7o6EKc3RhcnRtc2c6z+u0+NffwK3Lubv5o6y+zcTDs/bKtcGmwLSwyaOho62jrQpkaWVhY3Q6MQp3YXJwZmw6NjAwNDUKd2FycHg6Ngp3YXJweTo3CmVuZG1zZzqwpqOsztLDx7XE17yxuLu5yseyu7m7s+S31sLwo7+hraGtoa2hrQppdGVtOjE5NzE4CnN0ZWFsOjEKZW5lbXlubzoxNzkxLDE3ODksMTc4OSwxNzg5LDE3ODksMTc4NywxNzg3LDE3ODcsMTc4NywxNzg3CmRlbmllZG1zZzrO0r+0xOO7ucO709DXyrjxuPrO0r3Pwb+wyaGroavPyMjDztK1xLXc0NbDx8XjxOPN5s3moa2hrQphbHJlYWR5bXNnOsLtyc/C1rW9xOOjrLyxyrLDtKOhCm9uZWJhdHRsZTox"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 0,6","x":0,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60043,"x":35,"y":34}}]}
-interactives:
-  - {"id":2,"name":"","x":0,"y":6,"visual":{"type":"none"}}
+interactives: []

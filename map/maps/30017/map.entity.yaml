@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 30017
-npcs: []
+npcs:
+  - {"id":2,"name":"火山落石","x":41,"y":87,"visual":{"type":"static","frame_id":243925},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"sa75/spirit/spirit.create","createBlockIndex":3,"createLine":44,"matchConfidence":"exact","templateFile":"doujyou/dou.template","templateLine":3},"templateName":"sb_dou","functionset":"NPCEnemy","callbacks":{},"enemy":"sb_dou|file:sa75/spirit/spirit30019_42_87.arg","arguments":[{"kind":"file","path":"sa75/spirit/spirit30019_42_87.arg","resolved":true,"size":526,"sha256":"3c1741ea9d5f61bc8f9da87aa74d404191babbd3b4ff82719cfa4c8f0451f01f","contentEncoding":"base64","contentBase64":"TkVXTlBDRU5FTVkKIyMjI7vwyb2+3tHSIyMjIwplbnR5cGU6Mgphc2tiYXR0bGVtc2cxOqGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhyOu/2rG7vt7Kr7Wy16HBy6Ossru798vpy/yyu9DQoaMKZGllYWN0OjEKd2FycGZsOjAKd2FycHg6MAp3YXJweTowCml0ZW06MTkyOTIKZW5lbXlubzoyNTMzCmRlbmllZG1zZzq65KGruuShqwphbHJlYWR5bXNnOrrkoau65KGrCm9uZWJhdHRsZToxCk9WRVIKCk5FV0VWRU5UMToKRlJFRTpMVj43OSZFTkRFVj0xNzcmRU5ERVYhPTE3OCZJVEVNPTE5MjkyCldBUlA6MzAwMjIsNDMsNwpFdmVudF9Ob3c6MTc4CmVuZG1zZzq/psCyoauhq6Groauhq6Grv6bAsqGroauhq6GroauhqwpPVkVSCgpORVdFVkVOVDI6CkZSRUU6TFY+NzkmRU5ERVYhPTE3NyZFTkRFVj0xNzgmSVRFTT0xOTI5MgpXQVJQOjMwMDIyLDQzLDcKZW5kbXNnOr+mwLKhq6Groauhq6Groau/psCyoauhq6Groauhq6GrCk9WRVIKCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 18,3","x":18,"y":3,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30008,"x":39,"y":38}}]}
 interactives: []

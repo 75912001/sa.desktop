@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 30504
 npcs:
-  - {"id":3,"name":"巴那姆湖的看守者","x":10,"y":11,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"巴那姆湖的看守者","x":10,"y":11,"visual":{"type":"static","frame_id":5921},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m3.create","createBlockIndex":39,"createLine":509,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":83},"templateName":"npcgen_shop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_shop|file:genout/ss_30504_10_11","arguments":[{"kind":"file","path":"genout/ss_30504_10_11","resolved":true,"size":633,"sha256":"c58937e9590b5106529b300432ce8a166ef13b7c19b31cbbc7cd52968a1a8684","contentEncoding":"base64","contentBase64":"YnV5X3JhdGU6Mi4zCnNlbGxfcmF0ZTowLjE1CmJ1eV9tc2c6ytrT69e3x/O78LXEyMu007TLtdjTv7P2tcTLrrXEyPPU8wpzZWxsX21zZzrK2tPr17fH87vwtcTIy7TTtMu12NO/s/a1xMuutcTI89TzCm90aGVyX21zZzrE47rDCmhpbnRfbXNnOsfrtdjJz7XEwM/Iy7DvxOPXsNXi07+z9rXEy66howpzZWxsb25seV9tc2c6x+vE48PoyvbB97Sr1Nq0y7XYtcS5xcDPtKvLtaGjCm1haW5fbXNnOru206254sHZo6EKYnV5X21haW461eK49suuuvjKx9ewsM3Ex8S3uv7L+dO/s/a1xMuutcS2q873oaNcbtXiuPbKx9a709DV4sDvssXT0LXEtqvO96GjCnNlbGxfbWFpbjrV4sDvs/3By8uuuvjO3reowvTItMbky/u1xLarzvehowp3aGF0X21zZzrT0NK7uPa1xLuwoaK+zcTc17DI67rctuDLruC4oaMKc3RvbmVfbXNnOtCvtPi1xMeuzKu24Lb4zt63qML0tfShowpsZXZlbF9tc2c6tci8trK71+PS1Mq508PV4rj2y666+ApyZWFseV9tc2c61eLR+dXmtcS/ydLUwvCjv1xu1rvSqtK7tfTC5L7Nu+HGxsHRx+vQodDEyrnTwwppdGVtZnVsbF9tc2c6tcC+39LRvq3Mq7bgwcuhowpJdGVtTGlzdDoyNzA4CkxpbWl0SXRlbVR5cGU6CkxpbWl0SXRlbU5vOjI3MDgKc3BlY2lhbF9yYXRlOjEuNQpzcGVjaWFsX2l0ZW06CkVWRU5UCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 22,5","x":22,"y":5,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30503,"x":26,"y":34}}]}
   - {"id":2,"name":"传送格 22,19","x":22,"y":19,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":300,"x":388,"y":337}}]}
-interactives:
-  - {"id":4,"name":"","x":22,"y":5,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":22,"y":19,"visual":{"type":"none"}}
+interactives: []

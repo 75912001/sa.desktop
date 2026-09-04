@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 3404
 npcs:
-  - {"id":3,"name":"奇喀喀的肉店","x":15,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"奇喀喀的肉店","x":15,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":72,"createLine":886,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_3404_15_13","arguments":[{"kind":"file","path":"genout/lbis_3404_15_13","resolved":true,"size":348,"sha256":"c29b931f2d232c3058956d9c5052371e318bb1ac7ed5c069a138af30fa0b6115","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZToxLjAKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1CnNlbGxfbWFpbjq7ttOtwLS1vcbmv6a/prXEyOK16qGjXG7SqsL0xMS49sjixNijvwpvdGhlcl9tc2c6zOHKvizH6bGoLMn60uLI57rOCmhpbnRfbXNnOs7Sw8e087a8tKbA7b3PtPO/6bXEyOKhowpzZWxsb25seV9tc2c6ztLDx9a7wvLK1cjixreho1xu0qrC9MjiwvCjvwpzdG9uZV9tc2c6xOO1xMeuzKu24MHLoaMKcmVhbHlfbXNnOtXi0fm/ydLUwcvC8KO/CkxpbWl0SXRlbU5vOjEyMzQtMTI0OQpzcGVjaWFsX3JhdGU6MS4wCgoKCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 15,21","x":15,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3400,"x":47,"y":57}}]}
   - {"id":2,"name":"传送格 16,21","x":16,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3400,"x":48,"y":57}}]}
-interactives:
-  - {"id":4,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+interactives: []

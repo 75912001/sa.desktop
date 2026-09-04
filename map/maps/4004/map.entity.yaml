@@ -1,9 +1,9 @@
 format: sa-map-entity-v2
 map_id: 4004
 npcs:
-  - {"id":2,"name":"卡鲁它那的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"}}
+  - {"id":2,"name":"卡鲁它那的肉店","x":16,"y":13,"visual":{"type":"static","frame_id":5900},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":86,"createLine":1057,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":83},"templateName":"npcgen_shop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_shop|file:genout/ss_4004_16_13","arguments":[{"kind":"file","path":"genout/ss_4004_16_13","resolved":true,"size":755,"sha256":"d16a2e863c62aee95219320cbd94ad28748a9e550eeca7567adaf446a6054b5a","contentEncoding":"base64","contentBase64":"YnV5X3JhdGU6MS4wCnNlbGxfcmF0ZToxLjAKYnV5X21zZzrC8iy5usLyLLjQ0LvE+ixrYXUsYnV5LG1lbnUs0LvQuyzC8rarzvcKc2VsbF9tc2c6wvS2q873LML0LHNlbGwsdXJ1Cm90aGVyX21zZzrX7r38yOe6zqO/CmhpbnRfbXNnOsjitcTC8sL00rLS0b6tv6rKvMHL4LihowpzZWxsb25seV9tc2c6sqKyu8rH16jDxcrVwvK2q873tcQKbWFpbl9tc2c6u7bTrbniwdmjoQpidXlfbWFpbjrO0rXEyOK2vMrHvqvRobrDyOJcbr72tqjSqsTE0ru49sHLwvCjvwpzZWxsX21haW46xMfDtKGixOPSqsL0xMS49sjixNijvwp3aGF0X21zZzq/ydLUwvK8uLj2xNijvwpzdG9uZV9tc2c6y/mz1r3w0tHC+gpsZXZlbF9tc2c6tci8trK71+PS1Mq508PEx7j2oaMKcmVhbHlfbXNnOtXmtcTC8KO/o7+jvwppdGVtZnVsbF9tc2c6sru6w9Liy7yhorXAvt/S0b6twvrBywpJdGVtTGlzdDoyMzQ0LTIzNDcKTGltaXRJdGVtTm86MTIzNC0xMjQ5LDE2MTItMTYxNywxNjQyLTE2NDcsMTY4NC0xNjg5LDE3MDgtMTcxMywxNzYyLTE3NzMsMTg0Ni0xODUxLDE4NjQtMTg2OSwxODgyLTE4ODcsMTkwMC0xOTA1LDE5MzAtMTk0MSwxOTkwLTIwMDEsMjAxNC0yMDE5LDIwNDQtMjA0OSwyMDYyLTIwNjcsMjEzNC0yMTM5LDIyMDAtMjIwNSwyMjEyLTIyMjMsMjIzMC0yMjM1LDIyNDgtMjI1MywyMzIwLTIzMjUsMjM0NC0yMzQ3LDE5Mjg1LTE5NjAyLDE3MzItMTczNywxNzk4LTE4MDMKc3BlY2lhbF9yYXRlOjAuOApzcGVjaWFsX2l0ZW06MjM0NC0yMzQ3CgoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 11,17","x":11,"y":17,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":4000,"x":103,"y":45}}]}
-interactives:
-  - {"id":3,"name":"","x":15,"y":21,"visual":{"type":"none"}}
-  - {"id":4,"name":"","x":16,"y":21,"visual":{"type":"none"}}
+  - {"destinations":[{"condition":"always","target":{"map_id":4000,"x":76,"y":47}}],"id":3,"name":"传送格 15,21","selection":"first_match","trigger":"step","x":15,"y":21}
+  - {"destinations":[{"condition":"always","target":{"map_id":4000,"x":77,"y":47}}],"id":4,"name":"传送格 16,21","selection":"first_match","trigger":"step","x":16,"y":21}
+interactives: []

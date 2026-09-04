@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7106
-npcs: []
+npcs:
+  - {"id":7,"name":"青年","x":5,"y":14,"visual":{"type":"static","frame_id":243403},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"eden2/delta/citizen.create","createBlockIndex":4,"createLine":56,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:eden2/delta/citizen05","arguments":[{"kind":"file","path":"eden2/delta/citizen05","resolved":true,"size":333,"sha256":"9a97b403197ed3fd013cd96ab54488a2cdb2a51b5b89ac394652083b3ccc7aaa","contentEncoding":"base64","contentBase64":"Tm9tYWxNYWluTXNnOtLUx7C30bb7zKnNxbOk1Nq1xMqxuvLE3L34yOvVvcq/zcXKx8SqtPO1xMjZ0qvguKOhLMTHyrG68tLyzqrT0NW9yr/NxbXEsaO7pKOstPO80ra8yfq77rXDuty6w6OsyrLDtLilwdK22cbvyr/NxbXEo6y4+bG+vs2yu7fF1NrR28DvxNijoSzWu8rHz9bU2rXE1b3Kv83FzsrM4ru51ea24MTYoa2hrQoKI7Xa0ru0ztP2vPvN5rzSCkV2ZW50Tm86LTEKVFlQRTpNRVNTQUdFCkVWRU5UOkxWPjEwMCZFTkRFVj04MSZFTkRFVj0xMDQKTm9tYWxXaW5kb3dNc2c6zKu6w8HLo6zVvcq/zcXT1s3FveHG8MC0wcujodXi0fnX087Sw8fD8dbavs23xdDEtuDBy6OhCkV2ZW50RW5k"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 3,1","x":3,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7107,"x":12,"y":29}}]}
   - {"id":2,"name":"传送格 4,1","x":4,"y":1,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7107,"x":13,"y":29}}]}

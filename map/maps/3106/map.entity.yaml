@@ -1,10 +1,8 @@
 format: sa-map-entity-v2
 map_id: 3106
 npcs:
-  - {"id":3,"name":"塔姆塔姆的村长","x":18,"y":20,"visual":{"type":"static","frame_id":5846},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"塔姆塔姆的村长","x":18,"y":20,"visual":{"type":"static","frame_id":5846},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 TownPeople","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop_m2.create","createBlockIndex":37,"createLine":461,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":191},"templateName":"npcgen_man","functionset":"TownPeople","callbacks":{},"enemy":"npcgen_man|file:genout/msg_3106_18_20","arguments":[{"kind":"file","path":"genout/msg_3106_18_20","resolved":true,"size":133,"sha256":"04b387f87dcdcb6194ca62023d8490a46fe982ec0de4467e4e91f9c3c7d2d70f","contentEncoding":"base64","contentBase64":"u7bTrcC0tb3L/sS3y/7Et7XEtOXXr6OhLMv+xLfL/sS3yse808Kzv6i1utfusbG2y7XEtOXXr6Gj1eLA78zsxvi6w7XEyrG68qOsv8nS1L+0tb3I+MS3vKq2+7Tl4KGjoSzO0s+jzfvE47/J0tSw79ehztLDx7TlxNrJ+rKhtcTIy6GtCg=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 10,20","x":10,"y":20,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":59,"y":62}}]}
   - {"id":2,"name":"传送格 10,21","x":10,"y":21,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":3100,"x":59,"y":63}}]}
-interactives:
-  - {"id":4,"name":"","x":10,"y":20,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":10,"y":21,"visual":{"type":"none"}}
+interactives: []

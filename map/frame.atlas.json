@@ -4,7 +4,7 @@
   "bucket_size": 10000,
   "padding": 2,
   "border": 1,
-  "frame_count": 45949,
+  "frame_count": 53615,
   "sheets": [
     {
       "type": "map",
@@ -566,6 +566,72 @@
       "frame_count": 384,
       "image": "atlas/npc/420000-429999/page.000.png",
       "sheet": "atlas/npc/420000-429999/page.000.tpsheet"
+    },
+    {
+      "type": "npc_patch",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 0,
+      "frame_count": 904,
+      "image": "atlas/npc_patch/000000-499999/page.000.png",
+      "sheet": "atlas/npc_patch/000000-499999/page.000.tpsheet"
+    },
+    {
+      "type": "npc_patch",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 1,
+      "frame_count": 1978,
+      "image": "atlas/npc_patch/000000-499999/page.001.png",
+      "sheet": "atlas/npc_patch/000000-499999/page.001.tpsheet"
+    },
+    {
+      "type": "npc_direction_patch",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 0,
+      "frame_count": 1372,
+      "image": "atlas/npc_direction_patch/000000-499999/page.000.png",
+      "sheet": "atlas/npc_direction_patch/000000-499999/page.000.tpsheet"
+    },
+    {
+      "type": "npc_direction_patch",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 1,
+      "frame_count": 989,
+      "image": "atlas/npc_direction_patch/000000-499999/page.001.png",
+      "sheet": "atlas/npc_direction_patch/000000-499999/page.001.tpsheet"
+    },
+    {
+      "type": "npc_direction_patch_v2",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 0,
+      "frame_count": 1119,
+      "image": "atlas/npc_direction_patch_v2/000000-499999/page.000.png",
+      "sheet": "atlas/npc_direction_patch_v2/000000-499999/page.000.tpsheet"
+    },
+    {
+      "type": "npc_direction_patch_v2",
+      "bucket": [
+        0,
+        499999
+      ],
+      "page": 1,
+      "frame_count": 1304,
+      "image": "atlas/npc_direction_patch_v2/000000-499999/page.001.png",
+      "sheet": "atlas/npc_direction_patch_v2/000000-499999/page.001.tpsheet"
     }
   ]
 }

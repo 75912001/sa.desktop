@@ -1,12 +1,10 @@
 format: sa-map-entity-v2
 map_id: 32007
 npcs:
-  - {"id":7,"name":"漆黑的储存点","x":27,"y":52,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"}}
+  - {"id":7,"name":"漆黑的储存点","x":27,"y":52,"visual":{"type":"static","frame_id":4752},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 SavePoint","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/sp.create","createBlockIndex":18,"createLine":223,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":73},"templateName":"npcgen_savepoint","functionset":"SavePoint","callbacks":{},"enemy":"npcgen_savepoint|file:genout/sp_32007_27_52","arguments":[{"kind":"file","path":"genout/sp_32007_27_52","resolved":true,"size":322,"sha256":"8bfd6d69be8f930b36d9ab4f07e161a03306d8b248e06ddc20e5e5e12b09eb34","contentEncoding":"base64","contentBase64":"SUQ6MzEKQm9ybjozMjAwNywyNiw1MgpOb21hbE1zZzolc9LRvq28x8K8wcujrNauuvPSssfrvNPTzeC4o6EKUmVxdWVzdE1zZzq4+M7S0ru49rzTsaa48bb3us2yvMKzttm1xMjiXG7O0r7NsO/E47zHwryho1xuxOPSqrzM0PjQwrXEwsOzzLXEu7Bcbsjnufuyu9e8sbjSu9CptqvO98rHw7vT0LDst6i8x8K8tcTguKOhCk9rTXNnOrrDwLKjodLUuvPE477Nv8nS1NfU08m9+LP2wcuho1xuus3O0su1u7C1xLuwz8K0zsTjXG6+zb/J0tS1x8jrwcvguKOhClJlYWx5TXNnOsTHvNOxprjxtve6zbK8wrO22bXEyOLO0r7NytXPwsHLo6EKR2V0SXRlbToyMjA1KjEmMTg4NyoxCg=="}]}}}]}
+  - {"id":8,"name":"护士","x":27,"y":54,"visual":{"type":"static","frame_id":5905},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WindowHealer","enabled":false,"config":{"legacy":{"source":{"createFile":"giiru/event/sikkoku/sikkoku.create","createBlockIndex":7,"createLine":100,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":43},"templateName":"npcgen_winhealer","functionset":"WindowHealer","callbacks":{},"enemy":"npcgen_winhealer|1|4.0|6.0|1","arguments":[{"kind":"inline","value":"1"},{"kind":"inline","value":"4.0"},{"kind":"inline","value":"6.0"},{"kind":"inline","value":"1"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 29,4","x":29,"y":4,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32006,"x":13,"y":56}}]}
   - {"id":2,"name":"传送格 6,23","x":6,"y":23,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32008,"x":4,"y":38}}]}
   - {"id":3,"name":"传送格 55,55","x":55,"y":55,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32008,"x":49,"y":8}}]}
-interactives:
-  - {"id":4,"name":"","x":29,"y":4,"visual":{"type":"none"}}
-  - {"id":5,"name":"","x":55,"y":55,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":6,"y":23,"visual":{"type":"none"}}
+interactives: []

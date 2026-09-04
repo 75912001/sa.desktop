@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 7116
 npcs:
-  - {"id":3,"name":"塔耳塔的肉店","x":8,"y":5,"visual":{"type":"static","frame_id":242351},"movement":{"type":"fixed"}}
+  - {"id":3,"name":"塔耳塔的肉店","x":8,"y":5,"visual":{"type":"static","frame_id":242351},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ItemShop","enabled":false,"config":{"legacy":{"source":{"createFile":"genout/shop.create","createBlockIndex":7,"createLine":91,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":92},"templateName":"npcgen_limitshop","functionset":"ItemShop","callbacks":{},"enemy":"npcgen_limitshop|file:genout/lbis_7116_8_5","arguments":[{"kind":"file","path":"genout/lbis_7116_8_5","resolved":true,"size":332,"sha256":"fbfcbd4aa516581c521b985d09281fb29f37ea7796ea6903a8f40d83cb8e2bc0","contentEncoding":"base64","contentBase64":"TElNSVRTSE9QCnNlbGxfcmF0ZTowLjcKbWFpbl9tc2c6u7bTrbniwdmjoQpidXlfbXNnOsLyLLm6wvIsuNDQu8T6LGthdSxidXksbWVudSzQu9C7LMLytqvO9wpzZWxsX21zZzrC9LarzvcswvQsc2VsbCx1cnUKc2VsbF9tYWluOtKqwvTEx7/pyOK4+M7SxNijv1xuCm90aGVyX21zZzqwtcq+LL6wxvjKxyzI4ixuaWt1CmhpbnRfbXNnOs/W1Nq808PLterEvLyv1tAKc2VsbG9ubHlfbXNnOtXiwO/Kx9a7wvLK1bXE16jDxbXqoaNcbgpzdG9uZV9tc2c6xPqz1tPQtcS98Meuuf224MHL4KGjoQpyZWFseV9tc2c61eLR+b7Nv8nS1MHLwvCjvwpMaW1pdEl0ZW1ObzoxMjM0LTEyNDkKCgoKCgo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 6,14","x":6,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":9,"y":14}}]}
   - {"id":2,"name":"传送格 7,14","x":7,"y":14,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":7111,"x":10,"y":14}}]}

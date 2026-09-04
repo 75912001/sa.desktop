@@ -1,7 +1,7 @@
 format: sa-map-entity-v2
 map_id: 30605
-npcs: []
+npcs:
+  - {"id":2,"name":"里昂蛙王","x":7,"y":9,"direction":7,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":7,"action":3,"duration_ms":1000,"loop":true,"frames":[179213,179214,179215,179216,179217,179218]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 NPCEnemy","enabled":false,"config":{"legacy":{"source":{"createFile":"king/event69_alpha.create","createBlockIndex":3,"createLine":43,"matchConfidence":"exact","templateFile":"king/event69_5.template","templateLine":3},"templateName":"event69_5","functionset":"NPCEnemy","callbacks":{},"enemy":"event69_5|file:king/event69_5.arg","arguments":[{"kind":"file","path":"king/event69_5.arg","resolved":true,"size":373,"sha256":"f554816d734187035825a3301510a6ea583fe2e052189cf7308aba8036645fe8","contentEncoding":"base64","contentBase64":"ZW50eXBlOjIKYXNrYmF0dGxlbXNnMTq4w8vAtcTIy8Dgo6zNtcHLztK1xLarzve7ubjSu9jAtKO/CmFza2JhdHRsZW1zZzI6vfHM7Lj4ztK0/rW9wcujrNK7tqjSqrrDusO9zNG1xOOjoQpzdGFydG1zZzq/tM7S1PXDtNDewO3E48PH1eLQqcjLwOCjoQpkaWVhY3Q6MQp3YXJwZmw6MzA2MDcKd2FycHg6Nwp3YXJweToxMQplbmRtc2c6ztKyu7jK0MSwoaOhoa0KaXRlbToxOTYyMgplbmVteW5vOjE2ODUsMTY4MSwxNjgxLDE2ODEsMTY4MSwxNjgxLDE2ODEsMTY4MSwxNjgxLDE2ODEKZGVuaWVkbXNnOtXiwO+yu8rHxOPDx8jLwOC4w8C0tcS12Le9o6y/7Ln2o6EKYWxyZWFkeW1zZzq1yM7SveK+9tXiyLrIy8DguvPC7cnPvs3C1rW9xOOjoQpvbmViYXR0bGU6MQ=="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 7,24","x":7,"y":24,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":30604,"x":20,"y":53}}]}
-interactives:
-  - {"id":2,"name":"","x":7,"y":24,"visual":{"type":"none"}}
+interactives: []

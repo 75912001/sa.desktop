@@ -1,13 +1,10 @@
 format: sa-map-entity-v2
 map_id: 32002
-npcs: []
+npcs:
+  - {"id":5,"name":"考古家","x":4,"y":23,"direction":3,"visual":{"type":"animation_set","default_action_index":0,"actions":[{"direction":3,"action":3,"duration_ms":800,"loop":true,"frames":[92336,92337,92338,92337]}]},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 ExChangeMan","enabled":false,"config":{"legacy":{"source":{"createFile":"giiru/event/sikkoku/sikkoku.create","createBlockIndex":0,"createLine":8,"matchConfidence":"exact","templateFile":"jaruga/event/event.template","templateLine":3},"templateName":"changeevent","functionset":"ExChangeMan","callbacks":{},"enemy":"changeevent|file:giiru/event/sikkoku01","arguments":[{"kind":"file","path":"giiru/event/sikkoku01","resolved":true,"size":851,"sha256":"daabd416d1454435829f9a0a6e55370f9041a7326de65ba01ccd433e24cfc2b1","contentEncoding":"base64","contentBase64":"IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMNCiPG4bratcS2tL/fICAxNsKlvbLK9rSry7W1xE5QQyAgICAgICAgICAgICAgICAgICAgICAgICAgICAjDQojIAkJCQkgICAgICAgICAgICAgILi61PDIy6O6zvfW8SMNCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjDQojIyO9ssr2tKvLtbXETlBDtcTJ6LaoDQoNCkV2ZW50Tm86LTENClRZUEU6TUVTU0FHRQ0KRVZFTlQ6TFY+MCZJVEVNPTI3NzENCk5vbWFsV2luZG93TXNnOlxu1eK49srAvefU2rzGx6fE6sewo6zTtdPQ2+e2yLXEzsTD91xuvLzK9bei1bm1vbTvwcvX7tvns7Fcbr/JysejrNTaxMfNrMqxyKvKwL3ntcTX1Mi7zu9cboVcvLi69ba8seSzycHL6oPRttXikuex+cDktcTO79bKXG7X1Mi7tcTV5sDtv6rKvNbwvaWxwLzsXG62+LTzuqO4+sK9tdjSsrHks8m7xM7f0rvGrKGjDQpFdmVudEVuZA0KDQoNCkV2ZW50Tm86LTENClRZUEU6TUVTU0FHRQ0KRVZFTlQ6TFY+MCZJVEVNIT0yNzcxDQpOb21hbFdpbmRvd01zZzogXG7V4rj2ysC959TavMbHp8Tqx7CjrNO109Db57bItcTOxMP3XG68vMr1t6LVubW9tO/By9fu2+ezsVxuv8nKx6Os1NrEx82syrHIq8rAvee1xNfUyLvO71xuhVy8uLr1tryx5LPJwcvqg9G21eKS57H5wOS1xM7v1spcbtfUyLu1xNXmwO2/qsq81vC9pbHAvOxcbrb4tPO6o7j6wr212NKyseSzybvEzt/Su8asoaNcblxu1eK+zcrHxOO98czsnVC1vbXEysK1xNakvt2how0KR2V0SXRlbToyNzcxDQpJdGVtRnVsbE1zZzpcblxuxOPJ7cnPtqvO98yrtuDBy1zL+dLU17Cyu8/Cxbahow0KRXZlbnRFbmQNCg0KDQo="}]}}}]}
 warps:
   - {"id":1,"name":"传送格 42,13","x":42,"y":13,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32001,"x":38,"y":12}}]}
   - {"id":2,"name":"传送格 53,34","x":53,"y":34,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32003,"x":53,"y":33}}]}
   - {"id":3,"name":"传送格 8,46","x":8,"y":46,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32001,"x":9,"y":46}}]}
   - {"id":4,"name":"传送格 6,54","x":6,"y":54,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":32001,"x":7,"y":53}}]}
-interactives:
-  - {"id":5,"name":"","x":42,"y":13,"visual":{"type":"none"}}
-  - {"id":6,"name":"","x":8,"y":46,"visual":{"type":"none"}}
-  - {"id":7,"name":"","x":6,"y":54,"visual":{"type":"none"}}
-  - {"id":8,"name":"","x":53,"y":34,"visual":{"type":"none"}}
+interactives: []

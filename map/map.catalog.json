@@ -752,6 +752,12 @@
       "width": 50
     },
     {
+      "display_name": "猜谜三兄弟的家１２楼",
+      "height": 50,
+      "map_id": 830,
+      "width": 50
+    },
+    {
       "display_name": "猜谜三兄弟的家１楼",
       "height": 50,
       "map_id": 831,
@@ -848,9 +854,21 @@
       "width": 50
     },
     {
+      "display_name": "精神结界[地]",
+      "height": 50,
+      "map_id": 902,
+      "width": 50
+    },
+    {
       "display_name": "精神结界[水]",
       "height": 50,
       "map_id": 903,
+      "width": 50
+    },
+    {
+      "display_name": "精神结界[水]",
+      "height": 50,
+      "map_id": 904,
       "width": 50
     },
     {
@@ -860,9 +878,21 @@
       "width": 50
     },
     {
+      "display_name": "精神结界[火]",
+      "height": 50,
+      "map_id": 906,
+      "width": 50
+    },
+    {
       "display_name": "精神结界[风]",
       "height": 50,
       "map_id": 907,
+      "width": 50
+    },
+    {
+      "display_name": "精神结界[风]",
+      "height": 50,
+      "map_id": 908,
       "width": 50
     },
     {
@@ -3112,6 +3142,12 @@
     {
       "display_name": "迷雾森林",
       "height": 100,
+      "map_id": 7449,
+      "width": 100
+    },
+    {
+      "display_name": "迷雾森林",
+      "height": 100,
       "map_id": 7450,
       "width": 100
     },
@@ -3192,6 +3228,12 @@
       "height": 18,
       "map_id": 7463,
       "width": 18
+    },
+    {
+      "display_name": "广冷宫",
+      "height": 50,
+      "map_id": 7499,
+      "width": 50
     },
     {
       "display_name": "瑞尔亚斯之都",
@@ -3287,6 +3329,12 @@
       "display_name": "民房",
       "height": 30,
       "map_id": 7516,
+      "width": 30
+    },
+    {
+      "display_name": "民房",
+      "height": 30,
+      "map_id": 7517,
       "width": 30
     },
     {
@@ -3749,6 +3797,12 @@
       "display_name": "沉睡洞窟-中三",
       "height": 100,
       "map_id": 8126,
+      "width": 100
+    },
+    {
+      "display_name": "黄泉之境底层",
+      "height": 100,
+      "map_id": 8127,
       "width": 100
     },
     {
@@ -7740,6 +7794,162 @@
       "height": 50,
       "map_id": 61120,
       "width": 50
+    },
+    {
+      "display_name": "测试[人龙系][1]",
+      "height": 64,
+      "map_id": 80000,
+      "width": 64
+    },
+    {
+      "display_name": "测试[人龙系][2]",
+      "height": 64,
+      "map_id": 80001,
+      "width": 64
+    },
+    {
+      "display_name": "测试[老虎系]",
+      "height": 64,
+      "map_id": 80010,
+      "width": 64
+    },
+    {
+      "display_name": "测试[暴龙系]",
+      "height": 64,
+      "map_id": 80020,
+      "width": 64
+    },
+    {
+      "display_name": "测试[加美系]",
+      "height": 64,
+      "map_id": 80030,
+      "width": 64
+    },
+    {
+      "display_name": "测试[乌力系]",
+      "height": 64,
+      "map_id": 80040,
+      "width": 64
+    },
+    {
+      "display_name": "测试[布伊系]",
+      "height": 64,
+      "map_id": 80050,
+      "width": 64
+    },
+    {
+      "display_name": "测试[乌宝宝系]",
+      "height": 64,
+      "map_id": 80060,
+      "width": 64
+    },
+    {
+      "display_name": "测试[大舌头系]",
+      "height": 64,
+      "map_id": 80070,
+      "width": 64
+    },
+    {
+      "display_name": "练级1-10",
+      "height": 64,
+      "map_id": 90001,
+      "width": 64
+    },
+    {
+      "display_name": "练级10-20",
+      "height": 64,
+      "map_id": 90010,
+      "width": 64
+    },
+    {
+      "display_name": "练级20-30",
+      "height": 64,
+      "map_id": 90020,
+      "width": 64
+    },
+    {
+      "display_name": "练级30-40",
+      "height": 64,
+      "map_id": 90030,
+      "width": 64
+    },
+    {
+      "display_name": "练级40-50",
+      "height": 64,
+      "map_id": 90040,
+      "width": 64
+    },
+    {
+      "display_name": "练级50-60",
+      "height": 64,
+      "map_id": 90050,
+      "width": 64
+    },
+    {
+      "display_name": "练级60-70",
+      "height": 64,
+      "map_id": 90060,
+      "width": 64
+    },
+    {
+      "display_name": "练级70-80",
+      "height": 64,
+      "map_id": 90070,
+      "width": 64
+    },
+    {
+      "display_name": "练级80-90",
+      "height": 64,
+      "map_id": 90080,
+      "width": 64
+    },
+    {
+      "display_name": "练级90-100",
+      "height": 64,
+      "map_id": 90090,
+      "width": 64
+    },
+    {
+      "display_name": "练级100-110",
+      "height": 64,
+      "map_id": 90100,
+      "width": 64
+    },
+    {
+      "display_name": "练级110-120",
+      "height": 64,
+      "map_id": 90110,
+      "width": 64
+    },
+    {
+      "display_name": "练级120-130",
+      "height": 64,
+      "map_id": 90120,
+      "width": 64
+    },
+    {
+      "display_name": "练级130-140",
+      "height": 64,
+      "map_id": 90130,
+      "width": 64
+    },
+    {
+      "display_name": "任务[阿布洞窟地下7楼守护者]",
+      "height": 64,
+      "map_id": 1000701,
+      "width": 64
+    },
+    {
+      "display_name": "任务[卡坦的愿望][1]",
+      "height": 64,
+      "map_id": 1000702,
+      "width": 64
+    },
+    {
+      "display_name": "任务[卡坦的愿望][2]",
+      "height": 64,
+      "map_id": 1000703,
+      "width": 64
     }
   ]
 }

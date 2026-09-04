@@ -1,6 +1,7 @@
 format: sa-map-entity-v2
 map_id: 60075
-npcs: []
+npcs:
+  - {"id":10,"name":"库沙达","x":40,"y":40,"visual":{"type":"static","frame_id":300908},"movement":{"type":"fixed"},"functionOptions":[{"optionId":1,"functionId":20,"name":"原版 WarpMan","enabled":false,"config":{"legacy":{"source":{"createFile":"sa50/dodo/dodo.create","createBlockIndex":12,"createLine":160,"matchConfidence":"exact","templateFile":"genout/npcgen.template","templateLine":111},"templateName":"npcgen_warpman","functionset":"WarpMan","callbacks":{},"enemy":"npcgen_warpman|file:sa50/dodo/dodowarp5.arg","arguments":[{"kind":"file","path":"sa50/dodo/dodowarp5.arg","resolved":true,"size":363,"sha256":"c6f2304c877df9eb13a3143172181f5d2229fd9a0ff658ae55c91015679471a7","contentEncoding":"base64","contentBase64":"TkVXV0FSUE1BTgoKIyMjIyCx6sirsrvV/ci3o6yyu8DtICMjIyMKTk9GUkVFCldBUlA6MCwwLDAKRlJFRTpMVj4wCk5vbWFsTXNnOs7S0MSwrrXEsanB+rG7sKK5yLDOuPjXpdffwcujrMutv8nS1LDvztLV0rvYwLTO0tbY1tjT0MnNoaMKUGFydHlNc2c6Ck9WRVIKCiMjI7/iybO079autKvLzcjLIyMjClRBTEtFVkVOVDEKV0FSUDo2MDA3Niw1NCw3OApGUkVFOkxWPjg5JkVOREVWPTQmRU5ERVY9ODEmTk9XRVY9MTI1JklURU09MTQ4MSZJVEVNPTI0MTQKRnJlZU1zZzrf16O/o6HE48ntyc+50rXEucfNt8rHLi4uLi4uLi4uLi4uLszssKGjodStwLTE49LRvq2w0cv8ybG19MHLo6HMq7/JtvHBy6Osv7TO0tT1w7S9zNG1xOOjoQpPVkVSCgoK"}]}}}]}
 warps:
   - {"id":1,"name":"传送格 61,6","x":61,"y":6,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":708,"x":71,"y":51}}]}
   - {"id":2,"name":"传送格 40,27","x":40,"y":27,"trigger":"step","selection":"first_match","destinations":[{"condition":"always","target":{"map_id":60075,"x":40,"y":33}}]}
