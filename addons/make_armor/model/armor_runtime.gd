@@ -4,6 +4,7 @@ extends RefCounted
 
 const Proto := preload("res://proto/sa.pb.gd")
 const DEFAULT_OUTPUT_PATH := "res://config/item.equipment.yaml"
+const DEFAULT_ACCESSORY_OUTPUT_PATH := "res://../server/config/item.accessory.yaml"
 const ID_MIN := Proto.AssetIDRange.AssetIDRange_Item_Equipment_Start
 const ID_MAX := Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start - 1
 const TEXT_FIELDS := ["name", "secretname", "effectstring"]
@@ -25,15 +26,25 @@ const RANGE_FIELDS := [
     "poison", "paralysis", "sleep", "stone", "drunk", "confusion", "critical",
 ]
 const HEADER := "# 装备配置, 由 Godot make_armor 导出.\n# 仅包含已发布记录, 请在装备插件中编辑并重新导出.\n"
+const ACCESSORY_HEADER := "# 首饰配置, 由 Godot make_armor 导出.\n# 仅包含已发布首饰, accessory_type 使用协议 AccessoryType.\n"
 
 # 原版 ID 只供追溯. 现代 ID 使用协议中装备段的非武器部分, 不占用武器插件的区间.
-static func modern_id_error(value) -> String:
+static func modern_id_error(value, record: Dictionary = {}) -> String:
     if value == null:
         return ""
     if value is not int:
         return "现代装备 ID 必须填写整数或留空."
     if int(value) < ID_MIN or int(value) > ID_MAX:
         return "现代装备 ID 必须位于 %d-%d." % [ID_MIN, ID_MAX]
+    if MakeArmorCatalog.is_accessory_record(record):
+        var accessory_type := int(record.get("accessoryType", 0))
+        if not AccessoryRules.is_valid(accessory_type):
+            return "请先确认首饰类型, 再填写该类型的现代装备 ID."
+        if not AccessoryRules.matches_id(accessory_type, int(value)):
+            var bounds := AccessoryRules.id_range(accessory_type)
+            return "%s ID 必须位于 %d-%d." % [AccessoryRules.type_name(accessory_type), bounds.x, bounds.y]
+    elif int(value) >= Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_Start and int(value) <= Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_End:
+        return "首饰 ID 区间仅供首饰记录使用."
     return ""
 
 # 发布要求最终图集已存在. 未打包 PNG 仍可编辑和保存为未发布资料, 不导出预览路径.
@@ -42,7 +53,12 @@ func get_publish_blockers(catalog: MakeArmorCatalog, record: Dictionary) -> Pack
     if catalog == null or record.is_empty():
         return PackedStringArray(["装备记录尚未加载."])
     var modern_id = record.get("modernId")
-    var id_error := modern_id_error(modern_id)
+    var id_error := modern_id_error(modern_id, record)
+    var type_error := MakeArmorCatalog.accessory_type_error(record)
+    if not type_error.is_empty():
+        blockers.append(type_error)
+    elif MakeArmorCatalog.is_accessory_record(record) and not AccessoryRules.is_valid(int(record.get("accessoryType", 0))):
+        blockers.append("请确认首饰类型: 耳环, 护身符, 戒指, 乐器, 手环或项链.")
     if modern_id == null:
         blockers.append("请填写现代装备 ID.")
     elif not id_error.is_empty():
@@ -84,7 +100,7 @@ func validate_published(catalog: MakeArmorCatalog) -> PackedStringArray:
     return errors
 
 # 编辑器和 CLI 共用同一份确定性输出, 按现代 ID 排序, 草稿和原版追溯字段留在目录中.
-func render(catalog: MakeArmorCatalog) -> Dictionary:
+func render(catalog: MakeArmorCatalog, accessory := false) -> Dictionary:
     if catalog == null:
         return {"error": "装备目录尚未加载."}
     var errors := validate_published(catalog)
@@ -92,14 +108,16 @@ func render(catalog: MakeArmorCatalog) -> Dictionary:
         return {"error": "已发布装备校验失败:\n" + "\n".join(errors)}
     var records: Array[Dictionary] = []
     for record in catalog.get_records():
-        if str(record.get("status", "draft")) == "published":
+        if str(record.get("status", "draft")) == "published" and MakeArmorCatalog.is_accessory_record(record) == accessory:
             records.append(record)
     records.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
         return int(left["modernId"]) < int(right["modernId"])
     )
     var entries: Dictionary = {}
-    var lines := PackedStringArray([HEADER.trim_suffix("\n"), "items:"])
-    lines.append("  equipment:%s" % (" {}" if records.is_empty() else ""))
+    var group := "accessory" if accessory else "equipment"
+    var header := ACCESSORY_HEADER if accessory else HEADER
+    var lines := PackedStringArray([header.trim_suffix("\n"), "items:"])
+    lines.append("  %s:%s" % [group, " {}" if records.is_empty() else ""])
     for record in records:
         var modern_id := int(record["modernId"])
         var values: Dictionary = record["values"]
@@ -111,6 +129,8 @@ func render(catalog: MakeArmorCatalog) -> Dictionary:
                 entry[field] = text_value
         entry["atlas"] = str(catalog.data["frames"][frame_id]["atlas"])
         entry["sprite"] = int(frame_id)
+        if accessory:
+            entry["accessory_type"] = int(record["accessoryType"])
         for field in INTEGER_FIELDS:
             var numeric_value := int(values.get(field, 0))
             if numeric_value != 0:
@@ -120,15 +140,15 @@ func render(catalog: MakeArmorCatalog) -> Dictionary:
         for field in entry:
             lines.append("      %s: %s" % [field, JSON.stringify(entry[field])])
     var text := "\n".join(lines) + "\n"
-    var parsed := parse(text)
-    var expected := {"items": {"equipment": entries}}
+    var parsed := parse(text, accessory)
+    var expected := {"items": {group: entries}}
     if parsed.has("error"):
         return parsed
     if parsed.get("data") != expected:
         return {"error": "装备导出数据重解析不一致, 已取消导出."}
     return {"text": text, "data": expected, "published": records.size()}
 
-func parse(text: String) -> Dictionary:
+func parse(text: String, accessory := false) -> Dictionary:
     var parsed = YAML.parse(text)
     if parsed.has_error():
         return {"error": "装备运行 YAML 解析失败: %s" % parsed.get_error()}
@@ -136,19 +156,23 @@ func parse(text: String) -> Dictionary:
     if root is not Dictionary or root.size() != 1 or root.get("items") is not Dictionary:
         return {"error": "装备运行配置必须包含 items 对象."}
     var items: Dictionary = root["items"]
-    if items.size() != 1 or items.get("equipment") is not Dictionary:
-        return {"error": "装备运行配置必须使用 items.equipment 分组."}
+    var group := "accessory" if accessory else "equipment"
+    if items.size() != 1 or items.get(group) is not Dictionary:
+        return {"error": "装备运行配置必须使用 items.%s 分组." % group}
     var seen_ids: Dictionary = {}
     # YAML 字典键允许由库返回数字文本, 与 ConfigItem 一样显式解析后检查 ID.
-    for raw_id in items["equipment"]:
+    for raw_id in items[group]:
         if (raw_id is not int and raw_id is not String) or not str(raw_id).is_valid_int():
             return {"error": "装备运行配置 ID 无效: %s" % str(raw_id)}
         var modern_id := int(raw_id)
-        if not modern_id_error(modern_id).is_empty() or seen_ids.has(modern_id):
-            return {"error": "装备运行配置 ID 越界或重复: %s" % str(raw_id)}
-        var entry = items["equipment"][raw_id]
+        var entry = items[group][raw_id]
         if entry is not Dictionary:
             return {"error": "装备运行配置条目必须是对象."}
+        var metadata := {"sheet": "首饰", "accessoryType": entry.get("accessory_type")} if accessory else {}
+        if accessory and not MakeArmorCatalog.accessory_type_error(metadata).is_empty():
+            return {"error": "首饰运行配置必须包含有效的 accessory_type."}
+        if not modern_id_error(modern_id, metadata).is_empty() or seen_ids.has(modern_id):
+            return {"error": "装备运行配置 ID 越界、重复或与类型不符: %s" % str(raw_id)}
         if entry.get("name") is not String or str(entry["name"]).strip_edges().is_empty():
             return {"error": "装备运行配置名称不能为空."}
         if entry.get("sprite") is not int or int(entry["sprite"]) <= 0:
@@ -162,7 +186,7 @@ func parse(text: String) -> Dictionary:
             elif field in INTEGER_FIELDS:
                 if entry[field] is not int:
                     return {"error": "装备运行配置 %s 必须为整数." % field}
-            elif field not in ["atlas", "sprite"]:
+            elif field not in ["atlas", "sprite"] and not (accessory and field == "accessory_type"):
                 return {"error": "装备运行配置包含未知字段: %s" % field}
         var errors := _value_errors(entry)
         if not errors.is_empty():

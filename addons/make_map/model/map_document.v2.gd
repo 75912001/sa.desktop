@@ -2,6 +2,8 @@
 class_name MakeMapDocumentV2
 extends RefCounted
 
+const Proto := preload("res://proto/sa.pb.gd")
+
 signal changed
 signal dirty_changed(dirty: bool)
 signal cell_value_changed(layer: int, coordinate: Vector2i, old_value: int, new_value: int)
@@ -21,6 +23,7 @@ var display_name := ""
 var width := 0
 var height := 0
 var default_position := Vector2i.ZERO
+var bgm_markers: Array = []
 var ground_frame_ids := PackedInt32Array()
 var building_frame_ids := PackedInt32Array()
 var behavior_layer := PackedInt32Array()
@@ -68,6 +71,9 @@ func load_project(path: String) -> Error:
     default_position = Vector2i(int(raw_default[0]), int(raw_default[1]))
     if not is_valid_coordinate(default_position):
         return _fail("地图工程默认坐标越界: %s" % path, ERR_INVALID_DATA)
+    var bgm_error := _load_bgm_markers(project.get("bgm_markers", []), path)
+    if bgm_error != OK:
+        return bgm_error
     var entity_name := str(project.get("entities", "map.entity.yaml")).get_file()
     var error := _load_entity_yaml(path.path_join(entity_name))
     if error != OK:
@@ -103,6 +109,7 @@ func create_empty(
     blocked_bits.resize((cell_count + 7) >> 3)
     blocked_bits.fill(0)
     entities = {&"npcs": [], &"warps": [], &"interactives": []}
+    bgm_markers = []
     project_dir = ""
     _rebuild_entity_index()
     _mark_dirty()
@@ -242,6 +249,10 @@ func replace_entities(snapshot: Dictionary, mark_as_dirty: bool = true) -> Error
             var coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
             if entity_id <= 0 or seen_ids.has(entity_id) or not is_valid_coordinate(coordinate):
                 return _fail("实体快照包含重复 ID 或非法坐标: id=%d" % entity_id, ERR_INVALID_DATA)
+            if group == &"npcs":
+                var function_error := _validate_npc_function_options(entity)
+                if function_error != OK:
+                    return function_error
             seen_ids[entity_id] = true
             (replacement[group] as Array).append(entity)
     entities = replacement
@@ -303,7 +314,7 @@ func save_project_as(path: String) -> Error:
     var entity_error := _write_text(path.path_join("map.entity.yaml"), _entity_yaml_text())
     if entity_error != OK:
         return entity_error
-    var project_text := "\n".join([
+    var project_lines := [
         "format: sa-map-project-v2",
         "map_id: %d" % map_id,
         "display_name: %s" % JSON.stringify(display_name),
@@ -312,8 +323,10 @@ func save_project_as(path: String) -> Error:
         "map_source: map.source.bin",
         "entities: map.entity.yaml",
         "default_position: [%d, %d]" % [default_position.x, default_position.y],
-        "",
-    ])
+    ]
+    project_lines.append_array(_bgm_markers_yaml_lines())
+    project_lines.append("")
+    var project_text := "\n".join(project_lines)
     var project_error := _write_text(path.path_join("map.project.yaml"), project_text)
     if project_error != OK:
         return project_error
@@ -365,6 +378,33 @@ func mark_clean() -> void:
         _dirty = false
         dirty_changed.emit(false)
 
+func _load_bgm_markers(raw_markers, path: String) -> Error:
+    if raw_markers is not Array:
+        return _fail("地图工程 BGM 标记必须是数组: %s" % path, ERR_INVALID_DATA)
+    var next_markers: Array = []
+    var seen: Dictionary = {}
+    for raw_marker in raw_markers as Array:
+        if raw_marker is not Array or raw_marker.size() != 4:
+            return _fail("地图工程 BGM 标记格式非法: %s" % path, ERR_INVALID_DATA)
+        var layer := str(raw_marker[0])
+        var coordinate := Vector2i(int(raw_marker[1]), int(raw_marker[2]))
+        var code := int(raw_marker[3])
+        var key := "%s:%d:%d" % [layer, coordinate.x, coordinate.y]
+        if (layer != "ground" and layer != "building") or not is_valid_coordinate(coordinate) or code < 40 or code > 55 or seen.has(key):
+            return _fail("地图工程 BGM 标记值非法或重复: %s" % str(raw_marker), ERR_INVALID_DATA)
+        seen[key] = true
+        next_markers.append([layer, coordinate.x, coordinate.y, code])
+    bgm_markers = next_markers
+    return OK
+
+func _bgm_markers_yaml_lines() -> Array[String]:
+    if bgm_markers.is_empty():
+        return ["bgm_markers: []"]
+    var lines: Array[String] = ["bgm_markers:"]
+    for marker in bgm_markers:
+        lines.append("  - [%s, %d, %d, %d]" % [str(marker[0]), int(marker[1]), int(marker[2]), int(marker[3])])
+    return lines
+
 func _load_entity_yaml(path: String) -> Error:
     var config := _load_yaml(path)
     if config.has("__error"):
@@ -393,11 +433,51 @@ func _validate_entity(group: StringName, entity: Dictionary, allowed_existing_id
     var coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
     if entity_id <= 0 or not is_valid_coordinate(coordinate):
         return _fail("实体 ID 或坐标非法: id=%d, coordinate=%s" % [entity_id, str(coordinate)], ERR_INVALID_DATA)
+    if group == &"npcs":
+        var function_error := _validate_npc_function_options(entity)
+        if function_error != OK:
+            return function_error
     for candidate_group in ENTITY_GROUPS:
         for raw_candidate in get_entities(candidate_group):
             var candidate_id := int((raw_candidate as Dictionary).get("id", 0))
             if candidate_id == entity_id and candidate_id != allowed_existing_id:
                 return _fail("地图内实体 ID 重复: %d" % entity_id, ERR_ALREADY_EXISTS)
+    return OK
+
+# functionOptions 是客户端展示与服务端执行共同使用的 NPC 选项声明. 这里只校验所有
+# 功能都必须遵守的稳定标识和基础结构; config 的业务字段由对应功能处理器继续校验.
+# LegacyUnverified只用于暂存原版证据, 必须保持禁用, 转换为明确功能契约后才能启用.
+func _validate_npc_function_options(entity: Dictionary) -> Error:
+    var npc_id := int(entity.get("id", 0))
+    var raw_options = entity.get("functionOptions", [])
+    if raw_options is not Array:
+        return _fail("NPC功能选项必须是数组: npc=%d" % npc_id, ERR_INVALID_DATA)
+    var seen_option_ids: Dictionary = {}
+    for option_index in range((raw_options as Array).size()):
+        var raw_option = (raw_options as Array)[option_index]
+        if raw_option is not Dictionary:
+            return _fail("NPC功能选项必须是对象: npc=%d index=%d" % [npc_id, option_index], ERR_INVALID_DATA)
+        var option := raw_option as Dictionary
+        if typeof(option.get("optionId")) != TYPE_INT:
+            return _fail("NPC功能选项optionId必须是整数: npc=%d index=%d" % [npc_id, option_index], ERR_INVALID_DATA)
+        var option_id := int(option["optionId"])
+        if option_id <= 0 or seen_option_ids.has(option_id):
+            return _fail("NPC功能选项optionId非法或重复: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
+        seen_option_ids[option_id] = true
+        if typeof(option.get("functionId")) != TYPE_INT:
+            return _fail("NPC功能选项functionId必须是整数: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
+        var function_id := int(option["functionId"])
+        if function_id <= int(Proto.NpcFunctionID.NpcFunctionID_Unspecified) or function_id >= int(Proto.NpcFunctionID.NpcFunctionID_Max):
+            return _fail("NPC功能选项functionId不受支持: npc=%d option=%d function=%d" % [npc_id, option_id, function_id], ERR_INVALID_DATA)
+        if typeof(option.get("enabled")) != TYPE_BOOL:
+            return _fail("NPC功能选项enabled必须是布尔值: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
+        var enabled := bool(option["enabled"])
+        if function_id == int(Proto.NpcFunctionID.NpcFunctionID_LegacyUnverified) and enabled:
+            return _fail("未验证的原版NPC功能不允许启用: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
+        if typeof(option.get("name")) != TYPE_STRING or str(option["name"]).strip_edges().is_empty():
+            return _fail("NPC功能选项名称不能为空: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
+        if option.get("config") is not Dictionary:
+            return _fail("NPC功能选项config必须是对象: npc=%d option=%d" % [npc_id, option_id], ERR_INVALID_DATA)
     return OK
 
 # Godot的JSON解析器将全部数字读取为float. 实体进入文档时统一恢复无小数部分的整数,

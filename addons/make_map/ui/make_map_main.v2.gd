@@ -3,6 +3,7 @@ class_name MakeMapMainV2
 extends Control
 
 const WORKSPACE_ROOT := "res://map"
+const SERVER_CONFIG_ROOT := "res://../server/config"
 const DEFAULT_MAP_ID := 2000
 const ENTITY_NAMES := {
     &"npcs": "NPC",
@@ -17,8 +18,11 @@ const TREE_KIND_GLOBAL_FRAME := "global_frame"
 var workspace: SaMapRuntimeV2
 var catalog := MakeMapFrameCatalogV2.new()
 var document := MakeMapDocumentV2.new()
+var server_scene := MakeMapServerSceneConfigV1.new()
+var save_transaction := MakeMapSceneSaveTransactionV1.new()
 var undo_redo := UndoRedo.new()
 var canvas: MakeMapCanvasV2
+var server_scene_panel: MakeMapServerScenePanelV1
 var workspace_label: Label
 var document_label: Label
 var coordinate_label: Label
@@ -55,6 +59,8 @@ func _ready() -> void:
     _build_interface()
     _build_new_map_dialog()
     _connect_document(document)
+    server_scene.changed.connect(_on_server_scene_changed)
+    server_scene.dirty_changed.connect(_on_server_scene_dirty_changed)
     canvas.set_catalog(catalog)
     canvas.set_document(document)
     _set_status("正在加载项目内 v2 地图工作区.")
@@ -227,23 +233,35 @@ func _build_inspector_panel() -> Control:
     _add_layer_toggle(visibility_grid, "阻挡", &"blocked", false)
     _add_layer_toggle(visibility_grid, "传送", &"warps", true)
     _add_layer_toggle(visibility_grid, "NPC", &"npcs", true)
-    _add_layer_toggle(visibility_grid, "交互物", &"interactives", true)
     _add_layer_toggle(visibility_grid, "网格", &"grid", false)
     _add_layer_toggle(visibility_grid, "建筑锚点", &"building_anchors", false)
     panel.add_child(HSeparator.new())
-    panel.add_child(_section_title("地图实体"))
+    var tabs := TabContainer.new()
+    tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    panel.add_child(tabs)
+    var entity_panel := VBoxContainer.new()
+    entity_panel.name = "地图实体"
+    entity_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    tabs.add_child(entity_panel)
+    var entity_split := VSplitContainer.new()
+    entity_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    entity_panel.add_child(entity_split)
+    var entity_list_panel := VBoxContainer.new()
+    entity_list_panel.custom_minimum_size.y = 135
+    entity_list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    entity_split.add_child(entity_list_panel)
     entity_type_picker = OptionButton.new()
     for group in MakeMapDocumentV2.ENTITY_GROUPS:
         entity_type_picker.add_item(ENTITY_NAMES[group])
         entity_type_picker.set_item_metadata(entity_type_picker.item_count - 1, group)
     entity_type_picker.item_selected.connect(_on_entity_type_selected)
-    panel.add_child(entity_type_picker)
+    entity_list_panel.add_child(entity_type_picker)
     entity_list = ItemList.new()
-    entity_list.custom_minimum_size.y = 135
+    entity_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
     entity_list.item_selected.connect(_on_entity_selected)
-    panel.add_child(entity_list)
+    entity_list_panel.add_child(entity_list)
     var entity_buttons := HBoxContainer.new()
-    panel.add_child(entity_buttons)
+    entity_list_panel.add_child(entity_buttons)
     _add_button(entity_buttons, "增加", _add_entity, "在当前选择格增加实体")
     _add_button(entity_buttons, "应用 JSON", _apply_entity_json, "校验并保存当前实体完整 JSON")
     _add_button(entity_buttons, "删除", _delete_entity, "删除当前实体")
@@ -251,7 +269,13 @@ func _build_inspector_panel() -> Control:
     entity_json_edit.placeholder_text = "选择实体后编辑完整 JSON 对象"
     entity_json_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
     entity_json_edit.custom_minimum_size.y = 220
-    panel.add_child(entity_json_edit)
+    entity_split.add_child(entity_json_edit)
+    server_scene_panel = MakeMapServerScenePanelV1.new()
+    server_scene_panel.name = "服务端场景"
+    server_scene_panel.build_interface()
+    server_scene_panel.generate_current_requested.connect(_save_project)
+    server_scene_panel.status_changed.connect(_set_status)
+    tabs.add_child(server_scene_panel)
     return panel
 
 func _build_new_map_dialog() -> void:
@@ -294,6 +318,11 @@ func _configure_workspace() -> void:
         _set_status(catalog.last_error, true)
         return
     workspace = loaded_workspace
+    var server_error := server_scene.configure(SERVER_CONFIG_ROOT)
+    if server_error != OK:
+        _set_status(server_scene.last_error, true)
+        return
+    server_scene_panel.configure(server_scene)
     workspace_label.text = "%s | maps=%d frames=%d pages=%d" % [WORKSPACE_ROOT, workspace.map_count, workspace.frame_count, workspace.atlas_page_count]
     workspace_label.tooltip_text = normalized
     canvas.set_catalog(catalog)
@@ -342,6 +371,11 @@ func _after_document_loaded(message: String) -> void:
     _rebuild_layer_frame_counts()
     _refresh_map_tree(palette_search.text)
     _refresh_entity_list()
+    var server_error := server_scene.load_current_map(document)
+    if server_error != OK:
+        _set_status(server_scene.last_error, true)
+        return
+    server_scene_panel.refresh()
     _on_document_changed()
     _on_coordinate_selected(document.default_position)
     _set_status(message)
@@ -374,16 +408,12 @@ func _create_new_map() -> void:
     _after_document_loaded("已创建 v2 空地图, 点击保存后写入工作区")
 
 func _save_project() -> void:
-    var error := document.save_project()
+    var error := save_transaction.save_current(document, workspace, server_scene)
     if error != OK:
-        _set_status(document.last_error, true)
-        return
-    var catalog_error := workspace.save_map_metadata(document.map_id, document.display_name, document.width, document.height)
-    if catalog_error != OK:
-        _set_status("地图文件已保存, 但 map.catalog.json 更新失败: %s" % error_string(catalog_error), true)
+        _set_status(save_transaction.last_error, true)
         return
     _refresh_map_tree(palette_search.text)
-    _set_status("v2 地图已保存到工作区.")
+    _set_status("地图工程、map.catalog.json和当前地图服务端配置已完成事务保存.")
 
 func _on_cell_edit_requested(layer: int, coordinate: Vector2i, value: int) -> void:
     if (layer == MakeMapDocumentV2.Layer.GROUND or layer == MakeMapDocumentV2.Layer.BUILDING) and value > 0 and not catalog.has_frame(value):
@@ -397,6 +427,7 @@ func _on_cell_edit_requested(layer: int, coordinate: Vector2i, value: int) -> vo
     undo_redo.add_undo_method(document.set_cell_value.bind(layer, coordinate, old_value))
     undo_redo.commit_action()
     _on_coordinate_selected(coordinate)
+
 
 func _refresh_map_tree(query: String = "") -> void:
     map_tree.clear()
@@ -626,6 +657,7 @@ func _add_entity() -> void:
     if group == &"npcs":
         entity["visual"] = {"type": "none"}
         entity["movement"] = {"type": "fixed"}
+        entity["functionOptions"] = []
     elif group == &"warps":
         entity["trigger"] = "step"
         entity["selection"] = "first_match"
@@ -714,6 +746,7 @@ func _on_value_picked(value: int) -> void:
     brush_spin.value = value
     _set_status("已取样: %d" % value)
 
+
 func _on_view_changed(value: float) -> void:
     zoom_label.text = "%d%%" % roundi(value * 100.0)
 
@@ -764,10 +797,18 @@ func _on_document_changed() -> void:
         document.map_id,
         document.width,
         document.height,
-        " *" if document.is_dirty() else "",
+        " *" if document.is_dirty() or server_scene.is_dirty() else "",
     ]
 
 func _on_document_dirty_changed(_dirty: bool) -> void:
+    _on_document_changed()
+
+func _on_server_scene_changed() -> void:
+    if canvas != null:
+        canvas.queue_redraw()
+    _on_document_changed()
+
+func _on_server_scene_dirty_changed(_dirty: bool) -> void:
     _on_document_changed()
 
 func _center_canvas() -> void:
@@ -777,14 +818,16 @@ func _undo() -> void:
     if undo_redo.has_undo():
         undo_redo.undo()
         _refresh_entity_list()
+        server_scene_panel.refresh()
 
 func _redo() -> void:
     if undo_redo.has_redo():
         undo_redo.redo()
         _refresh_entity_list()
+        server_scene_panel.refresh()
 
 func _autosave() -> void:
-    if document.is_dirty() and not document.project_dir.is_empty():
+    if (document.is_dirty() or server_scene.is_dirty()) and not document.project_dir.is_empty():
         _save_project()
 
 func _show_new_map_dialog() -> void:
@@ -807,6 +850,7 @@ func _add_layer_toggle(parent: Control, text: String, layer_name: StringName, en
     toggle.button_pressed = enabled
     toggle.toggled.connect(_on_layer_visibility_toggled.bind(layer_name))
     parent.add_child(toggle)
+    canvas.set_layer_visibility(layer_name, enabled)
 
 func _on_layer_visibility_toggled(enabled: bool, layer_name: StringName) -> void:
     canvas.set_layer_visibility(layer_name, enabled)

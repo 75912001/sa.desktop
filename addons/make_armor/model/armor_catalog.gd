@@ -131,11 +131,20 @@ func apply_values(key: String, values: Dictionary) -> Error:
     return apply_record(key, values, get_record(key).get("modernId"))
 
 # 现代 ID 与原表字段作为一次编辑提交, 避免 ID 校验失败后留下半次表单修改.
-func apply_record(key: String, values: Dictionary, modern_id) -> Error:
+func apply_record(key: String, values: Dictionary, modern_id, accessory_type = null) -> Error:
     var record := get_record(key)
     if record.is_empty():
         return _fail("装备记录不存在: %s" % key, ERR_DOES_NOT_EXIST)
-    var id_error := MakeArmorRuntime.modern_id_error(modern_id)
+    var candidate := record.duplicate(true)
+    candidate["values"] = values.duplicate(true)
+    if accessory_type != null:
+        candidate["accessoryType"] = accessory_type
+    if is_accessory_record(candidate) and not candidate.has("accessoryType"):
+        candidate["accessoryType"] = 0
+    var type_error := accessory_type_error(candidate)
+    if not type_error.is_empty():
+        return _fail(type_error, ERR_INVALID_DATA)
+    var id_error := MakeArmorRuntime.modern_id_error(modern_id, candidate)
     if not id_error.is_empty():
         return _fail(id_error, ERR_INVALID_DATA)
     if modern_id is int:
@@ -155,8 +164,6 @@ func apply_record(key: String, values: Dictionary, modern_id) -> Error:
             return _fail("字段 %s 必须填写整数或留空." % field, ERR_INVALID_DATA)
         if str(field) in ["id", "帧ID"] and int(value) <= 0:
             return _fail("字段 %s 必须大于 0 或留空." % field, ERR_INVALID_DATA)
-    var candidate := record.duplicate(true)
-    candidate["values"] = values.duplicate(true)
     if modern_id != null or candidate.has("modernId"):
         candidate["modernId"] = modern_id
     if candidate == record:
@@ -201,6 +208,8 @@ func add_record(sheet: String) -> Dictionary:
         "sourceRow": 0,
         "values": {},
     }
+    if sheet == "首饰":
+        record["accessoryType"] = 0
     _commit_change({}, record, get_records().size(), sequence + 1)
     last_error = ""
     return record
@@ -241,6 +250,8 @@ func get_record_issues(key: String) -> PackedStringArray:
     if record.is_empty():
         return issues
     var values: Dictionary = record["values"]
+    if is_accessory_record(record) and not AccessoryRules.is_valid(int(record.get("accessoryType", 0))):
+        issues.append("首饰类型尚未确认, 请选择类型后再配置现代 ID 和发布.")
     var original_id := value_text(values.get("id"))
     if original_id.is_empty():
         issues.append("没有原版道具 ID, 当前保留为资源资料.")
@@ -296,6 +307,8 @@ func render() -> Dictionary:
             lines.append("    modernId: %s" % JSON.stringify(record["modernId"]))
         if record.has("status"):
             lines.append("    status: %s" % JSON.stringify(record["status"]))
+        if record.has("accessoryType"):
+            lines.append("    accessoryType: %d" % int(record["accessoryType"]))
         lines.append("    sheet: %s" % JSON.stringify(record["sheet"]))
         lines.append("    sourceRow: %d" % int(record["sourceRow"]))
         var values: Dictionary = record["values"]
@@ -317,6 +330,18 @@ static func record_title(record: Dictionary) -> String:
     var values: Dictionary = record.get("values", {})
     var title := value_text(values.get("name"))
     return title if not title.is_empty() else "帧 %s" % value_text(values.get("帧ID"))
+
+# 来源工作表和原表分类用于识别首饰资料; 穿戴类型只读取单独保存的 accessoryType.
+static func is_accessory_record(record: Dictionary) -> bool:
+    return str(record.get("sheet", "")) == "首饰" or value_text(record.get("values", {}).get("分类")).begins_with("首饰.")
+
+static func accessory_type_error(record: Dictionary) -> String:
+    if not is_accessory_record(record):
+        return "非首饰记录不能配置首饰类型." if record.has("accessoryType") else ""
+    var accessory_type = record.get("accessoryType")
+    if accessory_type is not int or (int(accessory_type) != 0 and not AccessoryRules.is_valid(int(accessory_type))):
+        return "首饰记录必须配置 accessoryType, 只允许六种协议类型或未确认值 0."
+    return ""
 
 static func is_valid_atlas(atlas_name: String) -> bool:
     if not atlas_name.begins_with("item/") or atlas_name != atlas_name.strip_edges():
@@ -378,6 +403,8 @@ func _rebuild_indexes() -> void:
                 _keys_by_original_id[original_id] = []
             _keys_by_original_id[original_id].append(key)
         var terms := PackedStringArray([key, str(record["sheet"]), value_text(record.get("modernId"))])
+        if is_accessory_record(record):
+            terms.append(AccessoryRules.type_name(int(record.get("accessoryType", 0))))
         for value in values.values():
             terms.append(value_text(value))
         _search_by_key[key] = " ".join(terms).to_lower()
@@ -445,10 +472,10 @@ func _validate_structure(root) -> String:
     var keys: Dictionary = {}
     var modern_ids: Dictionary = {}
     for record in root["records"]:
-        if record is not Dictionary or record.size() < 4 or record.size() > 6:
+        if record is not Dictionary or record.size() < 4 or record.size() > 7:
             return "装备记录必须包含 key, sheet, sourceRow 和 values."
         for field in record:
-            if str(field) not in ["key", "sheet", "sourceRow", "values", "modernId", "status"]:
+            if str(field) not in ["key", "sheet", "sourceRow", "values", "modernId", "status", "accessoryType"]:
                 return "装备记录包含未知字段: %s" % str(field)
         var key = record.get("key")
         if key is not String or str(key).is_empty() or keys.has(key):
@@ -457,8 +484,13 @@ func _validate_structure(root) -> String:
         var status = record.get("status", "draft")
         if status is not String or str(status) not in ["draft", "published"]:
             return "装备记录 %s 的状态必须是 draft 或 published." % key
+        if record.get("values") is not Dictionary:
+            return "装备记录 %s 的字段值必须是对象." % key
+        var type_error := accessory_type_error(record)
+        if not type_error.is_empty():
+            return "%s: %s" % [key, type_error]
         var modern_id = record.get("modernId")
-        var id_error := MakeArmorRuntime.modern_id_error(modern_id)
+        var id_error := MakeArmorRuntime.modern_id_error(modern_id, record)
         if not id_error.is_empty():
             return "%s: %s" % [key, id_error]
         if modern_id is int:
@@ -475,8 +507,6 @@ func _validate_structure(root) -> String:
                 return "装备记录 %s 超出自定义键序列." % key
         elif not str(key).begins_with("source:"):
             return "装备记录 %s 使用未知稳定键格式." % key
-        if record.get("values") is not Dictionary:
-            return "装备记录 %s 的字段值必须是对象." % key
         for field in record["values"]:
             var value = record["values"][field]
             if not fields.has(field) or (value is not String and value is not int):

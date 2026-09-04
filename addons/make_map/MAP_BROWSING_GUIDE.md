@@ -1,6 +1,6 @@
 # make.map v2 全部场景查阅手册
 
-当前工作区包含1290张可打开地图、45949个frame_id和51个共享图集页. 地图画面、NPC视觉、传送、交互物、逐格阻挡和原版排序元数据均位于项目内`map`目录, 查阅时不需要原客户端或旧服务端.
+当前工作区包含1299张可打开地图, 53615个frame_id和57个共享图集页. 地图画面, NPC视觉, 传送, 交互物, 逐格阻挡和原版排序元数据均位于项目内`map`目录, 查阅时不需要原客户端或旧服务端.
 
 ## 1. 打开地图编辑器
 
@@ -66,7 +66,7 @@ find /d/src/github.com/sa.project/sa.desktop/map/maps \
 
 ## 5. 显示层
 
-右侧可以独立显示地面、建筑、behavior、阻挡、传送、NPC、交互物、网格和建筑锚点.
+右侧可以独立显示地面、建筑、behavior、阻挡、传送、NPC、网格和建筑锚点.
 
 - 地面和建筑保存全局唯一frame_id.
 - behavior完整保留原版`uint16`值, 但不是新版通行层.
@@ -78,12 +78,14 @@ find /d/src/github.com/sa.project/sa.desktop/map/maps \
 
 - 沙发frame_id 5117, 锚点`(20,7)`, 阻挡`(20,7)`和`(21,7)`.
 - 桌子frame_id 5128, 阻挡`x=12..14,y=10..11`.
-- `(17,8)`可行走, `(18,8)`阻挡.
-- 全图有效阻挡格共941.
+- 当前`(17,8)`阻挡, `(18,8)`可行走.
+- 当前全图阻挡格共950.
 
 ## 6. NPC、传送和交互物
 
-右侧“地图实体”切换实体类型. 单击实体会定位其坐标并显示完整JSON. 可以增加、应用JSON或删除.
+右侧“地图实体”切换实体类型. 单击实体会定位其坐标并显示完整JSON. 可以增加、应用JSON或删除. 实体列表与JSON编辑区之间的分隔线可以上下拖动, 按需调整两部分的可视高度.
+
+传送入口和落点允许与阻挡格重叠. 保存及生成服务端配置时只校验地图存在和坐标范围, 不会自动清除传送格阻挡.
 
 - 静态视觉: `{"type":"static","frame_id":5882}`.
 - 动画视觉: `animation_set`保存动作、方向、`duration_ms`、`loop`和frame_id数组.
@@ -91,6 +93,8 @@ find /d/src/github.com/sa.project/sa.desktop/map/maps \
 - 无视觉实体使用`{"type":"none"}`.
 
 三类实体共享地图内稳定正整数ID, 编辑器会拒绝重复ID和越界坐标.
+
+右侧“服务端场景”页签用于配置整张地图共用的遇敌开关和敌人组相对权重. 从`enemy.group.yaml`选择一个或多个敌人组后, 保存地图即可同步写入当前地图的服务端场景配置; 不再创建或涂抹逐格遇敌区域.
 
 ## 7. 保存地图
 
@@ -102,7 +106,7 @@ map/maps/<map_id>/map.source.bin
 map/maps/<map_id>/map.entity.yaml
 ```
 
-不再区分“快速运行地图”和“源工程”, 也不需要“打开工程”或“另存为”. 新地图保存后会加入`map.catalog.json`. 已打开地图每30秒自动保存未保存改动.
+不再区分“快速运行地图”和“源工程”, 也不需要“打开工程”或“另存为”. 新地图保存后会加入`map.catalog.json`. 保存事务同时生成`../server/config/scene/<map_id>.yaml`, 包含阻挡、遇敌、NPC功能选项和传送配置. 已打开地图每30秒自动保存未保存改动.
 
 保存前建议确认工具回到“选择”, 并使用Git查看该地图目录和`map.catalog.json`的差异.
 
@@ -113,9 +117,12 @@ map/maps/<map_id>/map.entity.yaml
 ```text
 map/reports/migration.summary.json
 map/reports/npc.migration.summary.json
+map/reports/npc.full.merge.summary.json
+map/reports/npc.reconstructed.maps.summary.json
+map/reports/npc.recovered.projects.summary.json
 ```
 
-联合清单曾发现1335个地图ID, 其中1290张已经转换进入工作区, 45张缺少可靠原版输入而未生成. 9张服务端回退地图仍明确标记为原客户端behavior/碰撞未逐格验证. 这些报告用于追踪复刻完整度, 客户端运行时不读取.
+联合清单曾发现1335个地图ID, 其中1299张已经转换进入工作区, 36张缺少可靠原版输入而未生成. 18张服务端回退地图仍明确标记为原客户端behavior/碰撞未逐格验证. 这些报告用于追踪复刻完整度, 客户端运行时不读取.
 
 ## 9. Git协作
 

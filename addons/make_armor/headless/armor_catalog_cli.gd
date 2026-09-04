@@ -8,6 +8,7 @@ func _run() -> void:
     var catalog_path := MakeArmorCatalog.DEFAULT_PATH
     var snapshot_path := ""
     var output_path := MakeArmorRuntime.DEFAULT_OUTPUT_PATH
+    var accessory_output_path := MakeArmorRuntime.DEFAULT_ACCESSORY_OUTPUT_PATH
     var export_requested := false
     var check_requested := false
     for argument in OS.get_cmdline_user_args():
@@ -23,6 +24,8 @@ func _run() -> void:
             snapshot_path = argument.trim_prefix("--snapshot-output=")
         elif argument.begins_with("--output="):
             output_path = argument.trim_prefix("--output=")
+        elif argument.begins_with("--accessory-output="):
+            accessory_output_path = argument.trim_prefix("--accessory-output=")
         else:
             _finish_error("未知参数: %s" % argument)
             return
@@ -45,6 +48,10 @@ func _run() -> void:
     if runtime.has("error"):
         _finish_error(str(runtime["error"]))
         return
+    var accessory_runtime := MakeArmorRuntime.new().render(catalog, true)
+    if accessory_runtime.has("error"):
+        _finish_error(str(accessory_runtime["error"]))
+        return
     var sheet_counts: Dictionary = {}
     var records_without_id := 0
     var records_with_issues := 0
@@ -59,7 +66,7 @@ func _run() -> void:
         if record.get("modernId") == null:
             records_without_modern_id += 1
     var storage := MakeArmorStorage.new()
-    if export_requested and storage.export_runtime(catalog, output_path) != OK:
+    if export_requested and storage.export_runtime(catalog, output_path, accessory_output_path) != OK:
         _finish_error(storage.last_error)
         return
     if not snapshot_path.is_empty():
@@ -86,6 +93,9 @@ func _run() -> void:
         "exported": export_requested,
         "outputPath": ProjectSettings.globalize_path(output_path),
         "outputSha256": str(runtime["text"]).sha256_text(),
+        "accessoryOutputPath": ProjectSettings.globalize_path(accessory_output_path),
+        "accessoryOutputSha256": str(accessory_runtime["text"]).sha256_text(),
+        "publishedAccessories": accessory_runtime["published"],
         "warning": storage.last_warning,
         "sourceWorkbookSha256": catalog.data["sourceSha256"],
         "catalogSha256": catalog.source_fingerprint,

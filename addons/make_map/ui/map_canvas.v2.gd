@@ -76,6 +76,7 @@ func set_catalog(new_catalog: MakeMapFrameCatalogV2) -> void:
         _rebuild_frame_bounds()
     queue_redraw()
 
+
 func center_on(coordinate: Vector2i) -> void:
     if document == null or not document.is_valid_coordinate(coordinate):
         return
@@ -103,6 +104,7 @@ func set_layer_visibility(layer_name: StringName, visible: bool) -> void:
         &"building_anchors":
             show_building_anchors = visible
     queue_redraw()
+
 
 func set_frame_highlight(layer: int, frame_id: int) -> Error:
     if (layer != MakeMapDocumentV2.Layer.GROUND and layer != MakeMapDocumentV2.Layer.BUILDING) or frame_id <= 0:

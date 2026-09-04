@@ -31,6 +31,7 @@ const RANGE_LABELS := {
 
 var catalog_path := MakeArmorCatalog.DEFAULT_PATH
 var runtime_output_path := MakeArmorRuntime.DEFAULT_OUTPUT_PATH
+var accessory_runtime_output_path := MakeArmorRuntime.DEFAULT_ACCESSORY_OUTPUT_PATH
 var catalog := MakeArmorCatalog.new()
 var previews := MakeArmorPreviews.new()
 var storage := MakeArmorStorage.new()
@@ -45,6 +46,9 @@ var category_filter: OptionButton
 var id_filter: OptionButton
 var publication_filter: OptionButton
 var modern_id_edit: LineEdit
+var accessory_type_row: HBoxContainer
+var accessory_type_option: OptionButton
+var id_range_label: Label
 var publication_label: Label
 var publish_issue_label: Label
 var summary_label: Label
@@ -133,8 +137,8 @@ func _build_interface() -> void:
     page.add_child(toolbar)
     save_button = _add_button(toolbar, "保存目录", save_catalog)
     save_button.tooltip_text = "保存全部装备资料到 item.armor.catalog.yaml"
-    export_button = _add_button(toolbar, "导出 item.equipment.yaml", export_runtime)
-    export_button.tooltip_text = "先保存目录, 再将已发布装备导出到 res://config/item.equipment.yaml"
+    export_button = _add_button(toolbar, "导出运行配置", export_runtime)
+    export_button.tooltip_text = "先保存目录. 首饰导出到 server/config/item.accessory.yaml, 其他装备导出到 config/item.equipment.yaml."
     publish_button = _add_button(toolbar, "发布", toggle_publication)
     _add_button(toolbar, "新增装备", _request_add)
     delete_button = _add_button(toolbar, "删除装备", _request_delete)
@@ -225,6 +229,22 @@ func _build_interface() -> void:
     identity_row.add_child(modern_id_edit)
     publication_label = Label.new()
     identity_row.add_child(publication_label)
+    accessory_type_row = HBoxContainer.new()
+    right.add_child(accessory_type_row)
+    var accessory_label := Label.new()
+    accessory_label.text = "首饰类型"
+    accessory_type_row.add_child(accessory_label)
+    accessory_type_option = OptionButton.new()
+    accessory_type_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    accessory_type_option.add_item("未确认", 0)
+    for accessory_type in AccessoryRules.DEFINITIONS:
+        var bounds := AccessoryRules.id_range(int(accessory_type))
+        accessory_type_option.add_item("%s (%d-%d)" % [AccessoryRules.type_name(int(accessory_type)), bounds.x, bounds.y], int(accessory_type))
+    accessory_type_option.item_selected.connect(func(_index: int): _on_form_changed("accessoryType"))
+    accessory_type_row.add_child(accessory_type_option)
+    id_range_label = Label.new()
+    id_range_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    right.add_child(id_range_label)
     var detail_header := HBoxContainer.new()
     right.add_child(detail_header)
     var heading := VBoxContainer.new()
@@ -471,6 +491,9 @@ func _show_record(key: String) -> void:
     _building_form = true
     modern_id_edit.text = MakeArmorCatalog.value_text(record.get("modernId"))
     modern_id_edit.editable = not record.is_empty()
+    accessory_type_row.visible = MakeArmorCatalog.is_accessory_record(record)
+    accessory_type_option.select(accessory_type_option.get_item_index(int(record.get("accessoryType", 0))))
+    _refresh_id_range()
     for field in field_controls:
         var control: Control = field_controls[field]
         control.set("text", MakeArmorCatalog.value_text(values.get(field)))
@@ -501,9 +524,31 @@ func _on_form_changed(field: String) -> void:
     if _building_form or current_key.is_empty():
         return
     _pending_form = true
+    if field in ["modernId", "accessoryType"]:
+        _refresh_id_range()
     if field == "帧ID":
         _refresh_preview()
     _refresh_summary()
+
+# 直接显示协议子区间, 类型切换不自动分配或改写 ID, 由同一次表单提交校验两者.
+func _refresh_id_range() -> void:
+    id_range_label.modulate = Color.WHITE
+    if accessory_type_row.visible:
+        var accessory_type := accessory_type_option.get_selected_id()
+        var bounds := AccessoryRules.id_range(accessory_type)
+        if bounds == Vector2i.ZERO:
+            id_range_label.text = "请先确认首饰类型, 再填写该类型的现代装备 ID."
+            modern_id_edit.placeholder_text = "选择首饰类型后显示 ID 范围"
+        else:
+            var interval := "%d-%d" % [bounds.x, bounds.y]
+            id_range_label.text = "%s ID 范围: %s (proto)" % [AccessoryRules.type_name(accessory_type), interval]
+            modern_id_edit.placeholder_text = interval + ", 未发布可留空"
+            if not modern_id_edit.text.strip_edges().is_empty() and (not modern_id_edit.text.strip_edges().is_valid_int() or not AccessoryRules.matches_id(accessory_type, int(modern_id_edit.text))):
+                id_range_label.text += " - 当前 ID 不在此范围内"
+                id_range_label.modulate = Color("#EF8989")
+    else:
+        id_range_label.text = "装备 ID 范围: %d-%d, 首饰子区间仅供首饰使用." % [MakeArmorRuntime.ID_MIN, MakeArmorRuntime.ID_MAX]
+        modern_id_edit.placeholder_text = "%d-%d, 未发布可留空" % [MakeArmorRuntime.ID_MIN, MakeArmorRuntime.ID_MAX]
 
 func _refresh_preview() -> void:
     var frame_control := field_controls.get("帧ID") as LineEdit
@@ -535,7 +580,8 @@ func apply_current_form() -> bool:
             values[field] = int(text)
         else:
             values[field] = text
-    if catalog.apply_record(current_key, values, modern_id) != OK:
+    var accessory_type = accessory_type_option.get_selected_id() if accessory_type_row.visible else null
+    if catalog.apply_record(current_key, values, modern_id, accessory_type) != OK:
         _show_error(catalog.last_error)
         return false
     _pending_form = false
@@ -576,11 +622,11 @@ func toggle_publication() -> void:
 func export_runtime() -> void:
     if not loaded or not apply_current_form():
         return
-    if storage.export_runtime(catalog, runtime_output_path) != OK:
+    if storage.export_runtime(catalog, runtime_output_path, accessory_runtime_output_path) != OK:
         _show_error(storage.last_error + ("\n" + storage.last_warning if not storage.last_warning.is_empty() else ""))
         return
-    _set_status("已导出 %d 条已发布装备到 %s.%s" % [
-        catalog.get_published_count(), runtime_output_path,
+    _set_status("已导出 %d 条已发布装备. 首饰: %s, 其他装备: %s.%s" % [
+        catalog.get_published_count(), accessory_runtime_output_path, runtime_output_path,
         "\n" + storage.last_warning if not storage.last_warning.is_empty() else "",
     ])
 
