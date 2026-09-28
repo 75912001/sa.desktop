@@ -31,7 +31,7 @@ signal character_offline_failed(character_uuid: int, message: String)
 signal character_setting_set_completed(character_uuid: int)
 signal character_setting_set_failed(character_uuid: int, message: String)
 signal character_setting_session_reset()
-signal character_map_enter_completed(character_uuid: int, map_id: int, group_list: Array)
+signal character_map_enter_completed(character_uuid: int, map_id: int, team_list: Array)
 signal character_map_enter_failed(character_uuid: int, map_id: int, message: String)
 signal character_map_changed(character_uuid: int)
 signal character_attribute_add_completed(character_uuid: int, attribute_type: int)
@@ -48,9 +48,13 @@ signal gm_command_message_received(character_uuid: int, message: String)
 signal combat_developer_log_changed(character_uuid: int, text: String)
 signal character_mailbox_changed(character_uuid: int)
 signal character_mailbox_session_reset()
-signal pet_skill_set_completed(character_uuid: int, pet_uuid: int, slot_index: int, skill_id: int, cost: int)
+signal pet_skill_set_completed(character_uuid: int, pet_uuid: int, slot_index: int, skill_id: int, cost_text: String)
 signal pet_skill_set_failed(character_uuid: int, pet_uuid: int, slot_index: int, message: String)
-signal shop_purchase_completed(character_uuid: int, item_id: int, quantity: int, total_cost: int, affected_item_id: int, affected_item_count: int)
+signal item_synthesis_completed(character_uuid: int, pet_uuid: int, response)
+signal item_synthesis_failed(character_uuid: int, pet_uuid: int, message: String)
+signal item_processing_completed(mode: int, character_uuid: int, pet_uuid: int, response)
+signal item_processing_failed(mode: int, character_uuid: int, pet_uuid: int, message: String)
+signal shop_purchase_completed(character_uuid: int, item_id: int, item_count: int, quantity: int, cost_text: String, equipment_name_text: String)
 signal shop_purchase_failed(character_uuid: int, message: String)
 signal shop_purchase_session_reset()
 signal character_task_changed(character_uuid: int, task_id_list: Array)
@@ -198,12 +202,12 @@ func _adopt_gateway_client(client) -> void:
     _connect_gateway_signal(gateway_client.character_map_event_received, _on_character_map_event_received)
     _connect_gateway_signal(gateway_client.character_team_operation_completed, _on_character_team_operation_completed)
     _connect_gateway_signal(gateway_client.character_team_operation_failed, _on_character_team_operation_failed)
-    _connect_gateway_signal(gateway_client.character_team_changed, _on_character_team_changed)
     _connect_gateway_signal(gateway_client.character_attribute_add_completed, _on_character_attribute_add_completed)
     _connect_gateway_signal(gateway_client.character_attribute_add_failed, _on_character_attribute_add_failed)
     _connect_gateway_signal(gateway_client.character_attribute_reset_completed, _on_character_attribute_reset_completed)
     _connect_gateway_signal(gateway_client.character_attribute_reset_failed, _on_character_attribute_reset_failed)
     _connect_gateway_signal(gateway_client.character_equipment_replace_completed, _on_character_equipment_replace_completed)
+    _connect_gateway_signal(gateway_client.character_combat_equipment_changed, _on_character_combat_equipment_changed)
     _connect_gateway_signal(gateway_client.character_equipment_replace_failed, _on_character_equipment_replace_failed)
     _connect_gateway_signal(gateway_client.character_effective_attribute_received, _on_character_effective_attribute_received)
     _connect_gateway_signal(gateway_client.pet_carry_status_set_completed, _on_pet_carry_status_set_completed)
@@ -214,6 +218,12 @@ func _adopt_gateway_client(client) -> void:
     _connect_gateway_signal(gateway_client.pet_nick_set_completed, _on_pet_nick_set_completed)
     _connect_gateway_signal(gateway_client.pet_skill_set_completed, _on_pet_skill_set_completed)
     _connect_gateway_signal(gateway_client.pet_skill_set_failed, _on_pet_skill_set_failed)
+    _connect_gateway_signal(gateway_client.item_synthesis_completed, _on_item_synthesis_completed)
+    _connect_gateway_signal(gateway_client.item_synthesis_failed, _on_item_synthesis_failed)
+    _connect_gateway_signal(gateway_client.equipment_skill_attach_completed, _on_equipment_skill_attach_completed)
+    _connect_gateway_signal(gateway_client.equipment_skill_attach_failed, _on_equipment_skill_attach_failed)
+    _connect_gateway_signal(gateway_client.equipment_element_attach_completed, _on_equipment_element_attach_completed)
+    _connect_gateway_signal(gateway_client.equipment_element_attach_failed, _on_equipment_element_attach_failed)
     _connect_gateway_signal(gateway_client.shop_purchase_completed, _on_shop_purchase_completed)
     _connect_gateway_signal(gateway_client.shop_purchase_failed, _on_shop_purchase_failed)
     _connect_gateway_signal(gateway_client.npc_interaction_completed, _on_npc_interaction_completed)
@@ -228,10 +238,11 @@ func _adopt_gateway_client(client) -> void:
     _connect_gateway_signal(gateway_client.character_mail_delete_failed, _on_character_mail_delete_failed)
     _connect_gateway_signal(gateway_client.character_system_mail_received, _on_character_system_mail_received)
     _connect_gateway_signal(gateway_client.character_base_changed, _on_character_base_changed)
+    _connect_gateway_signal(gateway_client.character_container_changed, _on_character_container_changed)
     _connect_gateway_signal(gateway_client.character_pet_changed, _on_character_pet_changed)
+    _connect_gateway_signal(gateway_client.character_pet_removed, _on_character_pet_removed)
     _connect_gateway_signal(gateway_client.character_item_changed, _on_character_item_changed)
     _connect_gateway_signal(gateway_client.character_task_changed, _on_character_task_changed)
-    _connect_gateway_signal(gateway_client.character_task_inventory_changed, _on_character_task_inventory_changed)
     _connect_gateway_signal(gateway_client.task_accept_completed, _on_task_accept_completed)
     _connect_gateway_signal(gateway_client.task_accept_failed, _on_task_accept_failed)
     _connect_gateway_signal(gateway_client.task_submit_completed, _on_task_submit_completed)
@@ -263,9 +274,9 @@ func _send_auto_encounter_set(character_uuid: int, enabled: bool) -> void:
     print("[DEBUG-auto-encounter] send character_uuid=%d enabled=%s" % [character_uuid, str(enabled)])
     gateway_client.send_auto_encounter_set(character_uuid, enabled)
 
-func send_combat_round_action(character_uuid: int, battle_id: String, round_number: int, unit_key, skill_id: int, target_unit = null) -> bool:
+func send_combat_round_action(character_uuid: int, battle_id: String, round_number: int, unit_key, skill_id: int, target_unit = null, switch_pet_uuid: int = 0, item_id: int = 0, item_uuid: int = 0, item_count: int = 0, equipment_type: int = 0, equipment_uuid: int = 0) -> bool:
     assert(gateway_client != null and is_instance_valid(gateway_client), "缺少 GatewayClient, 无法提交战斗出手.")
-    return gateway_client.send_combat_round_action(character_uuid, battle_id, round_number, unit_key, skill_id, target_unit)
+    return gateway_client.send_combat_round_action(character_uuid, battle_id, round_number, unit_key, skill_id, target_unit, switch_pet_uuid, item_id, item_uuid, item_count, equipment_type, equipment_uuid)
 
 func send_combat_flow_complete(character_uuid: int) -> void:
     character_runtime_changed.emit(character_uuid)
@@ -395,11 +406,17 @@ func set_character_offline(character_uuid: int) -> void:
 
     gateway_client.send_character_offline(character_uuid)
 
-func set_character_setting(character_uuid: int, team_enabled: bool, duel_enabled: bool) -> void:
+func set_character_team_enabled(character_uuid: int, enabled: bool) -> void:
     if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
         character_setting_set_failed.emit(character_uuid, "gateway 尚未登录, 无法修改角色设置.")
         return
-    gateway_client.send_character_setting_set(character_uuid, team_enabled, duel_enabled)
+    gateway_client.send_character_setting_team_enabled_set(character_uuid, enabled)
+
+func set_character_duel_enabled(character_uuid: int, enabled: bool) -> void:
+    if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
+        character_setting_set_failed.emit(character_uuid, "gateway 尚未登录, 无法修改角色设置.")
+        return
+    gateway_client.send_character_setting_duel_enabled_set(character_uuid, enabled)
 
 func add_character_attribute(character_uuid: int, attribute_type: int) -> void:
     if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
@@ -539,20 +556,20 @@ func _character_map_state_or_default(character_uuid: int) -> Dictionary:
     var state_data = character_map_by_uuid.get(int(character_uuid))
     if state_data is Dictionary:
         var state := (state_data as Dictionary).duplicate()
-        state["group_list"] = (state.get("group_list", []) as Array).duplicate()
+        state["team_list"] = (state.get("team_list", []) as Array).duplicate()
         state["own_team_character_list"] = (state.get("own_team_character_list", []) as Array).duplicate()
         return state
     return _new_character_map_state()
 
-func _new_character_map_state(map_id: int = 0, group_list: Array = []) -> Dictionary:
+func _new_character_map_state(map_id: int = 0, team_list: Array = []) -> Dictionary:
     return {
         "map_id": int(map_id),
-        "group_list": group_list.duplicate(),
+        "team_list": team_list.duplicate(),
         "own_team_character_list": [],
         "pending_map_id": 0,
     }
 
-func request_character_map_enter(character_uuid: int, map_id: int) -> void:
+func request_character_map_enter(character_uuid: int, map_id: int, task_id: int = 0, step_id: int = 0) -> void:
     character_uuid = int(character_uuid)
     map_id = int(map_id)
     if character_uuid <= 0:
@@ -576,7 +593,7 @@ func request_character_map_enter(character_uuid: int, map_id: int) -> void:
         return
     state["pending_map_id"] = map_id
     character_map_by_uuid[character_uuid] = state
-    gateway_client.send_character_map_enter(character_uuid, map_id)
+    gateway_client.send_character_map_enter(character_uuid, map_id, task_id, step_id)
     character_map_changed.emit(character_uuid)
 
 func request_character_team_join(character_uuid: int, target_aid: int, target_character_uuid: int) -> void:
@@ -591,11 +608,11 @@ func request_character_team_join(character_uuid: int, target_aid: int, target_ch
 func _character_map_target_name(character_uuid: int, target_aid: int, target_character_uuid: int) -> String:
     var state := _character_map_state_or_default(character_uuid)
     var identity := _map_character_identity(target_aid, target_character_uuid)
-    var location := _find_map_character(state.get("group_list", []) as Array, identity)
+    var location := _find_map_character(state.get("team_list", []) as Array, identity)
     if location.x < 0:
         return ""
-    var group = (state.get("group_list", []) as Array)[location.x]
-    var info = (group.get_character_list() as Array)[location.y]
+    var team = (state.get("team_list", []) as Array)[location.x]
+    var info = (team.get_character_list() as Array)[location.y]
     var nick := str(info.get_nick()).strip_edges()
     return "未命名角色" if nick.is_empty() else nick
 
@@ -679,6 +696,42 @@ func is_pet_skill_set_pending(character_uuid: int = 0) -> bool:
         gateway_client != null
         and is_instance_valid(gateway_client)
         and gateway_client.is_pet_skill_set_pending(character_uuid)
+    )
+
+func synthesize_item(character_uuid: int, pet_uuid: int, material_list: Array) -> void:
+    process_item(GatewayClient.PROCESSING_MODE_SYNTHESIS, character_uuid, pet_uuid, 0, material_list)
+
+func process_item(mode: int, character_uuid: int, pet_uuid: int, equipment_uuid: int, material_list: Array) -> void:
+    if gateway_client == null or not is_instance_valid(gateway_client) or not gateway_client.is_authenticated():
+        _on_item_processing_failed(mode, character_uuid, pet_uuid, "gateway 尚未登录, 无法加工.")
+        return
+    if not is_character_online(character_uuid):
+        _on_item_processing_failed(mode, character_uuid, pet_uuid, "角色尚未上线, 无法加工.")
+        return
+    if is_character_in_combat(character_uuid):
+        _on_item_processing_failed(mode, character_uuid, pet_uuid, "角色战斗中, 无法加工.")
+        return
+    if gateway_client.is_item_processing_pending():
+        _on_item_processing_failed(mode, character_uuid, pet_uuid, "已有加工请求正在处理.")
+        return
+    match mode:
+        GatewayClient.PROCESSING_MODE_SYNTHESIS:
+            gateway_client.send_item_synthesis(character_uuid, pet_uuid, material_list)
+        GatewayClient.PROCESSING_MODE_SKILL_ATTACH:
+            gateway_client.send_equipment_skill_attach(character_uuid, pet_uuid, equipment_uuid, material_list)
+        GatewayClient.PROCESSING_MODE_ELEMENT_ATTACH:
+            gateway_client.send_equipment_element_attach(character_uuid, pet_uuid, equipment_uuid, material_list)
+        _:
+            _on_item_processing_failed(mode, character_uuid, pet_uuid, "加工模式无效.")
+
+func is_item_synthesis_pending(character_uuid: int = 0) -> bool:
+    return is_item_processing_pending(character_uuid)
+
+func is_item_processing_pending(character_uuid: int = 0) -> bool:
+    return (
+        gateway_client != null
+        and is_instance_valid(gateway_client)
+        and gateway_client.is_item_processing_pending(character_uuid)
     )
 
 func use_item(character_uuid: int, item_id: int, target_pet_uuid: int = 0) -> void:
@@ -853,44 +906,45 @@ func _on_character_offline_completed(character_uuid: int) -> void:
 func _on_character_offline_failed(character_uuid: int, message: String) -> void:
     character_offline_failed.emit(character_uuid, message)
 
-func _on_character_setting_set_completed(character_uuid: int, team_enabled: bool, duel_enabled: bool) -> void:
+func _on_character_setting_set_completed(character_uuid: int, action_case: int, enabled: bool) -> void:
     if character_uuid <= 0 or not character_setting_by_uuid.has(character_uuid):
         character_setting_set_failed.emit(character_uuid, "角色设置响应缺少当前登录会话中的有效角色.")
         return
-    character_setting_by_uuid[character_uuid] = {
-        "team_enabled": team_enabled,
-        "duel_enabled": duel_enabled,
-    }
+    var setting: Dictionary = character_setting_by_uuid[character_uuid]
+    if action_case == int(GPB.CharacterSettingSetRes.ActionCase.TEAM_ENABLED):
+        setting["team_enabled"] = enabled
+    elif action_case == int(GPB.CharacterSettingSetRes.ActionCase.DUEL_ENABLED):
+        setting["duel_enabled"] = enabled
     character_setting_set_completed.emit(character_uuid)
 
 func _on_character_setting_set_failed(character_uuid: int, message: String) -> void:
     character_setting_set_failed.emit(character_uuid, message)
 
-func _on_character_map_snapshot_received(character_uuid: int, group_list: Array) -> void:
+func _on_character_map_snapshot_received(character_uuid: int, team_list: Array) -> void:
     if not is_character_online(character_uuid):
         return
     var state := _character_map_state_or_default(character_uuid)
-    var list_error := _map_group_list_error(group_list)
+    var list_error := _map_team_list_error(team_list)
     if not list_error.is_empty():
         push_warning("角色上线地图列表非法: %s" % list_error)
         state["map_id"] = 0
-        state["group_list"] = []
+        state["team_list"] = []
         _show_character_floating_message(character_uuid, "地图角色列表数据异常.", MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
     else:
-        state["group_list"] = group_list.duplicate()
+        state["team_list"] = team_list.duplicate()
     character_map_by_uuid[character_uuid] = state
     character_map_changed.emit(character_uuid)
 
-func _on_character_map_enter_completed(character_uuid: int, map_id: int, group_list: Array) -> void:
+func _on_character_map_enter_completed(character_uuid: int, map_id: int, team_list: Array) -> void:
     var state := _character_map_state_or_default(character_uuid)
     state["pending_map_id"] = 0
-    var list_error := _map_group_list_error(group_list)
-    if map_id == 0 and not group_list.is_empty():
+    var list_error := _map_team_list_error(team_list)
+    if map_id == 0 and not team_list.is_empty():
         list_error = "0号地图不能包含地图角色列表."
     if not list_error.is_empty():
         push_warning("进入地图响应角色列表非法: %s" % list_error)
         state["map_id"] = 0
-        state["group_list"] = []
+        state["team_list"] = []
         character_map_by_uuid[character_uuid] = state
         character_map_changed.emit(character_uuid)
         var message := "进入地图响应的角色列表数据异常."
@@ -898,7 +952,7 @@ func _on_character_map_enter_completed(character_uuid: int, map_id: int, group_l
         character_map_enter_failed.emit(character_uuid, map_id, message)
         return
     state["map_id"] = map_id
-    state["group_list"] = group_list.duplicate()
+    state["team_list"] = team_list.duplicate()
     character_map_by_uuid[character_uuid] = state
     character_map_changed.emit(character_uuid)
     var success_message := "已离开当前地图."
@@ -906,7 +960,7 @@ func _on_character_map_enter_completed(character_uuid: int, map_id: int, group_l
         var display_name := CharacterMapCatalog.get_display_name(map_id)
         success_message = "已进入地图." if display_name.is_empty() else "已进入%s." % display_name
     _show_character_floating_message(character_uuid, success_message, MainWindow.FLOATING_MESSAGE_ITEM_ACQUIRED_COLOR)
-    character_map_enter_completed.emit(character_uuid, map_id, group_list)
+    character_map_enter_completed.emit(character_uuid, map_id, team_list)
 
 func _on_character_map_enter_failed(character_uuid: int, map_id: int, result_id: int, message: String) -> void:
     var state := _character_map_state_or_default(character_uuid)
@@ -919,7 +973,7 @@ func _on_character_map_enter_failed(character_uuid: int, map_id: int, result_id:
         state["pending_map_id"] = 0
     if result_id in [GatewayClient.RESULT_INTERNAL, GatewayClient.RESULT_UNCERTAIN]:
         state["map_id"] = 0
-        state["group_list"] = []
+        state["team_list"] = []
     if character_uuid > 0 and (character_map_by_uuid.has(character_uuid) or is_character_online(character_uuid)):
         character_map_by_uuid[character_uuid] = state
         character_map_changed.emit(character_uuid)
@@ -950,87 +1004,91 @@ func _apply_character_map_event(
 ) -> String:
     if event == null:
         return "事件为空."
-    var group_list := state.get("group_list", []) as Array
+    var team_list := state.get("team_list", []) as Array
     var own_team_character_list := (state.get("own_team_character_list", []) as Array).duplicate()
     var viewer_identity := _map_character_identity(viewer_aid, viewer_character_uuid)
+    var own_team_changed := false
     match int(event.get_event_case()):
         GPB.CharacterMapEventNotify.EventCase.MAP_JOIN:
-            var joined_group = event.get_map_join()
-            var group_error := _map_group_error(joined_group)
-            if not group_error.is_empty():
-                return group_error
-            for info in joined_group.get_character_list():
+            var joined_team = event.get_map_join()
+            var team_error := _map_team_error(joined_team)
+            if not team_error.is_empty():
+                return team_error
+            for info in joined_team.get_character_list():
                 var identity := _map_character_info_identity(info)
-                if _find_map_character(group_list, identity).x >= 0:
+                if _find_map_character(team_list, identity).x >= 0:
                     return "加入事件包含已存在角色."
-            group_list.append(joined_group)
+            team_list.append(joined_team)
         GPB.CharacterMapEventNotify.EventCase.MAP_LEAVE:
             var leave_identity := _map_character_key_identity(event.get_map_leave())
-            var leave_location := _find_map_character(group_list, leave_identity)
+            var leave_location := _find_map_character(team_list, leave_identity)
             if leave_location.x < 0 or leave_location.y != 0:
                 return "离开事件未命中第一层角色."
-            group_list.remove_at(leave_location.x)
+            team_list.remove_at(leave_location.x)
         GPB.CharacterMapEventNotify.EventCase.TEAM_JOIN:
             var joined_team = event.get_team_join()
-            var joined_team_error := _map_group_error(joined_team)
+            var joined_team_error := _map_team_error(joined_team)
             if not joined_team_error.is_empty():
                 return joined_team_error
             var joined_character_list := joined_team.get_character_list() as Array
             if joined_character_list.size() <= 1:
                 return "队伍加入事件没有完整队伍."
             var joined_identity_set := _map_character_list_identity_set(joined_character_list)
-            _remove_map_groups_with_identities(group_list, joined_identity_set)
+            _remove_map_teams_with_identities(team_list, joined_identity_set)
             if not viewer_identity.is_empty() and joined_identity_set.has(viewer_identity):
                 own_team_character_list = joined_character_list.duplicate()
+                own_team_changed = true
             else:
-                group_list.append(joined_team)
+                team_list.append(joined_team)
         GPB.CharacterMapEventNotify.EventCase.TEAM_LEAVE:
             var member_identity := _map_character_key_identity(event.get_team_leave())
             var own_member_index := _find_map_character_info_index(own_team_character_list, member_identity)
             if own_member_index >= 0:
+                own_team_changed = true
                 var leaving_member_info = own_team_character_list[own_member_index]
                 own_team_character_list.remove_at(own_member_index)
                 if member_identity == viewer_identity:
                     var remaining_identity_set := _map_character_list_identity_set(own_team_character_list)
-                    _remove_map_groups_with_identities(group_list, remaining_identity_set)
+                    _remove_map_teams_with_identities(team_list, remaining_identity_set)
                     if not own_team_character_list.is_empty():
-                        group_list.append(_map_group_from_character_list(own_team_character_list))
+                        team_list.append(_map_team_from_character_list(own_team_character_list))
                     own_team_character_list = []
                 else:
-                    _remove_map_groups_with_identities(group_list, {member_identity: true})
-                    group_list.append(_map_group_from_character_list([leaving_member_info]))
+                    _remove_map_teams_with_identities(team_list, {member_identity: true})
+                    team_list.append(_map_team_from_character_list([leaving_member_info]))
                     if own_team_character_list.size() <= 1:
                         own_team_character_list = []
             else:
-                var member_location := _find_map_character(group_list, member_identity)
+                var member_location := _find_map_character(team_list, member_identity)
                 if member_location.x < 0 or member_location.y <= 0:
                     return "离队事件未命中队员."
-                var member_group = group_list[member_location.x]
-                var member_list := member_group.get_character_list() as Array
+                var member_team = team_list[member_location.x]
+                var member_list := member_team.get_character_list() as Array
                 var member_info = member_list[member_location.y]
                 member_list.remove_at(member_location.y)
-                group_list.append(_map_group_from_character_list([member_info]))
+                team_list.append(_map_team_from_character_list([member_info]))
         GPB.CharacterMapEventNotify.EventCase.TEAM_DISBAND:
             var leader_identity := _map_character_key_identity(event.get_team_disband())
             var own_leader_identity := "" if own_team_character_list.is_empty() else _map_character_info_identity(own_team_character_list[0])
             if not leader_identity.is_empty() and leader_identity == own_leader_identity:
+                own_team_changed = true
                 var disbanded_identity_set := _map_character_list_identity_set(own_team_character_list)
-                _remove_map_groups_with_identities(group_list, disbanded_identity_set)
+                _remove_map_teams_with_identities(team_list, disbanded_identity_set)
                 for member_info in own_team_character_list:
                     if _map_character_info_identity(member_info) != viewer_identity:
-                        group_list.append(_map_group_from_character_list([member_info]))
+                        team_list.append(_map_team_from_character_list([member_info]))
                 own_team_character_list = []
             else:
-                var leader_location := _find_map_character(group_list, leader_identity)
+                var leader_location := _find_map_character(team_list, leader_identity)
                 if leader_location.x < 0 or leader_location.y != 0:
                     return "解散事件未命中队长."
-                var disbanded_group = group_list[leader_location.x]
-                var disbanded_members := (disbanded_group.get_character_list() as Array).duplicate()
+                var disbanded_team = team_list[leader_location.x]
+                var disbanded_members := (disbanded_team.get_character_list() as Array).duplicate()
                 if disbanded_members.size() <= 1:
                     return "解散事件命中的分组不是队伍."
-                group_list.remove_at(leader_location.x)
+                team_list.remove_at(leader_location.x)
                 for member_info in disbanded_members:
-                    group_list.append(_map_group_from_character_list([member_info]))
+                    team_list.append(_map_team_from_character_list([member_info]))
         GPB.CharacterMapEventNotify.EventCase.CHARACTER_UPDATE:
             var updated_info = event.get_character_update()
             var updated_identity := _map_character_info_identity(updated_info)
@@ -1040,34 +1098,36 @@ func _apply_character_map_event(
             if own_update_index >= 0:
                 own_team_character_list[own_update_index] = updated_info
             else:
-                var update_location := _find_map_character(group_list, updated_identity)
+                var update_location := _find_map_character(team_list, updated_identity)
                 if update_location.x < 0:
                     return "角色更新事件未命中现有角色."
-                var updated_group = group_list[update_location.x]
-                (updated_group.get_character_list() as Array)[update_location.y] = updated_info
+                var updated_team = team_list[update_location.x]
+                (updated_team.get_character_list() as Array)[update_location.y] = updated_info
         _:
             return "事件类型无效."
-    state["group_list"] = group_list
+    state["team_list"] = team_list
     state["own_team_character_list"] = own_team_character_list
+    if own_team_changed and viewer_character_uuid > 0:
+        _on_character_team_changed(viewer_character_uuid)
     return ""
 
-func _map_group_list_error(group_list: Array) -> String:
+func _map_team_list_error(team_list: Array) -> String:
     var identity_set: Dictionary = {}
-    for group in group_list:
-        var group_error := _map_group_error(group)
-        if not group_error.is_empty():
-            return group_error
-        for info in group.get_character_list():
+    for team in team_list:
+        var team_error := _map_team_error(team)
+        if not team_error.is_empty():
+            return team_error
+        for info in team.get_character_list():
             var identity := _map_character_info_identity(info)
             if identity_set.has(identity):
                 return "角色在地图列表中重复."
             identity_set[identity] = true
     return ""
 
-func _map_group_error(group) -> String:
-    if group == null:
+func _map_team_error(team) -> String:
+    if team == null:
         return "地图分组为空."
-    var character_list := group.get_character_list() as Array
+    var character_list := team.get_character_list() as Array
     if character_list.is_empty():
         return "地图分组没有角色."
     if character_list.size() > 5:
@@ -1090,23 +1150,23 @@ func _map_character_list_identity_set(character_list: Array) -> Dictionary:
             identity_set[identity] = true
     return identity_set
 
-func _remove_map_groups_with_identities(group_list: Array, identity_set: Dictionary) -> void:
+func _remove_map_teams_with_identities(team_list: Array, identity_set: Dictionary) -> void:
     if identity_set.is_empty():
         return
-    for group_index in range(group_list.size() - 1, -1, -1):
-        var group = group_list[group_index]
-        if group == null:
+    for team_index in range(team_list.size() - 1, -1, -1):
+        var team = team_list[team_index]
+        if team == null:
             continue
-        for info in group.get_character_list():
+        for info in team.get_character_list():
             if identity_set.has(_map_character_info_identity(info)):
-                group_list.remove_at(group_index)
+                team_list.remove_at(team_index)
                 break
 
-func _map_group_from_character_list(character_list: Array):
-    var group = GPB.CharacterMapGroup.new()
+func _map_team_from_character_list(character_list: Array):
+    var team = GPB.CharacterMapTeam.new()
     for info in character_list:
-        group.get_character_list().append(info)
-    return group
+        team.get_character_list().append(info)
+    return team
 
 func _find_map_character_info_index(character_list: Array, identity: String) -> int:
     if identity.is_empty():
@@ -1116,17 +1176,17 @@ func _find_map_character_info_index(character_list: Array, identity: String) -> 
             return index
     return -1
 
-func _find_map_character(group_list: Array, identity: String) -> Vector2i:
+func _find_map_character(team_list: Array, identity: String) -> Vector2i:
     if identity.is_empty():
         return Vector2i(-1, -1)
-    for group_index in range(group_list.size()):
-        var group = group_list[group_index]
-        if group == null:
+    for team_index in range(team_list.size()):
+        var team = team_list[team_index]
+        if team == null:
             continue
-        var character_list := group.get_character_list() as Array
+        var character_list := team.get_character_list() as Array
         for member_index in range(character_list.size()):
             if _map_character_info_identity(character_list[member_index]) == identity:
-                return Vector2i(group_index, member_index)
+                return Vector2i(team_index, member_index)
     return Vector2i(-1, -1)
 
 func _map_character_info_identity(info) -> String:
@@ -1225,6 +1285,11 @@ func _on_character_equipment_replace_completed(response) -> void:
         return
     character_equipment_replace_completed.emit(character_uuid)
 
+func _on_character_combat_equipment_changed(character_uuid: int, change) -> void:
+    var apply_error := GRecord.apply_character_combat_equipment_changed(character_uuid, change)
+    if not apply_error.is_empty():
+        push_error("应用战斗换装通知失败: %s" % apply_error)
+
 func _on_character_equipment_replace_failed(character_uuid: int, message: String) -> void:
     push_warning(message)
     _show_character_floating_message(character_uuid, message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
@@ -1278,19 +1343,58 @@ func _on_pet_skill_set_completed(response) -> void:
     var pet_uuid := int(response.get_pet_uuid())
     var slot_index := int(response.get_slot_index())
     var skill_id := int(response.get_skill_id())
-    var cost := int(response.get_cost())
     var apply_error := GRecord.apply_pet_skill_set(response)
     if not apply_error.is_empty():
         _on_pet_skill_set_failed(character_uuid, pet_uuid, slot_index, apply_error)
         return
-    var message := "宠物技能已遗忘." if skill_id == 0 else "宠物已学习技能“%s”, 消耗 %d 石币." % [GCfgMgr.skill.get_by_id(skill_id).name, cost]
+    var store_entry: ConfigStore.Entry = GCfgMgr.store_config.get_entry(skill_id)
+    var cost_text := "免费" if skill_id == 0 else GCfgMgr.store_config.format_costs(store_entry)
+    var message := "宠物技能已遗忘." if skill_id == 0 else "宠物已学习技能“%s”, 消耗 %s." % [GCfgMgr.skill.get_by_id(skill_id).name, cost_text]
     _show_character_floating_message(character_uuid, message)
-    pet_skill_set_completed.emit(character_uuid, pet_uuid, slot_index, skill_id, cost)
+    pet_skill_set_completed.emit(character_uuid, pet_uuid, slot_index, skill_id, cost_text)
 
 func _on_pet_skill_set_failed(character_uuid: int, pet_uuid: int, slot_index: int, message: String) -> void:
     push_warning(message)
     _show_character_floating_message(character_uuid, message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
     pet_skill_set_failed.emit(character_uuid, pet_uuid, slot_index, message)
+
+func _on_item_synthesis_completed(response) -> void:
+    if response == null:
+        _on_item_synthesis_failed(0, 0, "加工成功响应为空.")
+        return
+    var character_uuid := int(response.get_character_uuid())
+    var pet_uuid := int(response.get_pet_uuid())
+    item_synthesis_completed.emit(character_uuid, pet_uuid, response)
+    item_processing_completed.emit(GatewayClient.PROCESSING_MODE_SYNTHESIS, character_uuid, pet_uuid, response)
+
+func _on_item_synthesis_failed(character_uuid: int, pet_uuid: int, message: String) -> void:
+    push_warning(message)
+    _show_character_floating_message(character_uuid, message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
+    item_synthesis_failed.emit(character_uuid, pet_uuid, message)
+    item_processing_failed.emit(GatewayClient.PROCESSING_MODE_SYNTHESIS, character_uuid, pet_uuid, message)
+
+func _on_equipment_skill_attach_completed(response) -> void:
+    _emit_equipment_attachment_completed(GatewayClient.PROCESSING_MODE_SKILL_ATTACH, response)
+
+func _on_equipment_element_attach_completed(response) -> void:
+    _emit_equipment_attachment_completed(GatewayClient.PROCESSING_MODE_ELEMENT_ATTACH, response)
+
+func _emit_equipment_attachment_completed(mode: int, response) -> void:
+    if response == null:
+        _on_item_processing_failed(mode, 0, 0, "装备附加成功响应为空.")
+        return
+    item_processing_completed.emit(mode, int(response.get_character_uuid()), int(response.get_pet_uuid()), response)
+
+func _on_equipment_skill_attach_failed(character_uuid: int, pet_uuid: int, message: String) -> void:
+    _on_item_processing_failed(GatewayClient.PROCESSING_MODE_SKILL_ATTACH, character_uuid, pet_uuid, message)
+
+func _on_equipment_element_attach_failed(character_uuid: int, pet_uuid: int, message: String) -> void:
+    _on_item_processing_failed(GatewayClient.PROCESSING_MODE_ELEMENT_ATTACH, character_uuid, pet_uuid, message)
+
+func _on_item_processing_failed(mode: int, character_uuid: int, pet_uuid: int, message: String) -> void:
+    push_warning(message)
+    _show_character_floating_message(character_uuid, message, MainWindow.FLOATING_MESSAGE_ERROR_COLOR)
+    item_processing_failed.emit(mode, character_uuid, pet_uuid, message)
 
 func _on_shop_purchase_completed(response) -> void:
     if response == null:
@@ -1301,13 +1405,15 @@ func _on_shop_purchase_completed(response) -> void:
     if not apply_error.is_empty():
         _on_shop_purchase_protocol_error(character_uuid, apply_error)
         return
+    var item_id := int(response.get_item_id())
+    var store_entry: ConfigStore.Entry = GCfgMgr.store_config.get_entry(item_id)
     shop_purchase_completed.emit(
         character_uuid,
-        int(response.get_item_id()),
+        item_id,
+        int(response.get_item_count()),
         int(response.get_quantity()),
-        int(response.get_total_cost()),
-        int(response.get_affected_item().get_asset_id()),
-        int(response.get_affected_item().get_count()),
+        GCfgMgr.store_config.format_costs(store_entry, int(response.get_quantity())),
+        _format_equipment_name_counts(_equipment_name_count_map(response.get_equipment_record_list())),
     )
 
 func _on_shop_purchase_failed(character_uuid: int, message: String, _protocol_error: bool) -> void:
@@ -1386,8 +1492,16 @@ func _on_character_task_changed(character_uuid: int, changed_task_record_map: Di
     changed_task_id_list.sort()
     character_task_changed.emit(character_uuid, changed_task_id_list)
 
-func _on_character_task_inventory_changed(notify) -> void:
-    var apply_error := GRecord.apply_character_task_inventory_changed(notify)
+func _on_character_container_changed(character_uuid: int, item_bag, used_uuid: int) -> void:
+    var acquired_equipment_count_map := _character_equipment_acquired_count_map(character_uuid, item_bag)
+    var apply_error := GRecord.apply_character_container_changed(character_uuid, item_bag, used_uuid)
+    if not apply_error.is_empty():
+        push_warning(apply_error)
+        return
+    _show_equipment_acquired_message(character_uuid, acquired_equipment_count_map)
+
+func _on_character_pet_removed(character_uuid: int, removed_pet_uuid_list: Array) -> void:
+    var apply_error := GRecord.apply_character_pet_removed(character_uuid, removed_pet_uuid_list)
     if not apply_error.is_empty():
         push_warning(apply_error)
 
@@ -1461,6 +1575,58 @@ func _show_item_acquired_message(character_uuid: int, acquired_item_count_map: D
     _show_character_floating_message(
         character_uuid,
         "获得道具: %s" % ", ".join(item_text_list),
+        MainWindow.FLOATING_MESSAGE_ITEM_ACQUIRED_COLOR
+    )
+
+# 完整背包通知携带全部装备实例, 以新增UUID为准统计本次获得的装备, 避免仓库移动或已有实例重复飘字.
+func _character_equipment_acquired_count_map(character_uuid: int, item_bag) -> Dictionary:
+    var slot_index := _character_slot_index_for_uuid(character_uuid)
+    var character_record = _character_record_at_slot(slot_index)
+    if character_record == null or character_record.get_item_bag() == null or item_bag == null:
+        return {}
+    var current_equipment_map: Dictionary = character_record.get_item_bag().get_equipment_record_map()
+    var acquired_records: Array = []
+    for raw_equipment_uuid in item_bag.get_equipment_record_map():
+        var equipment_uuid := int(raw_equipment_uuid)
+        if current_equipment_map.has(equipment_uuid):
+            continue
+        var equipment_record = item_bag.get_equipment_record_map()[raw_equipment_uuid]
+        if equipment_record == null:
+            continue
+        acquired_records.append(equipment_record)
+    return _equipment_name_count_map(acquired_records)
+
+func _equipment_name_count_map(equipment_records: Array) -> Dictionary:
+    var name_count_map: Dictionary = {}
+    for equipment_record in equipment_records:
+        if equipment_record == null:
+            continue
+        var item_id := int(equipment_record.get_asset_id())
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+        var display_name := (
+            "装备 %d" % item_id
+            if item_entry == null
+            else item_entry.get_instance_display_name(equipment_record)
+        )
+        name_count_map[display_name] = int(name_count_map.get(display_name, 0)) + 1
+    return name_count_map
+
+func _format_equipment_name_counts(name_count_map: Dictionary) -> String:
+    var display_names: Array[String] = []
+    display_names.assign(name_count_map.keys())
+    display_names.sort()
+    var equipment_text_list: Array[String] = []
+    for display_name in display_names:
+        var count := int(name_count_map[display_name])
+        equipment_text_list.append(display_name if count == 1 else "%s x%d" % [display_name, count])
+    return ", ".join(equipment_text_list)
+
+func _show_equipment_acquired_message(character_uuid: int, acquired_equipment_count_map: Dictionary) -> void:
+    if acquired_equipment_count_map.is_empty():
+        return
+    _show_character_floating_message(
+        character_uuid,
+        "获得装备: %s" % _format_equipment_name_counts(acquired_equipment_count_map),
         MainWindow.FLOATING_MESSAGE_ITEM_ACQUIRED_COLOR
     )
 

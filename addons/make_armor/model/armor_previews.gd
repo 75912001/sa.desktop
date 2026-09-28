@@ -38,9 +38,25 @@ func clear() -> void:
 func validate_all(catalog: MakeArmorCatalog) -> Dictionary:
     if catalog == null or catalog.data.is_empty():
         return {"error": "装备目录尚未加载."}
+    return _validate_frame_ids(catalog, catalog.data["frames"].keys())
+
+# 保存RAW只校验已发布记录引用的图片, 草稿和删除后遗留的孤立帧索引不阻止保存.
+func validate_published_references(catalog: MakeArmorCatalog) -> Dictionary:
+    if catalog == null or catalog.data.is_empty():
+        return {"error": "装备目录尚未加载."}
+    var referenced_frame_ids: Dictionary = {}
+    for record in catalog.get_records():
+        if str((record as Dictionary).get("status", "draft")) != "published":
+            continue
+        var frame_id := MakeArmorCatalog.value_text((record as Dictionary).get("values", {}).get("帧ID"))
+        if not frame_id.is_empty() and catalog.data["frames"].has(frame_id):
+            referenced_frame_ids[frame_id] = true
+    return _validate_frame_ids(catalog, referenced_frame_ids.keys())
+
+func _validate_frame_ids(catalog: MakeArmorCatalog, frame_ids: Array) -> Dictionary:
     var checked: Dictionary = {}
     var atlas_frames := 0
-    for frame_id in catalog.data["frames"]:
+    for frame_id in frame_ids:
         var resource: Dictionary = catalog.data["frames"][frame_id]
         if resource.has("atlas"):
             var atlas_texture := get_texture(catalog, str(frame_id))
@@ -61,7 +77,7 @@ func validate_all(catalog: MakeArmorCatalog) -> Dictionary:
             return {"error": "装备图片无法解码: %s" % path}
         checked[path] = true
     return {
-        "images": checked.size(), "frames": catalog.data["frames"].size(),
+        "images": checked.size(), "frames": frame_ids.size(),
         "atlasFrames": atlas_frames, "atlases": _frame_table_by_name.size(),
     }
 

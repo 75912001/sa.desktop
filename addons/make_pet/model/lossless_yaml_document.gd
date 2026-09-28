@@ -73,6 +73,9 @@ func render() -> Dictionary:
     var split_result := _split_lines_preserving_endings(source_text)
     var lines := split_result["lines"] as Array[String]
     var line_endings := split_result["endings"] as Array[String]
+    var metadata_result := _render_top_level_metadata(lines)
+    if metadata_result.has("error"):
+        return metadata_result
     var range_result := _scan_normalized_entry_ranges(lines)
     if range_result.has("error"):
         return range_result
@@ -131,6 +134,27 @@ func render() -> Dictionary:
     if parsed["data"] != data:
         return {"error": "无损写回后的YAML与内存数据不一致, 已阻止保存."}
     return {"text": rendered_text}
+
+func _render_top_level_metadata(lines: Array[String]) -> Dictionary:
+    for key in data.keys():
+        if key in ["format", "status", "pet", "sprite"]:
+            continue
+        if not original_data.has(key) or data[key] != original_data[key]:
+            return {"error": "不允许修改RAW顶层字段: %s" % key}
+    if data.get("format") != original_data.get("format"):
+        return {"error": "不允许修改RAW format字段."}
+    if data.get("status") == original_data.get("status"):
+        return {}
+    var status = data.get("status")
+    if status not in ["published", "draft"]:
+        return {"error": "RAW status必须是published/draft."}
+    for line_index in range(lines.size()):
+        if lines[line_index].begins_with("status:"):
+            lines[line_index] = _replace_mapping_value(
+                lines[line_index], "status:", status, "status"
+            )
+            return {}
+    return {"error": "RAW status字段无法在源文本中定位."}
 
 func accept_saved(rendered_text: String) -> Error:
     var parsed := _parse_yaml(rendered_text, file_path if not file_path.is_empty() else "内存YAML")

@@ -43,9 +43,10 @@ func update_drag() -> void:
         return
 
     # Godot 的窗口坐标使用屏幕像素, 鼠标全局坐标也来自 DisplayServer.
-    # 两者相减得到左上角目标位置, 再经过可用屏幕区域约束.
+    # 拖拽中直接移动到目标位置, 允许窗口自然横跨显示器; 松手时再统一选择
+    # 窗口中心所在的目标显示器并收回其可用区域, 避免当前屏幕钳制造成跨屏死锁.
     var next_position := DisplayServer.mouse_get_position() - drag_offset
-    DisplayServer.window_set_position(_clamp_position(next_position))
+    DisplayServer.window_set_position(next_position)
 
 # 结束拖拽并返回最终左上角位置, 由调用方决定是否写入配置.
 func finish_drag() -> Vector2i:
@@ -165,9 +166,9 @@ func _scaled_window_size(next_scale: float) -> Vector2i:
 # 松开拖拽时吸附到最近屏幕边缘.
 # 只在距离边缘足够近时吸附, 否则仅把位置限制在屏幕可用区域内.
 func _snap_to_edge() -> void:
-    var usable_rect := _screen_usable_rect()
     var window_size := DisplayServer.window_get_size()
     var position := DisplayServer.window_get_position()
+    var usable_rect := CharacterWindowLayout.target_usable_rect(position, window_size)
 
     # Dictionary[String, int] 的 int 表示窗口边缘到屏幕可用区域边缘的像素距离.
     # 只比较四条边, 不做角落特殊吸附; 靠近角落时选择距离更近的那条边.
@@ -199,12 +200,13 @@ func _snap_to_edge() -> void:
 
     DisplayServer.window_set_position(_clamp_position(position))
 
-# 把窗口位置限制到当前屏幕可用区域内.
+# 把窗口位置限制到其中心所在的目标屏幕可用区域内.
 func _clamp_position(position: Vector2i) -> Vector2i:
     # 所有外部传入位置都经过这里, 包括拖拽、缩放后回算和配置恢复.
-    # 这样窗口不会被保存或移动到任务栏遮挡区之外的不可见区域.
-    var usable_rect := _screen_usable_rect()
+    # 目标屏幕按传入位置计算, 所以保存在次显示器上的正坐标或负坐标都能恢复,
+    # 同时窗口不会被保存或移动到任务栏遮挡区之外的不可见区域.
     var window_size := DisplayServer.window_get_size()
+    var usable_rect := CharacterWindowLayout.target_usable_rect(position, window_size)
 
     # 当窗口尺寸大于可用区域时, max 值至少等于屏幕起点, 避免 clamp 范围反转.
     var max_x := maxi(usable_rect.position.x, usable_rect.position.x + usable_rect.size.x - window_size.x)
@@ -216,6 +218,6 @@ func _clamp_position(position: Vector2i) -> Vector2i:
 
 # 当前屏幕可用区域, 会排除任务栏.
 func _screen_usable_rect() -> Rect2i:
-    # 使用当前窗口所在屏幕, 兼容多显示器拖拽后的边界计算.
+    # 重置位置是明确针对当前窗口所在屏幕的操作, 因此仍使用系统报告的当前屏幕.
     var screen := DisplayServer.window_get_current_screen()
     return DisplayServer.screen_get_usable_rect(screen)

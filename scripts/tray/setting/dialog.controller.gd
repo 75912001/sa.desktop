@@ -34,9 +34,10 @@ const INFORMATION_TREE_WIDTH := 238.0
 const SETTING_SLIDER_WIDTH := 118.0
 const WINDOW_SLIDER_LABEL_WIDTH := 34.0
 const WINDOW_SLIDER_VALUE_WIDTH := 42.0
-const WINDOW_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
+const GLOBAL_CONTROL_WIDTH := 300.0
+const WINDOW_SLIDER_WIDTH := GLOBAL_CONTROL_WIDTH
 const LOGIN_LABEL_WIDTH := 48.0
-const LOGIN_INPUT_WIDTH := 420.0
+const LOGIN_INPUT_WIDTH := GLOBAL_CONTROL_WIDTH
 const LOGIN_BUTTON_WIDTH := 58.0
 const LOGIN_STATUS_WIDTH := 180.0
 const PASSWORD_VISIBILITY_BUTTON_WIDTH := 28.0
@@ -50,9 +51,9 @@ const CHARACTER_ASSET_VALUE_WIDTH := 80.0
 const CHARACTER_NICK_MAX_LENGTH := 12
 const CREATE_CHARACTER_OPTION_WIDTH := 268.0
 const CREATE_CHARACTER_NICK_WIDTH := 268.0
-const CREATE_CHARACTER_ELEMENTAL_TOTAL := 10
+const CREATE_CHARACTER_ELEMENTAL_TOTAL := 100
 const CREATE_CHARACTER_ELEMENTAL_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
-const CREATE_CHARACTER_ELEMENTAL_VALUE_WIDTH := 24.0
+const CREATE_CHARACTER_ELEMENTAL_VALUE_WIDTH := 32.0
 const CREATE_CHARACTER_ATTRIBUTE_TOTAL := 20
 const CREATE_CHARACTER_ATTRIBUTE_SLIDER_WIDTH := SETTING_SLIDER_WIDTH
 const CREATE_CHARACTER_ATTRIBUTE_VALUE_WIDTH := 24.0
@@ -205,6 +206,10 @@ func initialize(controller: WindowController) -> void:
         GTray.character_task_operation_completed.connect(_on_character_task_operation_completed)
     if not GTray.character_task_operation_failed.is_connected(_on_character_task_operation_failed):
         GTray.character_task_operation_failed.connect(_on_character_task_operation_failed)
+    if not GTray.item_processing_completed.is_connected(_on_item_processing_completed):
+        GTray.item_processing_completed.connect(_on_item_processing_completed)
+    if not GTray.item_processing_failed.is_connected(_on_item_processing_failed):
+        GTray.item_processing_failed.connect(_on_item_processing_failed)
     if not GRecord.pet_carry_status_changed.is_connected(_on_asset_pet_carry_status_changed):
         GRecord.pet_carry_status_changed.connect(_on_asset_pet_carry_status_changed)
     if not GRecord.pet_warehouse_changed.is_connected(_on_asset_pet_warehouse_changed):
@@ -583,7 +588,7 @@ func _login_line_edit(key: String, secret: bool = false) -> LineEdit:
     edit.secret = secret
     edit.caret_blink = true
     edit.custom_minimum_size = Vector2(LOGIN_INPUT_WIDTH, CONTROL_HEIGHT)
-    edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     edit.mouse_default_cursor_shape = Control.CURSOR_IBEAM
     edit.add_theme_font_size_override("font_size", UI_FONT_SIZE)
     edit.add_theme_color_override("font_color", TEXT_COLOR)
@@ -946,9 +951,9 @@ static func _format_integer_with_group_separator(value: int) -> String:
 
 static func _character_asset_display_list() -> Array[Dictionary]:
     return [
-        {"id": int(GPB.AssetID.AssetID_Stone), "name": "石币", "node_name": "Stone"},
-        {"id": int(GPB.AssetID.AssetID_Silver), "name": "银币", "node_name": "Silver"},
-        {"id": int(GPB.AssetID.AssetID_Gold), "name": "金币", "node_name": "Gold"},
+        {"id": int(GPB.AssetID.AssetID_Currency_Stone), "name": "石币", "node_name": "Stone"},
+        {"id": int(GPB.AssetID.AssetID_Currency_Silver), "name": "银币", "node_name": "Silver"},
+        {"id": int(GPB.AssetID.AssetID_Currency_Gold), "name": "金币", "node_name": "Gold"},
     ]
 
 func _character_record_level(character_record) -> int:
@@ -1003,8 +1008,10 @@ func _add_embedded_asset_panel(body: VBoxContainer, character_record) -> void:
     panel.warehouse_withdraw_requested.connect(_on_asset_pet_warehouse_withdraw_requested.bind(character_uuid))
     panel.pet_nick_set_requested.connect(_on_asset_pet_nick_set_requested.bind(character_uuid))
     panel.pet_skill_set_requested.connect(_on_asset_pet_skill_set_requested.bind(character_uuid))
+    panel.item_processing_requested.connect(_on_asset_item_processing_requested.bind(character_uuid))
     panel.pet_exp_item_selected.connect(_on_asset_pet_exp_item_selected.bind(character_uuid))
     panel.character_exp_item_selected.connect(_on_asset_character_exp_item_selected.bind(character_uuid))
+    panel.character_reward_item_selected.connect(_on_asset_character_reward_item_selected.bind(character_uuid))
     panel.pet_loyalty_item_selected.connect(_on_asset_pet_loyalty_item_selected.bind(character_uuid))
     panel.character_attribute_add_requested.connect(_on_asset_character_attribute_add_requested.bind(character_uuid))
     panel.character_attribute_reset_requested.connect(_on_asset_character_attribute_reset_requested.bind(character_uuid))
@@ -1014,6 +1021,7 @@ func _add_embedded_asset_panel(body: VBoxContainer, character_record) -> void:
     panel.task_reward_claim_requested.connect(_on_asset_task_reward_claim_requested.bind(character_uuid))
     panel.task_challenge_requested.connect(_on_asset_task_challenge_requested.bind(character_uuid))
     panel.map_enter_requested.connect(_on_asset_map_enter_requested.bind(character_uuid))
+    panel.task_map_enter_requested.connect(_on_task_map_enter_requested.bind(character_uuid))
     panel.mail_selected.connect(_on_asset_mail_selected.bind(character_uuid))
     panel.mail_read_requested.connect(_on_asset_mail_read_requested.bind(character_uuid))
     panel.mail_delete_requested.connect(_on_asset_mail_delete_requested.bind(character_uuid))
@@ -1063,6 +1071,11 @@ func _show_embedded_asset_panel(panel: AssetPanel, character_uuid: int) -> void:
         GTray.can_reset_character_attribute(character_uuid),
         GTray.is_character_attribute_reset_pending(character_uuid),
         GRecord.get_character_effective_attribute(character_uuid),
+    )
+    panel.set_item_synthesis_state(
+        GTray.is_character_online(character_uuid),
+        GTray.is_character_in_combat(character_uuid),
+        GTray.is_item_synthesis_pending(character_uuid),
     )
     panel.set_chat_messages(asset_chat_message_list_by_character.get(character_uuid, []))
     panel.set_combat_log(GTray.get_combat_developer_log(character_uuid))
@@ -1114,6 +1127,9 @@ func _on_asset_tab_selected(tab_index: int, character_uuid: int) -> void:
 
 func _on_asset_map_enter_requested(map_id: int, character_uuid: int) -> void:
     GTray.request_character_map_enter(character_uuid, map_id)
+
+func _on_task_map_enter_requested(map_id: int, task_id: int, step_id: int, character_uuid: int) -> void:
+    GTray.request_character_map_enter(character_uuid, map_id, task_id, step_id)
 
 func _on_asset_task_accept_requested(task_id: int, character_uuid: int) -> void:
     task_error_message_by_character_uuid.erase(character_uuid)
@@ -1183,10 +1199,9 @@ func _on_asset_team_enabled_toggled(enabled: bool, character_uuid: int) -> void:
     if pending_character_setting_by_uuid.has(character_uuid):
         _refresh_asset_team_state(character_uuid)
         return
-    var current := GTray.get_character_setting(character_uuid)
     pending_character_setting_by_uuid[character_uuid] = true
     _refresh_asset_team_state(character_uuid)
-    GTray.set_character_setting(character_uuid, enabled, bool(current.get("duel_enabled", false)))
+    GTray.set_character_team_enabled(character_uuid, enabled)
 
 func _on_asset_team_join_requested(target_aid: int, target_character_uuid: int, character_uuid: int) -> void:
     GTray.request_character_team_join(character_uuid, target_aid, target_character_uuid)
@@ -1312,12 +1327,49 @@ func _on_asset_pet_skill_set_requested(pet_uuid: int, slot_index: int, skill_id:
         return
     if skill_id != 0:
         var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
-        if skill_entry == null or not skill_entry.pet_learnable:
+        var store_entry: ConfigStore.Entry = GCfgMgr.store_config.get_entry(skill_id)
+        if skill_entry == null or store_entry == null or store_entry.type != ConfigStore.STORE_TYPE_PET_SKILL or not store_entry.is_purchasable():
             return
     for pet_record in character_record.get_pet_record_list():
         if pet_record != null and int(pet_record.get_uuid()) == pet_uuid:
             GTray.set_pet_skill(character_uuid, pet_uuid, slot_index, skill_id)
             return
+
+func _on_asset_item_processing_requested(mode: int, pet_uuid: int, equipment_uuid: int, material_list: Array, character_uuid: int) -> void:
+    GTray.process_item(mode, character_uuid, pet_uuid, equipment_uuid, material_list)
+    _refresh_item_synthesis_state(character_uuid)
+
+func _on_item_processing_completed(mode: int, character_uuid: int, pet_uuid: int, response) -> void:
+    var panel = asset_panel_by_character_uuid.get(character_uuid)
+    if panel is AssetPanel and is_instance_valid(panel):
+        # 服务端保证先发送完整背包通知再回复加工结果. 此处在结果动画离场前再读取一次
+        # GRecord 权威记录, 避免同帧延迟刷新让加工页继续显示提交前的素材数量.
+        (panel as AssetPanel).refresh_item_synthesis_character_record(_character_record_by_uuid(character_uuid))
+        (panel as AssetPanel).complete_item_processing(mode, response)
+        (panel as AssetPanel).set_item_synthesis_state(
+            GTray.is_character_online(character_uuid),
+            GTray.is_character_in_combat(character_uuid),
+            false,
+        )
+
+func _on_item_processing_failed(mode: int, character_uuid: int, pet_uuid: int, message: String) -> void:
+    var panel = asset_panel_by_character_uuid.get(character_uuid)
+    if panel is AssetPanel and is_instance_valid(panel):
+        (panel as AssetPanel).fail_item_processing(mode, message)
+        (panel as AssetPanel).set_item_synthesis_state(
+            GTray.is_character_online(character_uuid),
+            GTray.is_character_in_combat(character_uuid),
+            false,
+        )
+
+func _refresh_item_synthesis_state(character_uuid: int) -> void:
+    var panel = asset_panel_by_character_uuid.get(character_uuid)
+    if panel is AssetPanel and is_instance_valid(panel):
+        (panel as AssetPanel).set_item_synthesis_state(
+            GTray.is_character_online(character_uuid),
+            GTray.is_character_in_combat(character_uuid),
+            GTray.is_item_synthesis_pending(character_uuid),
+        )
 
 func _on_asset_pet_exp_item_selected(pet_uuid: int, item_id: int, character_uuid: int) -> void:
     var character_record = _character_record_by_uuid(character_uuid)
@@ -1347,6 +1399,19 @@ func _on_asset_character_exp_item_selected(item_id: int, character_uuid: int) ->
     if character_record.get_item_bag() == null or int(character_record.get_item_bag().get_item_count_map().get(item_id, 0)) <= 0:
         return
     if GCfgMgr.experience.is_max_level(int(character_record.get_base().get_exp())):
+        return
+    GTray.use_item(character_uuid, item_id, 0)
+
+func _on_asset_character_reward_item_selected(item_id: int, character_uuid: int) -> void:
+    var character_record = _character_record_by_uuid(character_uuid)
+    if character_record == null:
+        return
+    var item_entry = GCfgMgr.item_config.get_by_id(item_id)
+    if item_entry == null or not item_entry.is_reward_item():
+        return
+    if character_record.get_item_bag() == null or int(character_record.get_item_bag().get_item_count_map().get(item_id, 0)) <= 0:
+        return
+    if GTray.gateway_client != null and GTray.gateway_client.is_item_use_pending(character_uuid):
         return
     GTray.use_item(character_uuid, item_id, 0)
 
@@ -1466,7 +1531,10 @@ func _refresh_asset_after_record_change() -> void:
         var character_uuid := int(raw_character_uuid)
         var panel = asset_panel_by_character_uuid.get(character_uuid)
         if panel is AssetPanel and is_instance_valid(panel):
-            _show_embedded_asset_panel(panel as AssetPanel, character_uuid)
+            if (panel as AssetPanel).is_item_synthesis_active():
+                (panel as AssetPanel).refresh_item_synthesis_character_record(_character_record_by_uuid(character_uuid))
+            else:
+                _show_embedded_asset_panel(panel as AssetPanel, character_uuid)
 
 func _show_create_character_dialog(slot_index: int) -> void:
     create_character_slot_index = slot_index
@@ -1830,14 +1898,14 @@ func _create_character_elemental_validation_error() -> String:
         var key := str(raw_key)
         var value := int(elemental.get(key, 0))
         if value < 0 or value > CREATE_CHARACTER_ELEMENTAL_TOTAL:
-            return "属性%s必须在 0-10." % _create_character_elemental_label(key)
+            return "属性%s必须在 0-%d." % [_create_character_elemental_label(key), CREATE_CHARACTER_ELEMENTAL_TOTAL]
 
     var total := _create_character_elemental_total(elemental)
     if total != CREATE_CHARACTER_ELEMENTAL_TOTAL:
         var remaining := CREATE_CHARACTER_ELEMENTAL_TOTAL - total
         if remaining > 0:
             return "剩余点数需分配完: %d." % remaining
-        return "地水火风总和不能超过 10."
+        return "地水火风总和不能超过 %d." % CREATE_CHARACTER_ELEMENTAL_TOTAL
 
     if not _is_create_character_elemental_adjacent(elemental):
         return "只能选择单元素或两个相邻元素."
@@ -1878,7 +1946,7 @@ func _are_create_character_elemental_keys_adjacent(first_key: String, second_key
     return distance == 1 or distance == Constants.ELEMENT_KEYS.size() - 1
 
 func _create_character_elemental_label(key: String) -> String:
-    return str(Constants.ELEMENT_LABEL_BY_ENUM.get(int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unknow)), key))
+    return str(Constants.ELEMENT_LABEL_BY_ENUM.get(int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unspecified)), key))
 
 func _update_create_character_remaining_label() -> void:
     if create_character_remaining_label == null or not is_instance_valid(create_character_remaining_label):
@@ -2081,6 +2149,7 @@ func _refresh_character_runtime_content(character_uuid: int) -> void:
         GTray.can_reset_character_attribute(character_uuid),
         GTray.is_character_attribute_reset_pending(character_uuid),
     )
+    _refresh_item_synthesis_state(character_uuid)
     _refresh_asset_team_state(character_uuid)
     _refresh_asset_task_state(character_uuid)
 
@@ -2567,7 +2636,7 @@ func _labeled_option_row(label_text: String, options: Array, section: String, ke
 
     var option := OptionButton.new()
     option.custom_minimum_size = Vector2(width, CONTROL_HEIGHT)
-    option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    option.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _apply_text_theme(option)
     _apply_button_box_theme(option)
     for item_text in options:
@@ -2582,7 +2651,7 @@ func _display_mode_row() -> Control:
         GTrayConfig.DISPLAY_MODES,
         "window",
         "display_mode",
-        180.0
+        GLOBAL_CONTROL_WIDTH
     )
     row.name = "DisplayModeRow"
     var option := row.get_child(1) as OptionButton
@@ -2604,7 +2673,7 @@ func _scale_slider_row() -> Control:
     slider.step = 1.0
     slider.value = round(current_scale * 100.0)
     slider.custom_minimum_size = Vector2(WINDOW_SLIDER_WIDTH, CONTROL_HEIGHT)
-    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _apply_slider_theme(slider)
     slider.value_changed.connect(_on_scale_slider_value_changed.bind(value_label))
     return _row([title, value_label, slider])
@@ -2624,7 +2693,7 @@ func _opacity_slider_row() -> Control:
     slider.step = 1.0
     slider.value = round(current_opacity * 100.0)
     slider.custom_minimum_size = Vector2(WINDOW_SLIDER_WIDTH, CONTROL_HEIGHT)
-    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     _apply_slider_theme(slider)
     slider.value_changed.connect(_on_opacity_slider_value_changed.bind(value_label))
     return _row([title, value_label, slider])
@@ -2855,11 +2924,12 @@ func _on_character_server_setting_toggled(pressed: bool, check: CheckBox, key: S
         return
     var current := _character_server_setting(character_record)
     check.set_pressed_no_signal(bool(current[key]))
-    var requested := current.duplicate()
-    requested[key] = pressed
     pending_character_setting_by_uuid[character_uuid] = true
     call_deferred("_reload_dialog_content")
-    GTray.set_character_setting(character_uuid, bool(requested["team_enabled"]), bool(requested["duel_enabled"]))
+    if key == "team_enabled":
+        GTray.set_character_team_enabled(character_uuid, pressed)
+    elif key == "duel_enabled":
+        GTray.set_character_duel_enabled(character_uuid, pressed)
 
 func _on_character_setting_set_completed(character_uuid: int) -> void:
     pending_character_setting_by_uuid.erase(character_uuid)

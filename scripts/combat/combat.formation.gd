@@ -1,3 +1,4 @@
+@tool
 class_name CombatFormation
 extends Node
 
@@ -159,7 +160,7 @@ func movement_animation_direction(direction_index: int) -> int:
         7:
             return PB.AssetDirection.AssetDirection_DownRight
     assert(false, "战斗移动动画方向映射失败: %d" % direction_index)
-    return PB.AssetDirection.AssetDirection_Unknow
+    return PB.AssetDirection.AssetDirection_Unspecified
 
 
 func melee_animation_direction(direction_index: int) -> int:

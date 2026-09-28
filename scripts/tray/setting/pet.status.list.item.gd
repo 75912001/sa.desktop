@@ -21,7 +21,7 @@ const DISABLED_TEXT_COLOR := Color("#737B83")
 
 var pet_uuid := 0
 var _selected := false
-var _carry_status := GPB.PetCarryStatus.PetCarryStatus_Unknow
+var _carry_status := GPB.PetCarryStatus.PetCarryStatus_Unspecified
 var _name_color := TEXT_COLOR
 var _hp_color := SECONDARY_TEXT_COLOR
 
@@ -50,7 +50,7 @@ func setup(data: Dictionary, selected: bool, tooltips_enabled: bool = true) -> v
     _setup_summary(data)
     tooltip_text = str(data.get("tooltip", data.get("error", ""))) if tooltips_enabled else ""
     rename_button.tooltip_text = "修改宠物昵称." if tooltips_enabled else ""
-    _carry_status = int(data.get("carry_status", GPB.PetCarryStatus.PetCarryStatus_Unknow))
+    _carry_status = int(data.get("carry_status", GPB.PetCarryStatus.PetCarryStatus_Unspecified))
     _name_color = data.get("name_color", TEXT_COLOR)
     _hp_color = data.get("hp_color", SECONDARY_TEXT_COLOR)
     disabled = not bool(data.get("valid", false))

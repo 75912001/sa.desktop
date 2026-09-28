@@ -343,7 +343,10 @@ func _append_block(block: String) -> void:
     truncated = true
 
 func _build_unit_label(unit) -> String:
-    var base_name := "未知单位"
+    var base_name := str(unit.get_display_name()).strip_edges()
+    if not base_name.is_empty():
+        return "%s(%s)" % [base_name, _unit_key_token(unit.get_key())]
+    base_name = "未知单位"
     if int(unit.get_pet_id()) != 0:
         var pet_entry = GCfgMgr.pet_config.get_by_id(int(unit.get_pet_id()))
         base_name = pet_entry.name if pet_entry != null else "宠物%d" % int(unit.get_pet_id())

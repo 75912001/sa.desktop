@@ -1845,7 +1845,11 @@ class Translator:
 				text += tabulate("enum " + enum_name + " {\n", nesting)
 				nesting += 1
 				text += tabulate(g.name.to_snake_case().to_upper() + "_NOT_SET = 0,\n", nesting)
+				var emitted_field_indexes: Dictionary = {}
 				for i in g.field_indexes:
+					if emitted_field_indexes.has(i):
+						continue
+					emitted_field_indexes[i] = true
 					text += tabulate(field_table[i].name.to_snake_case().to_upper() + " = " + str(field_table[i].tag) + ",\n", nesting)
 				nesting -= 1
 				text += tabulate("}\n", nesting)

@@ -33,8 +33,8 @@ func load() -> void:
 	assert(raw_levels is Dictionary, "经验配置 levels 段不是对象: %s" % Constants.CONFIG_EXP_PATH)
 	assert(not (raw_levels as Dictionary).is_empty(), "经验配置中没有解析到 levels 数据: %s" % Constants.CONFIG_EXP_PATH)
 
-	var min_level := int(GPB.LevelRange.LevelRange_Min)
-	var max_level := int(GPB.LevelRange.LevelRange_Max)
+	var min_level := int(GPB.Constants.Constants_Level_Min)
+	var max_level := int(GPB.Constants.Constants_Level_Max)
 	var level_numbers: Array[int] = []
 	var raw_level_data_by_key := raw_levels as Dictionary
 	for raw_level_key in raw_level_data_by_key.keys():

@@ -43,33 +43,59 @@ var frame_table_by_atlas: Dictionary[String, FrameTable] = {}
 var common_frame_table_by_name: Dictionary[String, FrameTable] = {}
 
 # `item/...` 图集路径 -> FrameTable.
-# 完整扫描结果用于 item.yaml 和 item.weapon.yaml 引用校验和多余资源报告.
+# 完整扫描结果用于 item.yaml, 8个 道具.武器.<类型>.yaml 和7个 item.equipment.<类型>.yaml 的引用校验与多余资源报告.
 var item_frame_table_by_name: Dictionary[String, FrameTable] = {}
+
+# `npc/...` 图集路径 -> FrameTable, 供任务等界面按 frame ID 使用独立静态 NPC 资源.
+var npc_frame_table_by_name: Dictionary[String, FrameTable] = {}
 
 # 通用 frame ID -> 所属 FrameTable.
 # 业务只依赖原版 frame ID, 资源文件改名或帧迁移到其他图集时无需修改业务代码.
 var _common_frame_table_by_frame_id: Dictionary[int, FrameTable] = {}
 
+# 静态 NPC frame ID -> 所属 FrameTable. frame ID 在 assets/npc 全目录内必须唯一.
+var _npc_frame_table_by_frame_id: Dictionary[int, FrameTable] = {}
+
 # 宠物图鉴共用的单图集帧表, frame ID 由 pet.yaml 的 bestiary 字段引用.
 var bestiary_pet_frame_table: FrameTable
 
 # 统一加载当前 assets 下所有运行期动画资源.
-# 当前包含宠物、角色、通用精灵、宠物图鉴和道具图集; 每帧 offset 都内联在 `.tpsheet` sprite 中.
+# 当前包含宠物、角色、静态 NPC、通用精灵、宠物图鉴和道具图集; 每帧 offset 都内联在 `.tpsheet` sprite 中.
 func load() -> void:
     pet_frame_table_by_sprite_id = _load_pet_resource_frames(Constants.ASSET_PET_DIR, "宠物")
     character_frame_table_by_id = _load_character_resource_frames(Constants.ASSET_CHARACTER_DIR, "角色")
     _load_character_mount_resource_frames(Constants.ASSET_CHARACTER_DIR, "角色骑宠")
     frame_table_by_atlas.clear()
+    npc_frame_table_by_name = _load_named_resource_frame_tables(Constants.ASSET_NPC_DIR, "npc", "NPC静态精灵资源")
     common_frame_table_by_name = _load_named_resource_frame_tables(Constants.ASSET_COMMON_DIR, "common", "通用精灵资源")
     item_frame_table_by_name = _load_named_resource_frame_tables(Constants.ASSET_ITEM_DIR, "item", "道具精灵资源")
     _merge_named_frame_tables(common_frame_table_by_name)
     _merge_named_frame_tables(item_frame_table_by_name)
+    _index_npc_frame_tables()
     _index_common_frame_tables()
     bestiary_pet_frame_table = common_frame_table_by_name.get(
         Constants.ASSET_BESTIARY_PET_RESOURCE_BASE,
         null
     ) as FrameTable
     assert(bestiary_pet_frame_table != null, "通用精灵资源缺少宠物图鉴: %s" % Constants.ASSET_BESTIARY_PET_RESOURCE_BASE)
+
+func _index_npc_frame_tables() -> void:
+    _npc_frame_table_by_frame_id.clear()
+    for raw_frame_table in npc_frame_table_by_name.values():
+        var frame_table := raw_frame_table as FrameTable
+        for raw_frame_id in frame_table.frame_by_id.keys():
+            var frame_id := int(raw_frame_id)
+            var existing_frame_table := _npc_frame_table_by_frame_id.get(frame_id, null) as FrameTable
+            assert(
+                existing_frame_table == null,
+                "NPC静态 frame ID 重复: frame=%d atlas=%s duplicate_atlas=%s" % [
+                    frame_id,
+                    existing_frame_table.resource_name if existing_frame_table != null else "",
+                    frame_table.resource_name,
+                ]
+            )
+            if existing_frame_table == null:
+                _npc_frame_table_by_frame_id[frame_id] = frame_table
 
 func _index_common_frame_tables() -> void:
     _common_frame_table_by_frame_id.clear()
@@ -92,6 +118,10 @@ func _index_common_frame_tables() -> void:
 func get_common_frame_table(frame_id: int) -> FrameTable:
     assert(frame_id > 0, "通用 frame ID 必须大于0: %d" % frame_id)
     return _common_frame_table_by_frame_id.get(frame_id, null) as FrameTable
+
+func get_npc_frame_table(frame_id: int) -> FrameTable:
+    assert(frame_id > 0, "NPC静态 frame ID 必须大于0: %d" % frame_id)
+    return _npc_frame_table_by_frame_id.get(frame_id, null) as FrameTable
 
 func get_frame_table(atlas_name: String) -> FrameTable:
     return frame_table_by_atlas.get(atlas_name, null) as FrameTable
@@ -472,22 +502,15 @@ func _load_texturepacker_frames(sheet_path: String, label: String) -> Dictionary
                 continue
             var raw_frame_data := raw_frame as Dictionary
 
-            # 当前目录同时存在新版 `frameid` 和旧版数字 `filename`, 加载边界统一转换为整数帧 ID.
-            var raw_frame_id = raw_frame_data.get("frameid", raw_frame_data.get("filename", null))
-            if raw_frame_id == null:
+            # `.tpsheet` sprite 统一使用 `frameid` JSON 数字, Godot 解析后必须是整数值.
+            var raw_frame_id = raw_frame_data.get("frameid", null)
+            assert(raw_frame_id is float, "%s图集 frameid 必须是 JSON 数字: path=%s value=%s" % [label, sheet_path, str(raw_frame_id)])
+            if not (raw_frame_id is float):
                 continue
-
-            var frame_id := 0
-            if raw_frame_id is int or raw_frame_id is float:
-                var numeric_frame_id := float(raw_frame_id)
-                frame_id = int(numeric_frame_id)
-                assert(numeric_frame_id == float(frame_id), "%s图集帧 ID 必须是整数: path=%s value=%s" % [label, sheet_path, str(raw_frame_id)])
-                if numeric_frame_id != float(frame_id):
-                    continue
-            elif raw_frame_id is String and str(raw_frame_id).is_valid_int():
-                frame_id = int(raw_frame_id)
-            else:
-                assert(false, "%s图集帧 ID 非法: path=%s value=%s" % [label, sheet_path, str(raw_frame_id)])
+            var numeric_frame_id := raw_frame_id as float
+            var frame_id := int(numeric_frame_id)
+            assert(numeric_frame_id == float(frame_id), "%s图集 frameid 必须是整数值: path=%s value=%s" % [label, sheet_path, str(raw_frame_id)])
+            if numeric_frame_id != float(frame_id):
                 continue
             assert(frame_id > 0, "%s图集帧 ID 必须大于0: path=%s value=%d" % [label, sheet_path, frame_id])
             if frame_id <= 0:

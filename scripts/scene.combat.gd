@@ -2,12 +2,19 @@ class_name CombatScene
 extends Node2D
 
 const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
+const CombatActionPanelScript := preload("res://scripts/combat/combat.action.panel.gd")
 
 # 仅报告当前角色的捕获条件或保存失败, 由所属窗口展示提示.
 signal capture_failure_reported(message: String)
 
 const FINISH_SETTLE_SECONDS := 0.3
 const CLIENT_ROUND_DURATION_MS := 50_000
+const ROUND_COUNTDOWN_SPRITE_ID := 900000100
+const ROUND_COUNTDOWN_GAP_PIXELS := 10.0
+const ROUND_COUNTDOWN_Z_INDEX := 2000
+const TARGET_HOVER_BREATH_SECONDS := 1.3
+const TARGET_HOVER_MIN_ALPHA := 0.42
+const TARGET_HOVER_MAX_ALPHA := 0.95
 const ATTACK_RETURN_WAIT_UPDATES := 0x14
 const ORIGINAL_HIT_EFFECT_OFFSET := Vector2(0.0, -32.0)
 # 客户端战斗表现固定60Hz. 原版8/32次14ms停顿按最接近原时长映射为7/27个渲染帧.
@@ -24,6 +31,9 @@ const CAPTURE_SUCCESS_HOLD_UPDATES := 255
 const CAPTURE_APPROACH_SPEED_CODE := 32
 const CAPTURE_DRAG_SPEED_CODE := 8
 const CAPTURE_TARGET_RETURN_SPEED_CODE := 16
+const ABDUCT_OUTSIDE_MARGIN := 106.0
+const GUARDIAN_INTERCEPT_SPEED_CODE := 16
+const GUARDIAN_OUTSIDE_MARGIN := 106.0
 const CAPTURE_SPIN_DIRECTIONS := [
     GPB.AssetDirection.AssetDirection_Down, GPB.AssetDirection.AssetDirection_DownLeft,
     GPB.AssetDirection.AssetDirection_Left, GPB.AssetDirection.AssetDirection_UpLeft,
@@ -64,6 +74,9 @@ const BOOMERANG_CATCH_RECOVERY_SECONDS := 16.0 * 0.014
 const MELEE_ACTION_MIN_SECONDS := 0.25
 const CAMP_ENTRANCE_MOVEMENT_PIXELS_PER_SECOND := 300.0
 const COMBAT_MOVEMENT_PIXELS_PER_SECOND := 600.0
+# 原版换宠提示后等待40次14ms更新, 再用speed code 12(每次约3px)移动宠物.
+const PET_SWITCH_WAIT_UPDATES := 0x28
+const PET_SWITCH_PIXELS_PER_UPDATE := 3.0
 const DODGE_DISTANCE_PIXELS := 24.0
 const DODGE_MOVE_SECONDS := 0.12
 const STONE_HIT_SHAKE_SECONDS := 0.18
@@ -99,8 +112,16 @@ const SKILL_ATTACK := 8000001
 const SKILL_DEFENSE := 8000002
 const SKILL_ESCAPE := 8000003
 const SKILL_CAPTURE := 8000004
+const SKILL_SWITCH_PET := 8000005
+const SKILL_ITEM := 8000006
+const SKILL_EQUIPMENT := 8000007
 const SKILL_STANDBY := 8100000
 const SKILL_GUARD_BREAK := 8100003
+const UI_INVALID_SOUND_ID := 202
+const UI_MAIN_BUTTON_SOUND_ID := 217
+const UI_SELECTION_SOUND_ID := UI_MAIN_BUTTON_SOUND_ID
+const EARTH_ROUND_INITIATOR_START := Vector2(-106.0, 8.0)
+const EARTH_ROUND_DEFENDER_START := Vector2(746.0, 472.0)
 # 自动战斗模拟手动按敌方阵型逐个点选: 每排均从屏幕右上到左下, 前排5-9优先于后排0-4.
 # 这里只决定请求的初始目标; 请求不携带自动标记, 执行时目标失效仍由服务端按手动规则随机改选.
 const AUTO_ENEMY_TARGET_POSITION_PRIORITY: Array[int] = [9, 7, 5, 6, 8, 4, 2, 0, 1, 3]
@@ -118,6 +139,9 @@ const DIRECT_KNOCKBACK_SOUND_ID := 11
 const BOUNCE_KNOCKBACK_SOUND_ID := 66
 const KNOCKDOWN_STAR_SOUND_ID := 6
 const ORIGINAL_HIT_REACTION_SOUND_ID := 8
+const PET_RECALL_PROMPT_EFFECT_ID := 8809
+const PET_DEPLOY_PROMPT_EFFECT_ID := 8810
+const PET_SWITCH_SOUND_ID := 216
 
 enum DeathPresentation {
     NONE,
@@ -145,6 +169,8 @@ var unit_view_by_token: Dictionary = {}
 var unit_state_by_token: Dictionary = {}
 var character_submitted := false
 var pet_submitted := false
+var character_action_pending := false
+var pet_action_pending := false
 var round_default_submission_attempted := false
 var result_animation_playing := false
 var presentation_active := false
@@ -157,8 +183,11 @@ var action_log_lines: Array[String] = []
 var combat_number_displays: Array[CombatNumberDisplay] = []
 var bow_projectiles: Array[CombatBowProjectile] = []
 var boomerang_projectiles: Array[CombatBoomerangProjectile] = []
+var throwing_stone_projectiles: Array[CombatThrowingStoneProjectile] = []
+var throwing_axe_projectiles: Array[CombatThrowingAxeProjectile] = []
 var effect_controller: CombatEffectController
 var warned_unsupported_status_ids: Dictionary[int, bool] = {}
+var status_effect_id_override_by_status: Dictionary[int, int] = {}
 # 原版声音冷却按音效ID独立记录, 命中、动作和击飞声音共同使用同一份战斗内状态.
 var _original_sound_cooldown_until_msec_by_id: Dictionary[int, int] = {}
 # 调试模式显示最近一次普通近战接近动作最终停下的实际锚点.
@@ -171,6 +200,18 @@ var action_focus_observer_state_by_token: Dictionary = {}
 var action_focus_elapsed_seconds := 0.0
 
 var round_label: Label
+var round_countdown_display: CombatNumberDisplay
+var displayed_round_countdown_seconds := -1
+var action_panel
+var remembered_character_action := "attack"
+var manual_target_actor := ""
+var manual_target_skill_id := 0
+var manual_target_item_id := 0
+var manual_target_return_mode := ""
+var manual_target_action := ""
+var manual_target_action_text := ""
+var hovered_target_token := ""
+var target_hover_breath_elapsed_seconds := 0.0
 
 func prepare_combat(slot_index: int, target_character_uuid: int, start_snapshot) -> void:
     assert(slot_index >= 0, "战斗角色槽位下标无效: %d." % slot_index)
@@ -199,12 +240,16 @@ func prepare_combat(slot_index: int, target_character_uuid: int, start_snapshot)
     unit_state_by_token.clear()
     character_submitted = false
     pet_submitted = false
+    character_action_pending = false
+    pet_action_pending = false
+    remembered_character_action = "attack"
     round_default_submission_attempted = false
     result_animation_playing = false
     presentation_active = false
     pending_round_results.clear()
     action_log_lines.clear()
     warned_unsupported_status_ids.clear()
+    status_effect_id_override_by_status.clear()
     _original_sound_cooldown_until_msec_by_id.clear()
 
     var unit_list: Array = battle_start.get_unit_list()
@@ -250,6 +295,10 @@ func prepare_combat(slot_index: int, target_character_uuid: int, start_snapshot)
     round_deadline_ticks_ms = Time.get_ticks_msec() + CLIENT_ROUND_DURATION_MS
     _update_round_ui()
     round_label.visible = false
+    round_countdown_display.visible = false
+    _clear_manual_target_selection()
+    if action_panel != null and is_instance_valid(action_panel):
+        action_panel.hide_panel(false)
     set_process(false)
     queue_redraw()
 
@@ -351,6 +400,8 @@ func activate_prepared_combat() -> void:
     _set_status_bars_phase_visible(true)
     round_label.visible = true
     _update_round_ui()
+    _update_round_countdown_ui()
+    _update_round_countdown_visibility()
     set_process(true)
 
     if pending_round_results.is_empty():
@@ -359,6 +410,7 @@ func activate_prepared_combat() -> void:
             _submit_missing_default_actions()
         else:
             _try_submit_auto_battle_actions()
+    _refresh_manual_action_ui(true)
     _try_play_next_round_result()
 
 func _place_units_at_home() -> void:
@@ -370,7 +422,8 @@ func _place_units_at_home() -> void:
         var player := _frame_player_from_view(unit_view)
         if player == null:
             continue
-        player.visible = true
+        var state: Dictionary = unit_state_by_token.get(str(token), {})
+        player.visible = not bool(state.get("hidden", false))
         _set_view_anchor(unit_view, _home_anchor(unit_view))
         _play_unit_stand(
             unit_view,
@@ -382,17 +435,23 @@ func _begin_client_round(round_number: int, auto_action_unit_keys: Array = []) -
     round_deadline_ticks_ms = Time.get_ticks_msec() + CLIENT_ROUND_DURATION_MS
     character_submitted = false
     pet_submitted = false
+    character_action_pending = false
+    pet_action_pending = false
+    _clear_manual_target_selection()
     # 战报中的续招列表由服务端决定. 必须先锁定再启动自动战斗, 无动画回合也不能先补交新指令.
     # 蓄力及释放回合统一复用已提交标记跳过宠物选择, 客户端不自行推算剩余回合数.
     for unit_key in auto_action_unit_keys:
         _mark_unit_action_submitted(unit_key)
     round_default_submission_attempted = false
     _update_round_ui()
+    _update_round_countdown_ui()
     _set_status_bars_phase_visible(presentation_active)
     if presentation_active:
         round_label.visible = true
+        _update_round_countdown_visibility()
         if pending_round_results.is_empty():
             _try_submit_auto_battle_actions()
+        _refresh_manual_action_ui(true)
         set_process(true)
 
 func on_combat_round_action_accepted(_battle_id: String, round_number: int, unit_key) -> void:
@@ -400,7 +459,14 @@ func on_combat_round_action_accepted(_battle_id: String, round_number: int, unit
         return
 
     _mark_unit_action_submitted(unit_key)
+    var token := _unit_key_token(unit_key)
+    if player_character_unit != null and token == _unit_key_token(player_character_unit.get_key()):
+        character_action_pending = false
+    if player_pet_unit != null and token == _unit_key_token(player_pet_unit.get_key()):
+        pet_action_pending = false
+    _update_round_countdown_visibility()
     _append_action_log("已提交: %s." % _unit_label_by_key(unit_key))
+    _refresh_manual_action_ui(true)
 
 # 普通指令确认和服务端自动续招共用本地输入锁定; 同房间其他角色的单位不会锁定本角色.
 func _mark_unit_action_submitted(unit_key) -> void:
@@ -425,8 +491,11 @@ func _try_play_next_round_result() -> void:
 
 func _play_round_result_async(result) -> void:
     result_animation_playing = true
+    _clear_manual_target_selection()
+    _refresh_manual_action_ui()
     _set_status_bars_phase_visible(false)
     round_deadline_ticks_ms = 0
+    _update_round_countdown_visibility()
     var participant_leave_reason := _result_character_unit_leave_reason(result, character_uuid)
     _apply_detached_unit_leaves_before_round(result)
     _append_round_result(result)
@@ -439,7 +508,7 @@ func _play_round_result_async(result) -> void:
         await _play_result_events(result)
 
     result_animation_playing = false
-    if participant_leave_reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown:
+    if participant_leave_reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified:
         presentation_active = false
         pending_round_results.clear()
         set_process(false)
@@ -449,7 +518,7 @@ func _play_round_result_async(result) -> void:
         battle_settlement = result.get_settlement()
         pending_round_results.clear()
         set_process(false)
-        if battle_settlement == null or int(battle_settlement.get_battle_result()) == GPB.CombatBattleResult.CombatBattleResult_Unknown:
+        if battle_settlement == null or int(battle_settlement.get_battle_result()) == GPB.CombatBattleResult.CombatBattleResult_Unspecified:
             push_error("战斗最终结算缺少有效胜负结果: battle=%s." % battle_id)
             return
         if GMainWindow.main_window != null and is_instance_valid(GMainWindow.main_window):
@@ -474,7 +543,11 @@ func _process(delta: float) -> void:
         set_process(false)
         return
     _update_action_focus(delta)
-    if round_deadline_ticks_ms > 0 and Time.get_ticks_msec() >= round_deadline_ticks_ms and not round_default_submission_attempted:
+    _update_manual_target_hover()
+    _update_target_hover_breath(delta)
+    var now_ticks_ms := Time.get_ticks_msec()
+    _update_round_countdown_ui(now_ticks_ms)
+    if round_deadline_ticks_ms > 0 and now_ticks_ms >= round_deadline_ticks_ms and not round_default_submission_attempted:
         round_default_submission_attempted = true
         _submit_missing_default_actions()
 
@@ -644,6 +717,11 @@ func clear_combat() -> void:
     debug_attack_points.clear()
     _queue_main_window_debug_redraw()
     _clear_units()
+    character_action_pending = false
+    pet_action_pending = false
+    _clear_manual_target_selection()
+    if action_panel != null and is_instance_valid(action_panel):
+        action_panel.hide_panel(false)
     set_process(false)
     queue_redraw()
 
@@ -728,6 +806,12 @@ func _spawn_combat_unit(unit_snapshot) -> void:
 func _combat_unit_weapon_type(unit_snapshot) -> int:
     if unit_snapshot == null or int(unit_snapshot.get_character_id()) == 0:
         return GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
+    # 服务端入场快照是角色敌人和玩家角色的权威武器类型; 角色敌人没有equipment.
+    var snapshot_weapon_type := int(unit_snapshot.get_weapon_type())
+    if snapshot_weapon_type > GPB.CharacterWeaponType.CharacterWeaponType_Unspecified \
+        and snapshot_weapon_type < GPB.CharacterWeaponType.CharacterWeaponType_Max:
+        return snapshot_weapon_type
+    # 兼容尚未携带weapon_type的旧战斗快照, 仅玩家角色可从装备派生.
     var equipment = unit_snapshot.get_equipment()
     if equipment == null or equipment.get_weapon() == null:
         return GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
@@ -750,6 +834,14 @@ func _clear_units() -> void:
         if is_instance_valid(projectile):
             projectile.queue_free()
     boomerang_projectiles.clear()
+    for projectile in throwing_stone_projectiles:
+        if is_instance_valid(projectile):
+            projectile.queue_free()
+    throwing_stone_projectiles.clear()
+    for projectile in throwing_axe_projectiles:
+        if is_instance_valid(projectile):
+            projectile.queue_free()
+    throwing_axe_projectiles.clear()
     for display in combat_number_displays:
         if is_instance_valid(display):
             display.queue_free()
@@ -790,6 +882,7 @@ func _initialize_unit_state(unit_snapshot) -> void:
         "alive": hp > 0,
         "escaped": false,
         "left": false,
+        "hidden": false,
     }
 
 func _create_unit_status_bars(unit_list: Array) -> void:
@@ -857,35 +950,111 @@ func _refresh_unit_status_bar(token: String) -> void:
 
 func _set_status_bars_phase_visible(should_be_visible: bool) -> void:
     status_bars_phase_visible = should_be_visible
-    for unit_view_value in unit_view_by_token.values():
+    for token in unit_view_by_token.keys():
+        var unit_view_value = unit_view_by_token[token]
         if not (unit_view_value is Dictionary):
             continue
-        var status_bar = (unit_view_value as Dictionary).get("status_bar", null)
+        var unit_view := unit_view_value as Dictionary
+        var status_bar = unit_view.get("status_bar", null)
         if status_bar is CombatStatusBar:
-            (status_bar as CombatStatusBar).set_phase_visible(should_be_visible)
+            var state: Dictionary = unit_state_by_token.get(str(token), {})
+            (status_bar as CombatStatusBar).set_phase_visible(should_be_visible and not bool(state.get("hidden", false)))
 
 func _ensure_ui() -> void:
-    if round_label != null and is_instance_valid(round_label):
+    if round_label != null and is_instance_valid(round_label) \
+        and round_countdown_display != null and is_instance_valid(round_countdown_display) \
+        and action_panel != null and is_instance_valid(action_panel):
         return
 
-    round_label = Label.new()
-    round_label.name = "RoundLabel"
-    round_label.position = Vector2(16, 16)
-    round_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(round_label)
+    if round_label == null or not is_instance_valid(round_label):
+        round_label = Label.new()
+        round_label.name = "RoundLabel"
+        round_label.text = "第 0 回合"
+        round_label.position = Vector2(0.0, 16.0)
+        round_label.size = Vector2(ORIGINAL_BATTLE_VIEWPORT_RECT.size.x, round_label.get_combined_minimum_size().y)
+        round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        round_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        add_child(round_label)
+
+    if round_countdown_display == null or not is_instance_valid(round_countdown_display):
+        var config_entry := GCfgMgr.common_sprite_config.get_by_id(ROUND_COUNTDOWN_SPRITE_ID)
+        assert(config_entry != null, "回合倒计时数字配置不存在: sprite=%d." % ROUND_COUNTDOWN_SPRITE_ID)
+        round_countdown_display = CombatNumberDisplay.new()
+        round_countdown_display.name = "RoundCountdownDisplay"
+        if config_entry == null or not round_countdown_display.configure(config_entry, 0):
+            round_countdown_display.free()
+            round_countdown_display = null
+            return
+        round_countdown_display.position = Vector2(
+            ORIGINAL_BATTLE_VIEWPORT_RECT.size.x * 0.5,
+            round_label.position.y + round_label.size.y + ROUND_COUNTDOWN_GAP_PIXELS + round_countdown_display.content_size.y
+        )
+        round_countdown_display.z_index = ROUND_COUNTDOWN_Z_INDEX
+        round_countdown_display.visible = false
+        add_child(round_countdown_display)
+        displayed_round_countdown_seconds = 0
+
+    if action_panel == null or not is_instance_valid(action_panel):
+        action_panel = CombatActionPanelScript.new()
+        action_panel.name = "CombatActionPanel"
+        action_panel.action_selected.connect(_on_manual_action_selected)
+        action_panel.main_button_clicked.connect(_on_manual_main_button_clicked)
+        action_panel.skill_selected.connect(_on_manual_skill_selected)
+        action_panel.invalid_selection.connect(_on_manual_invalid_selection)
+        action_panel.item_selected.connect(_on_manual_item_selected)
+        action_panel.equipment_selected.connect(_on_manual_equipment_selected)
+        action_panel.pet_switch_selected.connect(_on_manual_pet_switch_selected)
+        action_panel.canceled.connect(_cancel_manual_selection)
+        action_panel.hide_completed.connect(_on_action_panel_hide_completed)
+        add_child(action_panel)
+        if not action_panel.configure(ConfigManager.get_shared().assets):
+            action_panel.queue_free()
+            action_panel = null
 
 func _update_round_ui() -> void:
     round_label.text = "第 %d 回合" % current_round
+
+# 倒计时向上取整, 让每个整数完整显示一秒; 截止时显示0并触发现有默认动作流程.
+func _round_countdown_seconds(now_ticks_ms: int) -> int:
+    if round_deadline_ticks_ms <= 0:
+        return 0
+    var remaining_milliseconds := maxi(round_deadline_ticks_ms - now_ticks_ms, 0)
+    return ceili(float(remaining_milliseconds) / 1000.0)
+
+func _update_round_countdown_ui(now_ticks_ms: int = Time.get_ticks_msec()) -> void:
+    if round_countdown_display == null or not is_instance_valid(round_countdown_display):
+        return
+    var remaining_seconds := _round_countdown_seconds(now_ticks_ms)
+    if displayed_round_countdown_seconds == remaining_seconds:
+        return
+    var config_entry := GCfgMgr.common_sprite_config.get_by_id(ROUND_COUNTDOWN_SPRITE_ID)
+    assert(config_entry != null, "回合倒计时数字配置不存在: sprite=%d." % ROUND_COUNTDOWN_SPRITE_ID)
+    if config_entry == null or not round_countdown_display.configure(config_entry, remaining_seconds):
+        return
+    displayed_round_countdown_seconds = remaining_seconds
+
+func _update_round_countdown_visibility() -> void:
+    if round_countdown_display == null or not is_instance_valid(round_countdown_display):
+        return
+    round_countdown_display.visible = presentation_active \
+        and not result_animation_playing \
+        and battle_settlement == null \
+        and _has_pending_local_round_action()
+
+func _has_pending_local_round_action() -> bool:
+    if not character_submitted and player_character_unit != null and _unit_alive(player_character_unit.get_key()):
+        return true
+    return not pet_submitted and player_pet_unit != null and _unit_alive(player_pet_unit.get_key())
 
 func _try_submit_auto_battle_actions() -> void:
     var character_settings := _auto_battle_character_settings()
     if character_settings.is_empty():
         return
 
-    if not character_submitted:
+    if not character_submitted and not character_action_pending:
         _try_submit_auto_character_action(character_settings)
 
-    if not pet_submitted:
+    if not pet_submitted and not pet_action_pending:
         _try_submit_auto_pet_action(character_settings)
 
 func _auto_battle_character_settings() -> Dictionary:
@@ -894,6 +1063,10 @@ func _auto_battle_character_settings() -> Dictionary:
     return GTrayConfig.get_character_battle_setting(character_uuid)
 
 func _try_submit_auto_character_action(character_settings: Dictionary) -> void:
+    if _try_submit_auto_low_hp_spirit(character_settings):
+        character_action_pending = true
+        _append_action_log("自动战斗: 已按贫血设置提交治疗精灵.")
+        return
     var action_text := _auto_character_action_text(character_settings)
     var submitted := false
     match action_text:
@@ -907,7 +1080,13 @@ func _try_submit_auto_character_action(character_settings: Dictionary) -> void:
             # 自动战斗直接复用统一的角色技能提交入口, 保证生成标准CombatRoundActionReq.
             # 客户端不根据角色等级、运气或失败次数决定是否允许逃跑, 这些都是服务端权威结算输入.
             submitted = _submit_character_skill_action(SKILL_ESCAPE)
+        "使用魔法", "使用精灵":
+            var spirit_key := "first_spirit_target" if current_round == 1 and bool(character_settings.get("first_action_enabled", false)) else "normal_spirit_target"
+            var equipped_skill_id := _equipped_skill_id_for_setting(str(character_settings.get(spirit_key, "武器精灵")))
+            if equipped_skill_id > 0:
+                submitted = _submit_character_skill_action(equipped_skill_id)
     if submitted:
+        character_action_pending = true
         _append_action_log("自动战斗: 已按人物设置提交角色 `%s`." % action_text)
         return
     _append_action_log("自动战斗: 角色动作 `%s` 当前不可提交." % action_text)
@@ -925,6 +1104,7 @@ func _try_submit_auto_pet_action(character_settings: Dictionary) -> void:
         _append_action_log("自动战斗: 宠物技能 `%s` 当前不可提交." % _skill_text(skill_id))
         return
 
+    pet_action_pending = true
     _append_action_log("自动战斗: 已按人物设置提交宠物 `%s`." % _skill_text(skill_id))
 
 func _auto_character_action_text(character_settings: Dictionary) -> String:
@@ -954,13 +1134,19 @@ func _first_battle_pet_skill_id() -> int:
     return 0
 
 func _submit_pet_skill_action(skill_id: int) -> bool:
-    if pet_submitted or player_pet_unit == null or not _unit_alive(player_pet_unit.get_key()) or not _pet_has_skill(skill_id):
+    # 防御是服务端允许的兜底动作, 超时提交时不要求宠物技能栏持有.
+    if pet_submitted or player_pet_unit == null or not _unit_alive(player_pet_unit.get_key()) \
+            or (skill_id != SKILL_DEFENSE and not _pet_has_skill(skill_id)):
         return false
 
     var target_unit = null
-    if skill_id in [SKILL_STANDBY, SKILL_DEFENSE]:
+    if skill_id in [SKILL_STANDBY, SKILL_DEFENSE] or _is_no_guard_skill(skill_id):
         pass
-    elif skill_id in [SKILL_ATTACK, SKILL_GUARD_BREAK] or _is_continuation_attack_skill(skill_id) or _is_mighty_attack_skill(skill_id) or _is_poison_attack_skill(skill_id) or _is_charge_attack_skill(skill_id) or _is_show_mercy_skill(skill_id):
+    elif _is_abduct_skill(skill_id):
+        target_unit = _first_alive_abduct_enemy_key()
+        if target_unit == null:
+            return false
+    elif skill_id in [SKILL_ATTACK, SKILL_GUARD_BREAK] or _is_continuation_attack_skill(skill_id) or _is_mighty_attack_skill(skill_id) or _is_poison_attack_skill(skill_id) or _is_deep_poison_attack_skill(skill_id) or _is_stone_attack_skill(skill_id) or _is_confusion_attack_skill(skill_id) or _is_drunk_attack_skill(skill_id) or _is_sleep_attack_skill(skill_id) or _is_charge_attack_skill(skill_id) or _is_earth_round_skill(skill_id) or _is_guardian_skill(skill_id) or _is_power_balance_skill(skill_id) or _is_show_mercy_skill(skill_id):
         target_unit = _first_alive_enemy_key()
         if target_unit == null:
             return false
@@ -977,11 +1163,41 @@ func _submit_pet_skill_action(skill_id: int) -> bool:
         return false
     return true
 
-func _submit_character_skill_action(skill_id: int) -> bool:
+# 手动入口必须保留玩家实际点选的目标. 自动入口继续通过上面的函数选择原有首目标,
+# 两条路径最终发送相同 CombatRoundActionReq, 不改变协议和服务端结算.
+func _submit_manual_pet_skill_action(skill_id: int, target_unit = null) -> bool:
+    if pet_action_pending or pet_submitted or player_pet_unit == null \
+        or not _unit_alive(player_pet_unit.get_key()) or not _pet_has_skill(skill_id):
+        return false
+    if skill_id in [SKILL_STANDBY, SKILL_DEFENSE] or _is_no_guard_skill(skill_id):
+        if target_unit != null:
+            return false
+    elif _is_abduct_skill(skill_id):
+        if not _is_alive_abduct_enemy_key(target_unit):
+            return false
+    elif _pet_skill_requires_target(skill_id):
+        if not _is_alive_enemy_key(target_unit):
+            return false
+    else:
+        return false
+    if not GTray.send_combat_round_action(
+        character_uuid,
+        battle_id,
+        current_round,
+        player_pet_unit.get_key(),
+        skill_id,
+        target_unit
+    ):
+        return false
+    pet_action_pending = true
+    return true
+
+func _submit_character_skill_action(skill_id: int, preferred_target = null) -> bool:
     if character_submitted or player_character_unit == null or not _unit_alive(player_character_unit.get_key()):
         return false
 
     var target_unit = null
+    var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
     match skill_id:
         SKILL_ATTACK, SKILL_CAPTURE:
             target_unit = _first_alive_enemy_key()
@@ -994,7 +1210,30 @@ func _submit_character_skill_action(skill_id: int) -> bool:
             # 成功时由UnitDeltaList下发escaped状态, UnitLeave明确移除角色和当前战宠.
             pass
         _:
-            return false
+            if skill_entry == null or not _is_character_spirit_skill(skill_entry) or not _character_has_equipped_skill(skill_id):
+                return false
+            if not skill_entry.status_spirit_kind.is_empty() and skill_entry.target_scope == "singleOpponent":
+                target_unit = _first_alive_enemy_key()
+                if target_unit == null:
+                    return false
+            elif not skill_entry.status_spirit_kind.is_empty() and skill_entry.target_scope != "opponentCamp":
+                return false
+            elif not skill_entry.healing_spirit_kind.is_empty():
+                match skill_entry.target_scope:
+                    "self", "allyCamp": pass
+                    "singleAlly":
+                        target_unit = preferred_target if _is_alive_ally_key(preferred_target) else _first_alive_ally_key()
+                        if target_unit == null:
+                            return false
+                    _: return false
+            elif not skill_entry.status_recovery_kind.is_empty():
+                match skill_entry.target_scope:
+                    "allyCamp": pass
+                    "singleAlly":
+                        target_unit = preferred_target if _is_alive_ally_key(preferred_target) else _first_alive_ally_key()
+                        if target_unit == null:
+                            return false
+                    _: return false
     if not GTray.send_combat_round_action(
         character_uuid,
         battle_id,
@@ -1006,19 +1245,828 @@ func _submit_character_skill_action(skill_id: int) -> bool:
         return false
     return true
 
+func _submit_manual_character_skill_action(skill_id: int, target_unit = null) -> bool:
+    if character_action_pending or character_submitted or player_character_unit == null \
+        or not _unit_alive(player_character_unit.get_key()):
+        return false
+
+    var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    match skill_id:
+        SKILL_ATTACK, SKILL_CAPTURE:
+            if not _is_alive_enemy_key(target_unit):
+                return false
+        SKILL_DEFENSE, SKILL_ESCAPE:
+            if target_unit != null:
+                return false
+        _:
+            if skill_entry == null or not _is_character_spirit_skill(skill_entry) \
+                or not _character_has_equipped_skill(skill_id):
+                return false
+            if _current_character_mp() < skill_entry.mp_cost:
+                return false
+            if skill_entry.target_scope == "singleOpponent":
+                if not _is_alive_enemy_key(target_unit):
+                    return false
+            elif skill_entry.target_scope == "singleAlly":
+                if not _is_alive_ally_key(target_unit):
+                    return false
+            elif skill_entry.target_scope in ["opponentCamp", "self", "allyCamp"]:
+                if target_unit != null:
+                    return false
+            else:
+                return false
+    if not GTray.send_combat_round_action(
+        character_uuid,
+        battle_id,
+        current_round,
+        player_character_unit.get_key(),
+        skill_id,
+        target_unit
+    ):
+        return false
+    character_action_pending = true
+    match skill_id:
+        SKILL_ATTACK:
+            remembered_character_action = "attack"
+        SKILL_CAPTURE:
+            remembered_character_action = "capture"
+        SKILL_DEFENSE, SKILL_ESCAPE:
+            remembered_character_action = ""
+        _:
+            remembered_character_action = "spell"
+    return true
+
+func _pet_skill_requires_target(skill_id: int) -> bool:
+    return skill_id in [SKILL_ATTACK, SKILL_GUARD_BREAK] \
+        or _is_continuation_attack_skill(skill_id) \
+        or _is_mighty_attack_skill(skill_id) \
+        or _is_poison_attack_skill(skill_id) \
+        or _is_stone_attack_skill(skill_id) \
+        or _is_confusion_attack_skill(skill_id) \
+        or _is_drunk_attack_skill(skill_id) \
+        or _is_sleep_attack_skill(skill_id) \
+        or _is_deep_poison_attack_skill(skill_id) \
+        or _is_charge_attack_skill(skill_id) \
+        or _is_earth_round_skill(skill_id) \
+        or _is_guardian_skill(skill_id) \
+        or _is_power_balance_skill(skill_id) \
+        or _is_show_mercy_skill(skill_id) \
+        or _is_abduct_skill(skill_id)
+
+func _is_alive_enemy_key(unit_key) -> bool:
+    if unit_key == null or not _unit_alive(unit_key):
+        return false
+    var state: Dictionary = unit_state_by_token.get(_unit_key_token(unit_key), {})
+    if bool(state.get("hidden", false)):
+        return false
+    var target_token := _unit_key_token(unit_key)
+    for enemy_unit in enemy_units:
+        if enemy_unit != null and _unit_key_token(enemy_unit.get_key()) == target_token:
+            return true
+    return false
+
+func _is_alive_ally_key(unit_key) -> bool:
+    if unit_key == null or player_character_unit == null or not _unit_alive(unit_key):
+        return false
+    var target_view := _unit_view_by_key(unit_key)
+    return not target_view.is_empty() and int(target_view.get("camp", -1)) == int(player_character_unit.get_camp())
+
+func _is_dead_ally_key(unit_key) -> bool:
+    if unit_key == null or player_character_unit == null or _unit_alive(unit_key):
+        return false
+    var target_view := _unit_view_by_key(unit_key)
+    return not target_view.is_empty() and int(target_view.get("camp", -1)) == int(player_character_unit.get_camp())
+
+func _first_alive_ally_key():
+    if battle_start == null or player_character_unit == null:
+        return null
+    for unit in battle_start.get_unit_list():
+        if unit != null and int(unit.get_camp()) == int(player_character_unit.get_camp()) and _unit_alive(unit.get_key()):
+            return unit.get_key()
+    return null
+
+func _is_character_spirit_skill(entry: ConfigSkill.Entry) -> bool:
+    return entry != null and (
+        not entry.status_spirit_kind.is_empty()
+        or not entry.healing_spirit_kind.is_empty()
+        or not entry.status_recovery_kind.is_empty()
+    )
+
+func _current_character_mp() -> int:
+    if player_character_unit == null or player_character_unit.get_key() == null:
+        return 0
+    var state: Dictionary = unit_state_by_token.get(_unit_key_token(player_character_unit.get_key()), {})
+    return int(state.get("mp", 0))
+
+func _local_character_record():
+    if GRecord.account_record == null:
+        return null
+    for character_record in GRecord.account_record.get_character_record_list():
+        if character_record != null and character_record.get_base() != null \
+            and int(character_record.get_base().get_uuid()) == character_uuid:
+            return character_record
+    return null
+
+func _carried_pet_slots_full() -> bool:
+    var character_record = _local_character_record()
+    return character_record != null and character_record.get_pet_record_list().size() \
+        >= int(GPB.PetRecordLimit.PetRecordLimit_MaxCarryCount)
+
+func _refresh_manual_action_ui(animate := false) -> void:
+    if action_panel == null or not is_instance_valid(action_panel):
+        return
+    if not presentation_active or result_animation_playing or battle_settlement != null \
+        or not pending_round_results.is_empty():
+        action_panel.hide_panel(true)
+        return
+    if not manual_target_actor.is_empty():
+        return
+
+    var pet_slots_full := _carried_pet_slots_full()
+    action_panel.set_action_disabled(
+        "capture",
+        pet_slots_full,
+        "携带宠物已满" if pet_slots_full else ""
+    )
+    var has_battle_items := not _character_battle_item_entries().is_empty()
+    action_panel.set_action_disabled("item", not has_battle_items, "没有可用的战斗道具" if not has_battle_items else "")
+
+    var character_can_act := player_character_unit != null \
+        and _unit_alive(player_character_unit.get_key()) and not character_submitted
+    if character_can_act:
+        if character_action_pending:
+            action_panel.show_locked("人物行动等待确认")
+        else:
+            _restore_remembered_character_action(animate)
+        return
+
+    var pet_can_act := player_pet_unit != null \
+        and _unit_alive(player_pet_unit.get_key()) and not pet_submitted
+    if pet_can_act:
+        if pet_action_pending:
+            action_panel.show_locked("战宠行动等待确认")
+        elif action_panel.is_sliding_out():
+            # 人物操作刚发送成功时先让原面板完整移出. hide_completed会重新刷新,
+            # 再从右侧移入宠物技能窗口, 快速服务端响应也不能截断退出动画.
+            return
+        else:
+            _show_current_pet_skills(animate)
+        return
+    if action_panel.is_sliding_out():
+        return
+    action_panel.hide_panel(true)
+
+func _on_action_panel_hide_completed() -> void:
+    if not presentation_active or result_animation_playing or battle_settlement != null \
+        or not pending_round_results.is_empty() or character_action_pending or pet_action_pending:
+        return
+    if _has_pending_local_round_action():
+        _refresh_manual_action_ui(true)
+
+func _show_current_pet_skills(animate := false) -> void:
+    if action_panel == null or player_pet_unit == null:
+        return
+    action_panel.show_pet_skills(
+        _pet_skill_slot_entries(),
+        animate,
+        _unit_label_by_key(player_pet_unit.get_key())
+    )
+
+# 每场战斗只恢复上一次成功提交的指令入口, 不恢复具体精灵、道具或目标.
+func _restore_remembered_character_action(animate := false) -> void:
+    match remembered_character_action:
+        "attack":
+            action_panel.show_character_main(animate, "attack")
+            _begin_manual_target_selection(
+                "character", SKILL_ATTACK, CombatActionPanelScript.MODE_CHARACTER_MAIN, "攻击", "attack"
+            )
+        "spell":
+            action_panel.show_character_skills(_character_skill_entries(), animate)
+        "item":
+            # 原版维持道具窗口, 即使本回合已经没有可用道具.
+            action_panel.show_character_items(_character_battle_item_entries(), animate)
+        "capture":
+            if _carried_pet_slots_full():
+                remembered_character_action = ""
+                action_panel.show_character_main(animate)
+            else:
+                action_panel.show_character_main(animate, "capture")
+                _begin_manual_target_selection(
+                    "character", SKILL_CAPTURE, CombatActionPanelScript.MODE_CHARACTER_MAIN, "捕捉", "capture"
+                )
+        _:
+            action_panel.show_character_main(animate)
+
+func _character_skill_entries() -> Array:
+    var entries: Array = []
+    var current_mp := _current_character_mp()
+    for source in _equipped_character_skill_sources():
+        var skill_id := int(source.get("skill_id", 0))
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+        if skill_entry == null or not _is_character_spirit_skill(skill_entry):
+            continue
+        var item_entry: ConfigItem.Entry = source.get("item_entry", null) as ConfigItem.Entry
+        var enough_mp := current_mp >= skill_entry.mp_cost
+        entries.append({
+            "skill_id": skill_id,
+            "text": skill_entry.name,
+            "enabled": enough_mp,
+            "tooltip": skill_entry.description if enough_mp else "MP不足",
+            "item_texture": item_entry.get_texture() if item_entry != null else null,
+            "mp_cost": skill_entry.mp_cost,
+            "current_mp": current_mp,
+            "description": skill_entry.description,
+        })
+    return entries
+
+func _character_battle_item_entries() -> Array:
+    var entries: Array = []
+    var character_record = _local_character_record()
+    if character_record == null or character_record.get_item_bag() == null:
+        return entries
+    var item_count_map: Dictionary = character_record.get_item_bag().get_item_count_map()
+    var item_ids: Array = item_count_map.keys()
+    item_ids.sort()
+    for raw_item_id in item_ids:
+        var item_id := int(raw_item_id)
+        var count := int(item_count_map.get(raw_item_id, 0))
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+        if count <= 0 or entry == null or not entry.is_battle_item():
+            continue
+        entries.append({
+            "kind": "item",
+            "item_id": item_id,
+            "text": "%s  x%d" % [entry.get_display_name(), count],
+            "texture": entry.get_texture(),
+            "count": count,
+            "enabled": true,
+            "tooltip": entry.effect_string,
+        })
+    var equipment_record_map: Dictionary = character_record.get_item_bag().get_equipment_record_map()
+    var equipment_uuids: Array = equipment_record_map.keys()
+    equipment_uuids.sort()
+    for raw_equipment_uuid in equipment_uuids:
+        var equipment_record = equipment_record_map.get(raw_equipment_uuid)
+        if equipment_record == null:
+            continue
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipment_record.get_asset_id()))
+        var equipment_type := _automatic_battle_equipment_type(item_entry, character_record.get_equipment())
+        if item_entry == null or equipment_type == 0:
+            continue
+        entries.append({
+            "kind": "equipment",
+            "equipment_uuid": int(equipment_record.get_uuid()),
+            "equipment_type": equipment_type,
+            "texture": item_entry.get_texture(),
+            "count": "",
+            "enabled": true,
+            "tooltip": "%s\n更换装备" % item_entry.get_display_name(),
+        })
+    return entries
+
+func _automatic_battle_equipment_type(entry: ConfigItem.Entry, equipment) -> int:
+    if entry == null or equipment == null:
+        return 0
+    for equipment_type in [
+        GPB.EquipmentType.EquipmentType_Weapon,
+        GPB.EquipmentType.EquipmentType_Chest,
+        GPB.EquipmentType.EquipmentType_Helmet,
+        GPB.EquipmentType.EquipmentType_Shield,
+        GPB.EquipmentType.EquipmentType_Belt,
+        GPB.EquipmentType.EquipmentType_Boots,
+    ]:
+        if entry.matches_equipment_type(equipment_type):
+            return equipment_type
+    if not entry.is_accessory():
+        return 0
+    var slots := [GPB.EquipmentType.EquipmentType_Accessory1, GPB.EquipmentType.EquipmentType_Accessory2]
+    var records := [equipment.get_accessory1(), equipment.get_accessory2()]
+    for index in range(records.size()):
+        var equipped = records[index]
+        if equipped == null:
+            continue
+        var equipped_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipped.get_asset_id()))
+        if equipped_entry != null and equipped_entry.accessory_type == entry.accessory_type:
+            return slots[index]
+    for index in range(records.size()):
+        if records[index] == null:
+            return slots[index]
+    return GPB.EquipmentType.EquipmentType_Accessory1
+
+func _pet_skill_slot_entries() -> Array:
+    var entries: Array = []
+    var skill_ids: Array = player_pet_unit.get_skill_id_list() if player_pet_unit != null else []
+    for slot_index in range(7):
+        var skill_id := int(skill_ids[slot_index]) if slot_index < skill_ids.size() else 0
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id) if skill_id > 0 else null
+        var supported := skill_id > 0 and skill_entry != null and _is_supported_pet_combat_skill(skill_id)
+        var text := "%d. 空槽" % (slot_index + 1)
+        var tooltip := "空槽"
+        if skill_id > 0:
+            text = "%d. %s" % [slot_index + 1, skill_entry.name if skill_entry != null else "未知技能 %d" % skill_id]
+            tooltip = skill_entry.description if supported else "客户端尚不支持该技能"
+        entries.append({
+            "skill_id": skill_id,
+            "name": skill_entry.name if skill_entry != null else "",
+            "text": text,
+            "enabled": supported,
+            "tooltip": tooltip,
+        })
+    return entries
+
+func _pet_switch_entries() -> Array:
+    var entries: Array = []
+    var character_record = _local_character_record()
+    if character_record == null:
+        return entries
+    var active_uuid := int(player_pet_unit.get_key().get_pet_uuid()) if player_pet_unit != null and player_pet_unit.get_key() != null else 0
+    for pet_record in character_record.get_pet_record_list():
+        if pet_record == null:
+            continue
+        var carry_status := int(pet_record.get_carry_status())
+        if carry_status not in [GPB.PetCarryStatus.PetCarryStatus_Battle, GPB.PetCarryStatus.PetCarryStatus_Wait]:
+            continue
+        var pet_uuid := int(pet_record.get_uuid())
+        var max_hp := GPetCalculator.calculate_pet_hp(
+            int(pet_record.get_raw_vitality()), int(pet_record.get_raw_strength()),
+            int(pet_record.get_raw_toughness()), int(pet_record.get_raw_dexterity())
+        )
+        var hp := max_hp
+        var token := "%d:%d:%d" % [int(GRecord.account_record.get_aid()), character_uuid, pet_uuid]
+        var state: Dictionary = unit_state_by_token.get(token, {})
+        if not state.is_empty():
+            hp = int(state.get("hp", max_hp))
+            max_hp = int(state.get("max_hp", max_hp))
+        var pet_entry: ConfigPet.Entry = GCfgMgr.pet_config.get_by_id(int(pet_record.get_asset_id()))
+        var pet_name := str(pet_record.get_nick()).strip_edges()
+        if pet_name.is_empty():
+            pet_name = pet_entry.name if pet_entry != null else "宠物%d" % int(pet_record.get_asset_id())
+        entries.append({
+            "pet_uuid": pet_uuid,
+            "name": pet_name,
+            "level": GCfgMgr.experience.get_level(int(pet_record.get_exp())),
+            "hp": hp,
+            "max_hp": max_hp,
+            "loyalty": int(pet_record.get_loyalty()),
+            "is_active": pet_uuid == active_uuid,
+            "enabled": pet_uuid != active_uuid and hp > 0 and carry_status == GPB.PetCarryStatus.PetCarryStatus_Wait,
+            "element_frames": _pet_switch_element_frames(int(pet_record.get_growth_attribute_id())),
+        })
+    return entries
+
+func _pet_switch_element_frames(growth_attribute_id: int) -> Array[int]:
+    var frames: Array[int] = []
+    var growth_attribute = GCfgMgr.growth_attribute.get_by_id(growth_attribute_id)
+    if growth_attribute == null:
+        return frames
+    var high_frames := [347502, 347505, 347508, 347511]
+    var low_frames := [347504, 347507, 347510, 347513]
+    for element_index in range(mini(growth_attribute.elemental.size(), 4)):
+        var value := int(growth_attribute.elemental[element_index])
+        if value <= 0:
+            continue
+        frames.append(high_frames[element_index] if value >= 51 else low_frames[element_index])
+        if frames.size() == 2:
+            break
+    return frames
+
+func _on_manual_action_selected(action: String) -> void:
+    if not _manual_input_available() or character_submitted or character_action_pending:
+        return
+    if not manual_target_actor.is_empty():
+        # 角色咒术、道具、攻击和捕获等待目标时九宫仍可见, 可直接切换主指令.
+        # 战宠技能阶段没有角色九宫, 不允许由此入口中断战宠目标选择.
+        if manual_target_actor == "pet":
+            return
+        _clear_manual_target_selection()
+    match action:
+        "attack":
+            _begin_manual_target_selection("character", SKILL_ATTACK, CombatActionPanelScript.MODE_CHARACTER_MAIN, "攻击", "attack")
+        "spell":
+            action_panel.show_character_skills(_character_skill_entries())
+        "item":
+            action_panel.show_character_items(_character_battle_item_entries())
+        "capture":
+            if _carried_pet_slots_full():
+                action_panel.show_notice("携带宠物已满")
+                return
+            _begin_manual_target_selection("character", SKILL_CAPTURE, CombatActionPanelScript.MODE_CHARACTER_MAIN, "捕捉", "capture")
+        "pet":
+            action_panel.show_pet_switch(_pet_switch_entries(), player_pet_unit != null)
+        "defense":
+            _submit_manual_character_without_target(SKILL_DEFENSE)
+        "escape":
+            _submit_manual_character_without_target(SKILL_ESCAPE)
+
+func _on_manual_skill_selected(skill_id: int) -> void:
+    if not _manual_input_available():
+        return
+    if action_panel.mode == CombatActionPanelScript.MODE_CHARACTER_SKILLS:
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+        if skill_entry == null or not _character_has_equipped_skill(skill_id) \
+            or _current_character_mp() < skill_entry.mp_cost:
+            return
+        if skill_entry.target_scope == "singleOpponent":
+            _begin_manual_target_selection("character", skill_id, CombatActionPanelScript.MODE_CHARACTER_SKILLS, skill_entry.name, "spell")
+        elif skill_entry.target_scope == "singleAlly":
+            _begin_manual_target_selection("character", skill_id, CombatActionPanelScript.MODE_CHARACTER_SKILLS, skill_entry.name, "spell")
+        elif skill_entry.target_scope in ["opponentCamp", "self", "allyCamp"]:
+            _submit_manual_character_without_target(skill_id)
+        return
+    if action_panel.mode == CombatActionPanelScript.MODE_PET_SKILLS:
+        if not _pet_has_skill(skill_id) or not _is_supported_pet_combat_skill(skill_id):
+            return
+        _play_sound_stream(UI_SELECTION_SOUND_ID, OriginalAudioCatalog.sfx_stream(UI_SELECTION_SOUND_ID), "战宠技能选择")
+        if _pet_skill_requires_target(skill_id):
+            _begin_manual_target_selection("pet", skill_id, CombatActionPanelScript.MODE_PET_SKILLS, _skill_text(skill_id))
+        else:
+            _submit_manual_pet_without_target(skill_id)
+
+func _on_manual_item_selected(item_id: int) -> void:
+    if not _manual_input_available():
+        return
+    var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+    if entry == null or not entry.is_battle_item():
+        return
+    if entry.battle_target_scope == "none":
+        _submit_manual_character_item_action(item_id, null)
+        return
+    manual_target_item_id = item_id
+    _begin_manual_target_selection("item", SKILL_ITEM, CombatActionPanelScript.MODE_CHARACTER_ITEMS, entry.get_display_name(), "item")
+
+func _on_manual_invalid_selection() -> void:
+    _play_sound_stream(
+        UI_INVALID_SOUND_ID,
+        OriginalAudioCatalog.sfx_stream(UI_INVALID_SOUND_ID),
+        "无效操作"
+    )
+
+func _on_manual_main_button_clicked() -> void:
+    _play_sound_stream(
+        UI_MAIN_BUTTON_SOUND_ID,
+        OriginalAudioCatalog.sfx_stream(UI_MAIN_BUTTON_SOUND_ID),
+        "战斗一级菜单点击"
+    )
+
+func _on_manual_equipment_selected(equipment_type: int, equipment_uuid: int) -> void:
+    if not _manual_input_available() or character_action_pending or character_submitted \
+        or player_character_unit == null or not _unit_alive(player_character_unit.get_key()) \
+        or equipment_type <= 0 or equipment_uuid <= 0:
+        return
+    if not GTray.send_combat_round_action(
+        character_uuid, battle_id, current_round, player_character_unit.get_key(),
+        SKILL_EQUIPMENT, null, 0, 0, 0, 0, equipment_type, equipment_uuid
+    ):
+        action_panel.show_notice("发送失败, 请重试")
+        return
+    character_action_pending = true
+    remembered_character_action = "item"
+    action_panel.hide_panel(true)
+
+func _submit_manual_character_item_action(item_id: int, target_unit = null) -> bool:
+    if character_action_pending or character_submitted or player_character_unit == null \
+        or not _unit_alive(player_character_unit.get_key()):
+        return false
+    var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+    var character_record = _local_character_record()
+    if entry == null or not entry.is_battle_item() or character_record == null \
+        or character_record.get_item_bag() == null \
+        or int(character_record.get_item_bag().get_item_count_map().get(item_id, 0)) <= 0:
+        return false
+    match entry.battle_target_scope:
+        "singleAlly":
+            if not _is_alive_ally_key(target_unit): return false
+        "singleDeadAlly":
+            if not _is_dead_ally_key(target_unit): return false
+        "singleOpponent":
+            if not _is_alive_enemy_key(target_unit): return false
+        "none":
+            if target_unit != null: return false
+        _: return false
+    if not GTray.send_combat_round_action(
+        character_uuid, battle_id, current_round, player_character_unit.get_key(),
+        SKILL_ITEM, target_unit, 0, item_id, 0, 1
+    ):
+        return false
+    character_action_pending = true
+    remembered_character_action = "item"
+    action_panel.hide_panel(true)
+    return true
+
+func _on_manual_pet_switch_selected(pet_uuid: int) -> void:
+    if not _manual_input_available() or character_action_pending or character_submitted \
+        or player_character_unit == null or not _unit_alive(player_character_unit.get_key()):
+        return
+    if not GTray.send_combat_round_action(
+        character_uuid, battle_id, current_round, player_character_unit.get_key(),
+        SKILL_SWITCH_PET, null, pet_uuid
+    ):
+        action_panel.show_notice("发送失败, 请重试")
+        return
+    character_action_pending = true
+    remembered_character_action = ""
+    action_panel.hide_panel(true)
+
+func _submit_manual_character_without_target(skill_id: int) -> void:
+    if _submit_manual_character_skill_action(skill_id):
+        _clear_manual_target_selection()
+        action_panel.hide_panel(true)
+        return
+    action_panel.show_notice("发送失败, 请重试")
+
+func _submit_manual_pet_without_target(skill_id: int) -> void:
+    if _submit_manual_pet_skill_action(skill_id):
+        _clear_manual_target_selection()
+        action_panel.hide_panel(true)
+        return
+    action_panel.show_notice("发送失败, 请重试")
+
+func _begin_manual_target_selection(
+    actor: String,
+    skill_id: int,
+    return_mode: String,
+    action_text: String,
+    action := ""
+) -> void:
+    manual_target_actor = actor
+    manual_target_skill_id = skill_id
+    manual_target_return_mode = return_mode
+    manual_target_action = action
+    manual_target_action_text = action_text
+    hovered_target_token = ""
+    action_panel.show_target_prompt(action, "%s: 请选择目标" % action_text)
+    queue_redraw()
+
+func _cancel_manual_selection() -> void:
+    if not _manual_input_available():
+        return
+    var was_target_selection := not manual_target_actor.is_empty()
+    var return_mode := manual_target_return_mode
+    _clear_manual_target_selection()
+    if was_target_selection and return_mode == CombatActionPanelScript.MODE_CHARACTER_SKILLS:
+        action_panel.show_character_skills(_character_skill_entries(), false)
+    elif was_target_selection and return_mode == CombatActionPanelScript.MODE_CHARACTER_ITEMS:
+        action_panel.show_character_items(_character_battle_item_entries(), false)
+    elif was_target_selection and return_mode == CombatActionPanelScript.MODE_PET_SKILLS:
+        _show_current_pet_skills(false)
+    elif was_target_selection:
+        action_panel.show_character_main(false)
+    elif action_panel.mode == CombatActionPanelScript.MODE_CHARACTER_SKILLS:
+        action_panel.show_character_main(false)
+    elif action_panel.mode == CombatActionPanelScript.MODE_PET_SWITCH:
+        action_panel.show_character_main(false)
+    elif action_panel.mode == CombatActionPanelScript.MODE_CHARACTER_ITEMS:
+        action_panel.show_character_main(false)
+    elif action_panel.mode == CombatActionPanelScript.MODE_PET_SKILLS:
+        # 宠物技能主窗口不可关闭. 只有具体目标选择可以取消并回到此窗口.
+        pass
+    else:
+        _refresh_manual_action_ui()
+
+func _clear_manual_target_selection() -> void:
+    manual_target_actor = ""
+    manual_target_skill_id = 0
+    manual_target_item_id = 0
+    manual_target_return_mode = ""
+    manual_target_action = ""
+    manual_target_action_text = ""
+    hovered_target_token = ""
+    target_hover_breath_elapsed_seconds = 0.0
+    queue_redraw()
+
+func _manual_input_available() -> bool:
+    return presentation_active and is_visible_in_tree() and not result_animation_playing \
+        and battle_settlement == null and pending_round_results.is_empty() \
+        and action_panel != null and is_instance_valid(action_panel) and action_panel.visible
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not _manual_input_available():
+        return
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        action_panel.request_cancel()
+        get_viewport().set_input_as_handled()
+        return
+    if not (event is InputEventMouseButton) or not event.pressed:
+        return
+    if event.button_index == MOUSE_BUTTON_RIGHT:
+        action_panel.request_cancel()
+        get_viewport().set_input_as_handled()
+        return
+    if event.button_index != MOUSE_BUTTON_LEFT or manual_target_actor.is_empty():
+        return
+    var target_key = _manual_target_key_at_position(event.position)
+    if target_key == null:
+        return
+    var submitted := false
+    if manual_target_actor == "character":
+        submitted = _submit_manual_character_skill_action(manual_target_skill_id, target_key)
+    elif manual_target_actor == "item":
+        submitted = _submit_manual_character_item_action(manual_target_item_id, target_key)
+    elif manual_target_actor == "pet":
+        submitted = _submit_manual_pet_skill_action(manual_target_skill_id, target_key)
+    if not submitted:
+        action_panel.show_notice("发送失败, 请重新选择")
+        return
+    _play_sound_stream(UI_SELECTION_SOUND_ID, OriginalAudioCatalog.sfx_stream(UI_SELECTION_SOUND_ID), "战斗目标选择")
+    get_viewport().set_input_as_handled()
+    _clear_manual_target_selection()
+    action_panel.hide_panel(true)
+
+func _update_manual_target_hover() -> void:
+    if manual_target_actor.is_empty() or not _manual_input_available():
+        if not hovered_target_token.is_empty():
+            hovered_target_token = ""
+            target_hover_breath_elapsed_seconds = 0.0
+            queue_redraw()
+        return
+    var target_key = _manual_target_key_at_position(get_viewport().get_mouse_position())
+    var next_token := _unit_key_token(target_key) if target_key != null else ""
+    if next_token == hovered_target_token:
+        return
+    hovered_target_token = next_token
+    target_hover_breath_elapsed_seconds = 0.0
+    var prompt := "%s: 请选择目标" % manual_target_action_text
+    if target_key != null:
+        prompt = "%s: %s" % [manual_target_action_text, _unit_label_by_key(target_key)]
+    action_panel.show_target_prompt(manual_target_action, prompt)
+    queue_redraw()
+
+func _update_target_hover_breath(delta: float) -> void:
+    if hovered_target_token.is_empty():
+        target_hover_breath_elapsed_seconds = 0.0
+        return
+    target_hover_breath_elapsed_seconds = fmod(
+        target_hover_breath_elapsed_seconds + maxf(delta, 0.0),
+        TARGET_HOVER_BREATH_SECONDS
+    )
+    queue_redraw()
+
+func _target_hover_border_alpha() -> float:
+    var phase := target_hover_breath_elapsed_seconds / TARGET_HOVER_BREATH_SECONDS
+    var breath := 0.5 - 0.5 * cos(TAU * phase)
+    return lerpf(TARGET_HOVER_MIN_ALPHA, TARGET_HOVER_MAX_ALPHA, breath)
+
+func _manual_target_key_at_position(viewport_position: Vector2):
+    var candidates: Array[Dictionary] = []
+    var target_units: Array = enemy_units
+    var allow_dead := false
+    if manual_target_actor == "character":
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(manual_target_skill_id)
+        if skill_entry != null and skill_entry.target_scope == "singleAlly" and battle_start != null:
+            target_units = []
+            for unit in battle_start.get_unit_list():
+                if unit != null and player_character_unit != null and int(unit.get_camp()) == int(player_character_unit.get_camp()):
+                    target_units.append(unit)
+    elif manual_target_actor == "item":
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(manual_target_item_id)
+        if item_entry != null and item_entry.battle_target_scope in ["singleAlly", "singleDeadAlly"] and battle_start != null:
+            target_units = []
+            allow_dead = item_entry.battle_target_scope == "singleDeadAlly"
+            for unit in battle_start.get_unit_list():
+                if unit != null and player_character_unit != null and int(unit.get_camp()) == int(player_character_unit.get_camp()):
+                    target_units.append(unit)
+    for target_unit in target_units:
+        if target_unit == null or (_unit_alive(target_unit.get_key()) == allow_dead):
+            continue
+        if manual_target_actor == "pet" and _is_abduct_skill(manual_target_skill_id) \
+                and not _is_alive_abduct_enemy_key(target_unit.get_key()):
+            continue
+        var token := _unit_key_token(target_unit.get_key())
+        var unit_view: Dictionary = unit_view_by_token.get(token, {})
+        var player := _frame_player_from_view(unit_view)
+        if player == null or not player.visible:
+            continue
+        var local_rect := player.get_current_frame_rect()
+        if local_rect.size == Vector2.ZERO:
+            continue
+        var global_rect := Rect2(player.to_global(local_rect.position), local_rect.size * player.global_scale.abs())
+        if global_rect.has_point(viewport_position):
+            candidates.append({"key": target_unit.get_key(), "z": player.z_index, "order": player.get_index()})
+    candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+        var left_z := int(left["z"])
+        var right_z := int(right["z"])
+        return left_z > right_z or (left_z == right_z and int(left["order"]) > int(right["order"]))
+    )
+    return candidates[0]["key"] if not candidates.is_empty() else null
+
+func _draw() -> void:
+    if hovered_target_token.is_empty():
+        return
+    var unit_view: Dictionary = unit_view_by_token.get(hovered_target_token, {})
+    var player := _frame_player_from_view(unit_view)
+    if player == null:
+        return
+    var frame_rect := player.get_current_frame_rect()
+    var top_left := to_local(player.to_global(frame_rect.position))
+    draw_rect(
+        Rect2(top_left, frame_rect.size * player.global_scale.abs()),
+        Color(1.0, 0.88, 0.25, _target_hover_border_alpha()),
+        false,
+        2.0
+    )
+
+func _character_has_equipped_skill(skill_id: int) -> bool:
+    return _equipped_character_skill_ids().has(skill_id)
+
+func _equipped_character_skill_ids() -> Array[int]:
+    var result: Array[int] = []
+    for source in _equipped_character_skill_sources():
+        result.append(int(source.get("skill_id", 0)))
+    return result
+
+# 同一技能只保留装备遍历顺序中的首个来源, 让精灵详情稳定显示实际授予它的道具.
+func _equipped_character_skill_sources() -> Array:
+    var result: Array = []
+    var seen_skill_ids: Dictionary[int, bool] = {}
+    if player_character_unit == null or player_character_unit.get_equipment() == null:
+        return result
+    var equipment = player_character_unit.get_equipment()
+    for record in [
+        equipment.get_accessory1(), equipment.get_helmet(), equipment.get_accessory2(),
+        equipment.get_weapon(), equipment.get_chest(), equipment.get_shield(),
+        equipment.get_gloves(), equipment.get_belt(), equipment.get_boots(),
+    ]:
+        if record == null:
+            continue
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(record.get_asset_id()))
+        var skill_ids: Array[int] = []
+        if item_entry != null and item_entry.granted_skill_id > 0:
+            skill_ids.append(item_entry.granted_skill_id)
+        var additional_skill_id := int(record.get_additional_skill_id())
+        if additional_skill_id > 0:
+            skill_ids.append(additional_skill_id)
+        for skill_id in skill_ids:
+            if seen_skill_ids.has(skill_id):
+                continue
+            seen_skill_ids[skill_id] = true
+            result.append({"skill_id": skill_id, "item_entry": item_entry})
+    return result
+
+func _equipped_skill_id_for_setting(setting: String) -> int:
+    if player_character_unit == null or player_character_unit.get_equipment() == null:
+        return 0
+    var equipment = player_character_unit.get_equipment()
+    var record = null
+    match setting:
+        "帽子精灵": record = equipment.get_helmet()
+        "衣服精灵": record = equipment.get_chest()
+        "武器精灵": record = equipment.get_weapon()
+        "左饰精灵": record = equipment.get_accessory1()
+        "右饰精灵": record = equipment.get_accessory2()
+        "水之滋润":
+            for skill_id in _equipped_character_skill_ids():
+                var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+                if skill_entry != null and skill_entry.healing_spirit_kind == "moistureSpirit":
+                    return skill_id
+            return 0
+        _: return 0
+    if record == null:
+        return 0
+    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(record.get_asset_id()))
+    return item_entry.granted_skill_id if item_entry != null else 0
+
+func _try_submit_auto_low_hp_spirit(character_settings: Dictionary) -> bool:
+    if not bool(character_settings.get("low_hp_spirit_enabled", false)):
+        return false
+    var skill_id := _equipped_skill_id_for_setting(str(character_settings.get("low_hp_spirit_skill", "衣服精灵")))
+    var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    if skill_entry == null or skill_entry.healing_spirit_kind.is_empty() or _current_character_mp() < skill_entry.mp_cost:
+        return false
+    var character_low := _unit_below_hp_percent(player_character_unit, int(character_settings.get("low_hp_spirit_character_percent", 0)))
+    var pet_low := _unit_below_hp_percent(player_pet_unit, int(character_settings.get("low_hp_spirit_pet_percent", 0)))
+    match skill_entry.target_scope:
+        "self":
+            return character_low and _submit_character_skill_action(skill_id)
+        "singleAlly":
+            # 两者同时贫血时固定优先角色, 与原版外挂设置的角色优先顺序一致.
+            if character_low:
+                return _submit_character_skill_action(skill_id, player_character_unit.get_key())
+            if pet_low:
+                return _submit_character_skill_action(skill_id, player_pet_unit.get_key())
+        "allyCamp":
+            return (character_low or pet_low) and _submit_character_skill_action(skill_id)
+    return false
+
+func _unit_below_hp_percent(unit, threshold: int) -> bool:
+    if unit == null or unit.get_key() == null or not _unit_alive(unit.get_key()):
+        return false
+    var state: Dictionary = unit_state_by_token.get(_unit_key_token(unit.get_key()), {})
+    var max_hp := int(state.get("max_hp", 0))
+    return max_hp > 0 and int(state.get("hp", 0)) * 100 <= max_hp * clampi(threshold, 0, 100)
+
 func _submit_missing_default_actions() -> void:
     round_deadline_ticks_ms = 0
-    if not character_submitted and player_character_unit != null and _unit_alive(player_character_unit.get_key()):
-        _submit_character_skill_action(SKILL_DEFENSE)
-    if not pet_submitted and player_pet_unit != null and _unit_alive(player_pet_unit.get_key()):
-        if _pet_has_skill(SKILL_DEFENSE):
-            _submit_pet_skill_action(SKILL_DEFENSE)
-        elif _pet_has_skill(SKILL_STANDBY):
-            _submit_pet_skill_action(SKILL_STANDBY)
+    if not character_submitted and not character_action_pending \
+        and player_character_unit != null and _unit_alive(player_character_unit.get_key()):
+        character_action_pending = _submit_character_skill_action(SKILL_DEFENSE)
+    if not pet_submitted and not pet_action_pending \
+        and player_pet_unit != null and _unit_alive(player_pet_unit.get_key()):
+        pet_action_pending = _submit_pet_skill_action(SKILL_DEFENSE)
+    _refresh_manual_action_ui()
 
 func _is_supported_pet_combat_skill(skill_id: int) -> bool:
     return skill_id in [SKILL_STANDBY, SKILL_ATTACK, SKILL_DEFENSE, SKILL_GUARD_BREAK] \
-        or _is_continuation_attack_skill(skill_id) or _is_mighty_attack_skill(skill_id) or _is_poison_attack_skill(skill_id) or _is_charge_attack_skill(skill_id) or _is_show_mercy_skill(skill_id)
+        or _is_continuation_attack_skill(skill_id) or _is_mighty_attack_skill(skill_id) or _is_poison_attack_skill(skill_id) or _is_stone_attack_skill(skill_id) or _is_confusion_attack_skill(skill_id) or _is_drunk_attack_skill(skill_id) or _is_sleep_attack_skill(skill_id) or _is_deep_poison_attack_skill(skill_id) or _is_charge_attack_skill(skill_id) or _is_earth_round_skill(skill_id) or _is_guardian_skill(skill_id) or _is_no_guard_skill(skill_id) or _is_power_balance_skill(skill_id) or _is_show_mercy_skill(skill_id) or _is_abduct_skill(skill_id)
 
 func _is_continuation_attack_skill(skill_id: int) -> bool:
     var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
@@ -1032,13 +2080,53 @@ func _is_poison_attack_skill(skill_id: int) -> bool:
     var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
     return entry != null and entry.poison_attack_duration_actions > 0
 
+func _is_stone_attack_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.stone_attack_duration_actions > 0
+
+func _is_confusion_attack_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.confusion_attack_duration_actions > 0
+
+func _is_drunk_attack_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.drunk_attack_duration_actions > 0
+
+func _is_sleep_attack_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.sleep_attack_duration_actions > 0
+
+func _is_deep_poison_attack_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.deep_poison_attack_duration_actions > 0
+
 func _is_charge_attack_skill(skill_id: int) -> bool:
     var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
     return entry != null and entry.charge_attack_rounds > 0
 
+func _is_earth_round_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.is_earth_round
+
+func _is_guardian_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.is_guardian
+
+func _is_no_guard_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.is_no_guard
+
+func _is_power_balance_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.is_power_balance
+
 func _is_show_mercy_skill(skill_id: int) -> bool:
     var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
     return entry != null and entry.show_mercy
+
+func _is_abduct_skill(skill_id: int) -> bool:
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    return entry != null and entry.is_abduct
 
 func _pet_has_skill(skill_id: int) -> bool:
     if player_pet_unit == null:
@@ -1054,9 +2142,28 @@ func _first_alive_enemy_key():
             if enemy_unit == null or int(enemy_unit.get_position()) != target_position:
                 continue
             var enemy_key = enemy_unit.get_key()
-            if enemy_key != null and _unit_alive(enemy_key):
+            if enemy_key != null and _is_alive_enemy_key(enemy_key):
                 return enemy_key
     return null
+
+func _first_alive_abduct_enemy_key():
+    for target_position in AUTO_ENEMY_TARGET_POSITION_PRIORITY:
+        for enemy_unit in enemy_units:
+            if enemy_unit == null or int(enemy_unit.get_position()) != target_position:
+                continue
+            var enemy_key = enemy_unit.get_key()
+            if enemy_key != null and _is_alive_abduct_enemy_key(enemy_key):
+                return enemy_key
+    return null
+
+func _is_alive_abduct_enemy_key(unit_key) -> bool:
+    if not _is_alive_enemy_key(unit_key):
+        return false
+    var target_token := _unit_key_token(unit_key)
+    for enemy_unit in enemy_units:
+        if enemy_unit != null and _unit_key_token(enemy_unit.get_key()) == target_token:
+            return int(enemy_unit.get_character_id()) == 0 and int(enemy_unit.get_pet_id()) != 0
+    return false
 
 func _unit_alive(unit_key) -> bool:
     var state: Dictionary = unit_state_by_token.get(_unit_key_token(unit_key), {})
@@ -1069,16 +2176,16 @@ func _unit_alive(unit_key) -> bool:
 
 func _result_character_unit_leave_reason(result, target_character_uuid: int) -> int:
     if result == null or target_character_uuid <= 0:
-        return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown
+        return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified
     for event in result.get_event_list():
         var reason := _event_character_unit_leave_reason(event, target_character_uuid)
-        if reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown:
+        if reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified:
             return reason
-    return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown
+    return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified
 
 func _event_character_unit_leave_reason(event, target_character_uuid: int) -> int:
     if event == null or target_character_uuid <= 0:
-        return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown
+        return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified
     for effect in _step_result_list(event):
         if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.UNIT_LEAVE:
             continue
@@ -1090,7 +2197,7 @@ func _event_character_unit_leave_reason(event, target_character_uuid: int) -> in
                 and int(key.get_character_uuid()) == target_character_uuid \
                 and int(key.get_pet_uuid()) == 0:
                 return int(unit_leave.get_reason())
-    return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown
+    return GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified
 
 func _participant_leave_reason(reason: int) -> bool:
     return reason in [
@@ -1115,7 +2222,12 @@ func _apply_event_unit_leaves(event, detached_only: bool = false) -> void:
         if unit_leave == null:
             continue
         var reason := int(unit_leave.get_reason())
-        if (not _participant_leave_reason(reason) and reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Captured) \
+        if (not _participant_leave_reason(reason) and reason not in [
+            GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Switch,
+            GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Captured,
+            GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Intimidated,
+            GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Abducted,
+        ]) \
             or (detached_only and reason != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Detached):
             continue
         for key in effect.get_affected_unit_key_list():
@@ -1136,6 +2248,10 @@ func _remove_combat_unit_from_battle(unit_key, reason: int) -> void:
     if reason == GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Escape:
         state["escaped"] = true
     unit_state_by_token[token] = state
+
+    if player_pet_unit != null and player_pet_unit.get_key() != null \
+        and _unit_key_token(player_pet_unit.get_key()) == token:
+        player_pet_unit = null
 
     if action_focus_source_token == token:
         _clear_action_focus(false)
@@ -1163,7 +2279,7 @@ func _play_result_events(result) -> void:
             await _play_single_source_step_groups(_combat_step_groups(event.get_action_step_list()))
         _apply_event_unit_leaves(event)
         if _event_character_unit_leave_reason(event, character_uuid) \
-            != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unknown:
+            != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Unspecified:
             return
     _restore_living_units_to_stand()
 
@@ -1181,16 +2297,21 @@ func _play_single_source_step_groups(step_groups: Array) -> void:
             continue
 
         var original_source_key = step_group[0].get_actor_unit_key()
+        var original_source_token := _unit_key_token(original_source_key)
         await _play_attack_sequence_with_return(step_group, false)
         group_index += 1
         while group_index < step_groups.size() \
             and _step_group_is_counter_attack(step_groups[group_index]):
             var final_counter := group_index + 1 == step_groups.size() \
                 or not _step_group_is_counter_attack(step_groups[group_index + 1])
+            var counter_source_token := _unit_key_token(
+                step_groups[group_index][0].get_actor_unit_key()
+            )
             await _play_attack_sequence_with_return(
                 step_groups[group_index],
                 false,
-                _unit_key_token(original_source_key) if final_counter else ""
+                original_source_token if final_counter else "",
+                final_counter and counter_source_token != original_source_token
             )
             group_index += 1
         await _return_melee_chain_source(original_source_key)
@@ -1198,6 +2319,10 @@ func _play_single_source_step_groups(step_groups: Array) -> void:
 func _play_step_group(step_group: Array) -> void:
     if _step_group_is_boomerang_attack(step_group):
         await _play_boomerang_attack_sequence(step_group)
+    elif _step_group_is_throwing_stone_attack(step_group):
+        await _play_throwing_stone_attack_sequence(step_group)
+    elif _step_group_is_throwing_axe_attack(step_group):
+        await _play_throwing_axe_attack_sequence(step_group)
     elif _step_group_is_bow_attack(step_group):
         await _play_bow_attack_sequence(step_group)
     elif step_group.size() > 1:
@@ -1235,6 +2360,40 @@ func _step_group_is_bow_attack(step_group: Array) -> bool:
         or bool(source_view.get("is_pet", false)) \
         or int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)) \
             != GPB.CharacterWeaponType.CharacterWeaponType_Bow:
+        return false
+    for step in step_group:
+        if not _step_is_active_direct_attack(step) \
+            or _unit_key_token(step.get_actor_unit_key()) != source_token:
+            return false
+    return true
+
+func _step_group_is_throwing_stone_attack(step_group: Array) -> bool:
+    if step_group.is_empty() or not _step_is_active_direct_attack(step_group[0]):
+        return false
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    if source_view.is_empty() \
+        or bool(source_view.get("is_pet", false)) \
+        or int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)) \
+            != GPB.CharacterWeaponType.CharacterWeaponType_ThrowingStone:
+        return false
+    for step in step_group:
+        if not _step_is_active_direct_attack(step) \
+            or _unit_key_token(step.get_actor_unit_key()) != source_token:
+            return false
+    return true
+
+func _step_group_is_throwing_axe_attack(step_group: Array) -> bool:
+    if step_group.is_empty() or not _step_is_active_direct_attack(step_group[0]):
+        return false
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    if source_view.is_empty() \
+        or bool(source_view.get("is_pet", false)) \
+        or int(source_view.get("weapon_type", GPB.CharacterWeaponType.CharacterWeaponType_Unarmed)) \
+            != GPB.CharacterWeaponType.CharacterWeaponType_ThrowingAxe:
         return false
     for step in step_group:
         if not _step_is_active_direct_attack(step) \
@@ -1289,7 +2448,9 @@ func _step_is_direct_attack_with_cause(step, action_cause: int) -> bool:
         return false
     var source_token := _unit_key_token(step.get_actor_unit_key())
     for target_key in step.get_action_target_unit_key_list():
-        if _find_damage_effect([step], source_token, _unit_key_token(target_key)) != null:
+        var target_token := _unit_key_token(target_key)
+        if _find_damage_effect([step], source_token, target_token) != null \
+            or not _guardian_redirect_data([step], source_token, target_token).is_empty():
             return true
     return false
 
@@ -1303,7 +2464,8 @@ func _play_attack_sequence(step_group: Array) -> void:
 func _play_attack_sequence_with_return(
     step_group: Array,
     return_home_after_sequence: bool,
-    home_return_target_token: String = ""
+    home_return_target_token: String = "",
+    restore_source_stand_after_attack: bool = false
 ) -> void:
     var applied_delta_keys: Dictionary = {}
     var group_reaction_state_by_target: Dictionary = {}
@@ -1356,7 +2518,9 @@ func _play_attack_sequence_with_return(
             terminal_step and return_home_after_sequence,
             true,
             terminal_step,
-            target_reaction_tracker
+            target_reaction_tracker,
+            {},
+            terminal_step and restore_source_stand_after_attack
         )
         _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
         previous_target_token = target_token
@@ -1367,7 +2531,7 @@ func _play_attack_sequence_with_return(
 func _play_boomerang_attack_sequence(step_group: Array) -> void:
     assert(
         _step_group_is_boomerang_attack(step_group),
-		"回旋镖攻击序列必须由同一角色的主动回旋镖步骤组成."
+        "回旋镖攻击序列必须由同一角色的主动回旋镖步骤组成."
     )
     if step_group.is_empty():
         return
@@ -1475,9 +2639,10 @@ func _play_boomerang_attack_sequence(step_group: Array) -> void:
         "target_row": target_row,
         "attacker_camp": attacker_camp,
         "attacker_position": attacker_position,
-        "release_frame_number": _boomerang_release_frame_number(
+        "release_frame_number": _throw_release_frame_number(
             source_view,
-            throw_direction
+            throw_direction,
+            "回旋镖"
         ),
         "launched": false,
         "projectile": null,
@@ -1546,9 +2711,16 @@ func _play_boomerang_attack_sequence(step_group: Array) -> void:
         )
 
 func _boomerang_release_frame_number(source_view: Dictionary, direction: int) -> int:
+    return _throw_release_frame_number(source_view, direction, "回旋镖")
+
+func _throw_release_frame_number(
+    source_view: Dictionary,
+    direction: int,
+    weapon_name: String
+) -> int:
     var character_id := int(source_view.get("unit_id", 0))
     var character_entry: ConfigCharacter.Entry = GCfgMgr.character.get_by_id(character_id)
-    assert(character_entry != null, "回旋镖角色配置不存在: character=%d." % character_id)
+    assert(character_entry != null, "%s角色配置不存在: character=%d." % [weapon_name, character_id])
     if character_entry == null:
         return 0
     var play_info := character_entry.get_play_info(
@@ -1561,8 +2733,8 @@ func _boomerang_release_frame_number(source_view: Dictionary, direction: int) ->
     var release_frame_number := play_info.throw_release_frame_number
     assert(
         release_frame_number > 0 and release_frame_number <= play_info.ids.size(),
-        "回旋镖角色的Throw动作缺少有效原版释放事件: character=%d frameNumber=%d frameCount=%d." \
-            % [character_id, release_frame_number, play_info.ids.size()]
+        "%s角色的Throw动作缺少有效原版释放事件: character=%d frameNumber=%d frameCount=%d." \
+            % [weapon_name, character_id, release_frame_number, play_info.ids.size()]
     )
     return release_frame_number
 
@@ -2062,6 +3234,420 @@ func _finish_bow_projectile_result(sequence_context: Dictionary) -> void:
         int(sequence_context.get("pending_results", 0)) - 1
     )
 
+# 投掷斧的每个服务端攻击步骤各自完整执行一次Throw、飞行和结算.
+# 角色始终留在阵位, 多段攻击严格保持服务端步骤顺序, 最后只恢复一次Stand.
+func _play_throwing_axe_attack_sequence(step_group: Array) -> void:
+    assert(_step_group_is_throwing_axe_attack(step_group), "投掷斧序列必须由同一角色的主动直接攻击组成.")
+    if step_group.is_empty():
+        return
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    var applied_delta_keys: Dictionary = {}
+    if source_view.is_empty() or not _view_alive(source_view):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+
+    var source_player := _frame_player_from_view(source_view)
+    assert(source_player is CharacterFramePlayer, "投掷斧攻击来源必须使用角色播放器.")
+    if not (source_player is CharacterFramePlayer):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+    var group_reaction_state_by_target: Dictionary = {}
+    for step in step_group:
+        var step_event: Array = [step]
+        if not _view_alive(source_view):
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_key_list := _event_target_key_list(step_event)
+        assert(target_key_list.size() == 1, "投掷斧的每个权威攻击步骤必须只有一个目标: count=%d." % target_key_list.size())
+        if target_key_list.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_contexts := _build_attack_target_contexts(
+            step_event,
+            source_key,
+            target_key_list,
+            group_reaction_state_by_target
+        )
+        assert(target_contexts.size() == 1, "投掷斧的每个权威攻击步骤必须解析到一个伤害目标: count=%d." % target_contexts.size())
+        if target_contexts.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_view := target_contexts[0]["target_view"] as Dictionary
+        var throw_direction := _direction_between(
+            _live_view_anchor(source_view),
+            _live_view_anchor(target_view),
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+        var job := {
+            "event": step_event,
+            "target_context": target_contexts[0],
+            "target_view": target_view,
+        }
+        var sequence_context := {
+            "source_token": source_token,
+            "source_view": source_view,
+            "source_player": source_player,
+            "job": job,
+            "release_frame_number": _throw_release_frame_number(
+                source_view,
+                throw_direction,
+                "投掷斧"
+            ),
+            "launched": false,
+            "arrived": false,
+            "finished": false,
+            "result_started": false,
+            "pending_results": 0,
+            "projectile": null,
+            "applied_delta_keys": applied_delta_keys,
+        }
+        var frame_callable := Callable(self, "_on_throwing_axe_frame_entered").bind(sequence_context)
+        source_player.frame_entered.connect(frame_callable)
+        _play_unit_throw(source_view, throw_direction)
+        while not bool(sequence_context["launched"]) and source_player.playing:
+            if not is_inside_tree() or not is_instance_valid(source_player):
+                if is_instance_valid(source_player) and source_player.frame_entered.is_connected(frame_callable):
+                    source_player.frame_entered.disconnect(frame_callable)
+                return
+            await get_tree().process_frame
+        if source_player.frame_entered.is_connected(frame_callable):
+            source_player.frame_entered.disconnect(frame_callable)
+        if not bool(sequence_context["launched"]):
+            _launch_throwing_axe_for_sequence(sequence_context)
+        # 近目标可能在Throw收势前到达. 若反伤等权威结果接管了来源动作并切到
+        # 循环姿态, 不能继续等待已经被替换的Throw完成信号.
+        while is_instance_valid(source_player) and source_player.playing and not source_player.loop:
+            if not is_inside_tree() or not is_instance_valid(source_player):
+                return
+            await get_tree().process_frame
+        if not is_instance_valid(source_player):
+            return
+        while int(sequence_context["pending_results"]) > 0 \
+            or not bool(sequence_context["finished"]):
+            if not is_inside_tree():
+                return
+            await get_tree().process_frame
+
+    if _view_alive(source_view):
+        _play_unit_stand(
+            source_view,
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+
+func _on_throwing_axe_frame_entered(
+    frame_number: int,
+    _frame_id: int,
+    sequence_context: Dictionary
+) -> void:
+    var source_player := sequence_context.get("source_player", null) as CharacterFramePlayer
+    var source_view := sequence_context.get("source_view", {}) as Dictionary
+    if source_player == null or source_view.is_empty():
+        return
+    var action_sound_id := _throw_action_sound_id(source_player, frame_number)
+    if action_sound_id > 0:
+        _play_attack_action_sound_for_player(
+            source_player,
+            action_sound_id,
+            _live_view_anchor(source_view).x
+        )
+    if frame_number == int(sequence_context["release_frame_number"]):
+        _launch_throwing_axe_for_sequence(sequence_context)
+
+func _launch_throwing_axe_for_sequence(sequence_context: Dictionary) -> void:
+    if bool(sequence_context["launched"]):
+        return
+    sequence_context["launched"] = true
+    var job := sequence_context["job"] as Dictionary
+    var projectile := _spawn_throwing_axe_projectile(
+        sequence_context["source_view"] as Dictionary,
+        job["target_view"] as Dictionary
+    )
+    sequence_context["projectile"] = projectile
+    sequence_context["pending_results"] = 1
+    if projectile == null:
+        sequence_context["finished"] = true
+        _start_throwing_axe_result(sequence_context)
+        return
+    projectile.arrived.connect(
+        Callable(self, "_on_throwing_axe_arrived").bind(sequence_context),
+        CONNECT_ONE_SHOT
+    )
+    projectile.tree_exited.connect(
+        Callable(self, "_on_throwing_axe_tree_exited").bind(projectile, sequence_context),
+        CONNECT_ONE_SHOT
+    )
+
+func _spawn_throwing_axe_projectile(
+    source_view: Dictionary,
+    target_view: Dictionary
+) -> CombatThrowingAxeProjectile:
+    var root := unit_root
+    if root == null:
+        root = get_node_or_null("UnitRoot") as Node2D
+    assert(root != null, "战斗场景缺少UnitRoot, 无法创建投掷斧.")
+    if root == null:
+        return null
+    var projectile := CombatThrowingAxeProjectile.new()
+    projectile.name = "ThrowingAxeProjectile"
+    root.add_child(projectile)
+    if not projectile.launch(
+        _live_view_anchor(source_view),
+        _live_view_anchor(target_view),
+        Callable(self, "_live_view_anchor").bind(target_view)
+    ):
+        projectile.queue_free()
+        return null
+    throwing_axe_projectiles.append(projectile)
+    return projectile
+
+func _on_throwing_axe_arrived(
+    _projectile: CombatThrowingAxeProjectile,
+    sequence_context: Dictionary
+) -> void:
+    sequence_context["arrived"] = true
+    _start_throwing_axe_result(sequence_context)
+
+func _on_throwing_axe_tree_exited(
+    projectile: CombatThrowingAxeProjectile,
+    sequence_context: Dictionary
+) -> void:
+    throwing_axe_projectiles.erase(projectile)
+    sequence_context["finished"] = true
+    # 清场或节点异常退出时仍消费对应权威结果, 避免动作组永久等待.
+    _start_throwing_axe_result(sequence_context)
+
+func _start_throwing_axe_result(sequence_context: Dictionary) -> void:
+    if bool(sequence_context.get("result_started", false)):
+        return
+    sequence_context["result_started"] = true
+    _resolve_throwing_axe_projectile_result_async(
+        sequence_context["job"] as Dictionary,
+        sequence_context
+    )
+
+func _resolve_throwing_axe_projectile_result_async(
+    job: Dictionary,
+    sequence_context: Dictionary
+) -> void:
+    # 投掷斧与弓箭共享权威命中、闪避、伤害、死亡和剩余状态差量处理.
+    await _resolve_bow_projectile_result_async(job, sequence_context)
+
+# 投掷石的每个服务端攻击步骤各自完整执行一次Throw、飞行、结算和碎裂.
+# 角色始终留在阵位, 多段攻击严格保持服务端步骤顺序, 最后只恢复一次Stand.
+func _play_throwing_stone_attack_sequence(step_group: Array) -> void:
+    assert(_step_group_is_throwing_stone_attack(step_group), "投掷石序列必须由同一角色的主动直接攻击组成.")
+    if step_group.is_empty():
+        return
+    var source_key = step_group[0].get_actor_unit_key()
+    var source_token := _unit_key_token(source_key)
+    var source_view := _unit_view_by_key(source_key)
+    var applied_delta_keys: Dictionary = {}
+    if source_view.is_empty() or not _view_alive(source_view):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+
+    var source_player := _frame_player_from_view(source_view)
+    assert(source_player is CharacterFramePlayer, "投掷石攻击来源必须使用角色播放器.")
+    if not (source_player is CharacterFramePlayer):
+        for step in step_group:
+            _apply_event_remaining_state_deltas([step], applied_delta_keys, false)
+        return
+    var group_reaction_state_by_target: Dictionary = {}
+    for step in step_group:
+        var step_event: Array = [step]
+        if not _view_alive(source_view):
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_key_list := _event_target_key_list(step_event)
+        assert(target_key_list.size() == 1, "投掷石的每个权威攻击步骤必须只有一个目标: count=%d." % target_key_list.size())
+        if target_key_list.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_contexts := _build_attack_target_contexts(
+            step_event,
+            source_key,
+            target_key_list,
+            group_reaction_state_by_target
+        )
+        assert(target_contexts.size() == 1, "投掷石的每个权威攻击步骤必须解析到一个伤害目标: count=%d." % target_contexts.size())
+        if target_contexts.size() != 1:
+            _apply_event_remaining_state_deltas(step_event, applied_delta_keys, false)
+            continue
+        var target_view := target_contexts[0]["target_view"] as Dictionary
+        var throw_direction := _direction_between(
+            _live_view_anchor(source_view),
+            _live_view_anchor(target_view),
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+        var job := {
+            "event": step_event,
+            "target_context": target_contexts[0],
+            "target_view": target_view,
+        }
+        var sequence_context := {
+            "source_token": source_token,
+            "source_view": source_view,
+            "source_player": source_player,
+            "job": job,
+            "release_frame_number": _throw_release_frame_number(
+                source_view,
+                throw_direction,
+				"投掷石"
+            ),
+            "launched": false,
+            "arrived": false,
+            "finished": false,
+            "result_started": false,
+            "pending_results": 0,
+            "projectile": null,
+            "applied_delta_keys": applied_delta_keys,
+        }
+        var frame_callable := Callable(self, "_on_throwing_stone_frame_entered").bind(sequence_context)
+        source_player.frame_entered.connect(frame_callable)
+        _play_unit_throw(source_view, throw_direction)
+        while not bool(sequence_context["launched"]) and source_player.playing:
+            if not is_inside_tree() or not is_instance_valid(source_player):
+                if is_instance_valid(source_player) and source_player.frame_entered.is_connected(frame_callable):
+                    source_player.frame_entered.disconnect(frame_callable)
+                return
+            await get_tree().process_frame
+        if source_player.frame_entered.is_connected(frame_callable):
+            source_player.frame_entered.disconnect(frame_callable)
+        if not bool(sequence_context["launched"]):
+            _launch_throwing_stone_for_sequence(sequence_context)
+        # 近目标可能在Throw收势前到达. 若反伤等权威结果接管了来源动作并切到
+        # 循环姿态, 不能继续等待已经被替换的Throw完成信号.
+        while is_instance_valid(source_player) and source_player.playing and not source_player.loop:
+            if not is_inside_tree() or not is_instance_valid(source_player):
+                return
+            await get_tree().process_frame
+        if not is_instance_valid(source_player):
+            return
+        while int(sequence_context["pending_results"]) > 0 \
+            or not bool(sequence_context["finished"]):
+            if not is_inside_tree():
+                return
+            await get_tree().process_frame
+
+    if _view_alive(source_view):
+        _play_unit_stand(
+            source_view,
+            int(source_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+        )
+
+func _on_throwing_stone_frame_entered(
+    frame_number: int,
+    _frame_id: int,
+    sequence_context: Dictionary
+) -> void:
+    var source_player := sequence_context.get("source_player", null) as CharacterFramePlayer
+    var source_view := sequence_context.get("source_view", {}) as Dictionary
+    if source_player == null or source_view.is_empty():
+        return
+    var action_sound_id := _throw_action_sound_id(source_player, frame_number)
+    if action_sound_id > 0:
+        _play_attack_action_sound_for_player(
+            source_player,
+            action_sound_id,
+            _live_view_anchor(source_view).x
+        )
+    if frame_number == int(sequence_context["release_frame_number"]):
+        _launch_throwing_stone_for_sequence(sequence_context)
+
+func _launch_throwing_stone_for_sequence(sequence_context: Dictionary) -> void:
+    if bool(sequence_context["launched"]):
+        return
+    sequence_context["launched"] = true
+    var job := sequence_context["job"] as Dictionary
+    var projectile := _spawn_throwing_stone_projectile(
+        sequence_context["source_view"] as Dictionary,
+        job["target_view"] as Dictionary
+    )
+    sequence_context["projectile"] = projectile
+    sequence_context["pending_results"] = 1
+    if projectile == null:
+        sequence_context["finished"] = true
+        _start_throwing_stone_result(sequence_context)
+        return
+    projectile.arrived.connect(
+        Callable(self, "_on_throwing_stone_arrived").bind(sequence_context),
+        CONNECT_ONE_SHOT
+    )
+    projectile.finished.connect(
+        Callable(self, "_on_throwing_stone_finished").bind(sequence_context),
+        CONNECT_ONE_SHOT
+    )
+    projectile.tree_exited.connect(
+        Callable(self, "_on_throwing_stone_tree_exited").bind(projectile, sequence_context),
+        CONNECT_ONE_SHOT
+    )
+
+func _spawn_throwing_stone_projectile(
+    source_view: Dictionary,
+    target_view: Dictionary
+) -> CombatThrowingStoneProjectile:
+    var root := unit_root
+    if root == null:
+        root = get_node_or_null("UnitRoot") as Node2D
+    assert(root != null, "战斗场景缺少UnitRoot, 无法创建投掷石.")
+    if root == null:
+        return null
+    var projectile := CombatThrowingStoneProjectile.new()
+    projectile.name = "ThrowingStoneProjectile"
+    root.add_child(projectile)
+    if not projectile.launch(
+        _live_view_anchor(source_view),
+        _live_view_anchor(target_view),
+        Callable(self, "_live_view_anchor").bind(target_view)
+    ):
+        projectile.queue_free()
+        return null
+    throwing_stone_projectiles.append(projectile)
+    return projectile
+
+func _on_throwing_stone_arrived(
+    _projectile: CombatThrowingStoneProjectile,
+    sequence_context: Dictionary
+) -> void:
+    sequence_context["arrived"] = true
+    _start_throwing_stone_result(sequence_context)
+
+func _on_throwing_stone_finished(
+    _projectile: CombatThrowingStoneProjectile,
+    sequence_context: Dictionary
+) -> void:
+    sequence_context["finished"] = true
+
+func _on_throwing_stone_tree_exited(
+    projectile: CombatThrowingStoneProjectile,
+    sequence_context: Dictionary
+) -> void:
+    throwing_stone_projectiles.erase(projectile)
+    sequence_context["finished"] = true
+    # 清场或节点异常退出时仍消费对应权威结果, 避免动作组永久等待.
+    _start_throwing_stone_result(sequence_context)
+
+func _start_throwing_stone_result(sequence_context: Dictionary) -> void:
+    if bool(sequence_context.get("result_started", false)):
+        return
+    sequence_context["result_started"] = true
+    _resolve_throwing_stone_projectile_result_async(
+        sequence_context["job"] as Dictionary,
+        sequence_context
+    )
+
+func _resolve_throwing_stone_projectile_result_async(
+    job: Dictionary,
+    sequence_context: Dictionary
+) -> void:
+    # 投掷石与弓箭共享权威命中、闪避、伤害、死亡和剩余状态差量处理.
+    await _resolve_bow_projectile_result_async(job, sequence_context)
+
 # 主动近战和随后反击共用一条原版动作链. 中间步骤只切换攻守方动作,
 # 最终受击已将主动攻击者送回原阵位时只清理注视; 其他结果仍统一执行归位等待和移动.
 func _return_melee_chain_source(source_key) -> void:
@@ -2292,6 +3878,10 @@ func _play_event_animation(event) -> void:
     if primary_step == null:
         return
     var applied_delta_keys: Dictionary = {}
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.UNIT_ENTER) \
+        or _event_has_switch_unit_leave(event):
+        await _play_pet_switch_event(event)
+        return
     if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.GUARD):
         _play_defense_event(event, applied_delta_keys)
         return
@@ -2301,6 +3891,18 @@ func _play_event_animation(event) -> void:
         return
     if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.CAPTURE):
         await _play_capture_event(event, applied_delta_keys)
+        return
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.ABDUCT):
+        await _play_abduct_event(event, applied_delta_keys)
+        return
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.VISIBILITY):
+        await _play_earth_round_event(event, applied_delta_keys)
+        return
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.EQUIPMENT_CHANGED):
+        await _play_equipment_changed_event(event, applied_delta_keys)
+        return
+    if _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.ITEM_USED):
+        await _play_item_event(event, applied_delta_keys)
         return
     var event_kind := int(primary_step.get_cause())
     if event_kind == GPB.CombatActionCause.CombatActionCause_Status:
@@ -2323,6 +3925,318 @@ func _play_event_animation(event) -> void:
 
     # 待机等无效果步骤只同步权威状态, 不创建提示或切换单位动作.
     _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+func _play_equipment_changed_event(event, applied_delta_keys: Dictionary) -> void:
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.EQUIPMENT_CHANGED:
+            continue
+        var detail = effect.get_equipment_changed()
+        if detail == null or int(detail.get_result()) != GPB.CombatEquipmentChangeResult.CombatEquipmentChangeResult_Success:
+            _append_action_log("更换装备失败.")
+            continue
+        var affected_keys: Array = effect.get_affected_unit_key_list()
+        if affected_keys.is_empty():
+            continue
+        var token := _unit_key_token(affected_keys[0])
+        var state: Dictionary = unit_state_by_token.get(token, {})
+        var unit = null
+        if battle_start != null:
+            for candidate in battle_start.get_unit_list():
+                if candidate != null and _unit_key_token(candidate.get_key()) == token:
+                    unit = candidate
+                    break
+        if unit != null and detail.get_equipment() != null and detail.get_attribute() != null:
+            unit.clear_equipment()
+            unit.new_equipment().from_bytes(detail.get_equipment().to_bytes())
+            unit.set_weapon_type(detail.get_weapon_type())
+            unit.clear_attribute()
+            unit.new_attribute().from_bytes(detail.get_attribute().to_bytes())
+            state["max_hp"] = int(detail.get_attribute().get_hp())
+            state["max_mp"] = int(detail.get_attribute().get_max_mp())
+            unit_state_by_token[token] = state
+            # 战斗表现和攻击分支读取unit_view中的武器类型, 不能只更新协议快照.
+            # 原版BN换装状态会先应用新武器形象, 面向原站立方向的反向
+            # 完整播放一次Throw, 动作结束后再按原方向恢复Stand.
+            var unit_view_value = unit_view_by_token.get(token, null)
+            if unit_view_value is Dictionary:
+                var unit_view := unit_view_value as Dictionary
+                unit_view["weapon_type"] = int(detail.get_weapon_type())
+                if not bool(unit_view.get("is_pet", false)) and _view_alive(unit_view):
+                    var stand_direction := int(unit_view.get(
+                        "direction",
+                        unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)
+                    ))
+                    var throw_direction := ((stand_direction - 1 + 4) % 8) + 1
+                    _play_unit_throw(unit_view, throw_direction)
+                    await _wait_for_player_playback(_frame_player_from_view(unit_view))
+                    if _view_alive(unit_view):
+                        _play_unit_stand(unit_view, stand_direction)
+            _refresh_unit_status_bar(token)
+            _append_action_log("%s更换了装备." % _unit_label_by_key(affected_keys[0]))
+        _apply_single_effect_state_deltas(event, effect, [token], applied_delta_keys)
+    _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+func _event_has_switch_unit_leave(event) -> bool:
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.UNIT_LEAVE:
+            continue
+        var unit_leave = effect.get_unit_leave()
+        if unit_leave != null and int(unit_leave.get_reason()) \
+            == GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Switch:
+            return true
+    return false
+
+# 换宠严格按服务端效果列表执行. 提示随对应宠物的移动结束,
+# 收回到主人后才移除旧宠, 放出从主人位置走到原站位后才显示状态条.
+func _play_pet_switch_event(event) -> void:
+    for step in event:
+        if step == null:
+            continue
+        var owner_view := _unit_view_by_key(step.get_actor_unit_key())
+        for effect in _step_result_list(step):
+            if effect == null:
+                continue
+            match int(effect.get_detail_case()):
+                GPB.CombatEffect.DetailCase.UNIT_LEAVE:
+                    var unit_leave = effect.get_unit_leave()
+                    if unit_leave == null or int(unit_leave.get_reason()) \
+                        != GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Switch:
+                        continue
+                    var recall_prompt := _spawn_pet_switch_prompt(PET_RECALL_PROMPT_EFFECT_ID, owner_view)
+                    for key in effect.get_affected_unit_key_list():
+                        var pet_view := _unit_view_by_key(key)
+                        if _frame_player_from_view(owner_view) != null and not pet_view.is_empty():
+                            _play_sound_stream_at_x(
+                                PET_SWITCH_SOUND_ID, OriginalAudioCatalog.sfx_stream(PET_SWITCH_SOUND_ID),
+                                "收回宠物", _live_view_anchor(pet_view).x
+                            )
+                        if _frame_player_from_view(owner_view) != null and not pet_view.is_empty() \
+                            and await _wait_original_battle_updates(PET_SWITCH_WAIT_UPDATES):
+                            var owner_anchor := _live_view_anchor(owner_view)
+                            var direction := _direction_between(
+                                _live_view_anchor(pet_view), owner_anchor,
+                                int(pet_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+                            )
+                            await _move_unit_view_to(
+                                pet_view, owner_anchor, direction, false,
+                                PET_SWITCH_PIXELS_PER_UPDATE / GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
+                            )
+                        _remove_combat_unit_from_battle(key, GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Switch)
+                    _finish_pet_switch_prompt(recall_prompt)
+                GPB.CombatEffect.DetailCase.UNIT_ENTER:
+                    var unit_enter = effect.get_unit_enter()
+                    if unit_enter == null or unit_enter.get_unit() == null:
+                        push_error("换宠 UnitEnter 缺少单位快照: battle=%s." % battle_id)
+                        continue
+                    var deploy_prompt := _spawn_pet_switch_prompt(PET_DEPLOY_PROMPT_EFFECT_ID, owner_view)
+                    var new_view := _enter_switched_pet(unit_enter.get_unit())
+                    var new_player := _frame_player_from_view(new_view)
+                    if new_player != null:
+                        if _frame_player_from_view(owner_view) != null:
+                            var start_anchor := _live_view_anchor(owner_view)
+                            var home_anchor := _home_anchor(new_view)
+                            _set_view_anchor(new_view, start_anchor)
+                            new_player.visible = true
+                            _play_sound_stream_at_x(
+                                PET_SWITCH_SOUND_ID, OriginalAudioCatalog.sfx_stream(PET_SWITCH_SOUND_ID),
+                                "放出宠物", start_anchor.x
+                            )
+                            if await _wait_original_battle_updates(PET_SWITCH_WAIT_UPDATES) \
+                                and _frame_player_from_view(owner_view) != null:
+                                var direction := _direction_between(
+                                    start_anchor, home_anchor,
+                                    int(new_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+                                )
+                                await _move_unit_view_to(
+                                    new_view, home_anchor, direction, false,
+                                    PET_SWITCH_PIXELS_PER_UPDATE / GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
+                                )
+                        else:
+                            new_player.visible = true
+                        if is_inside_tree() and is_instance_valid(new_player):
+                            _play_unit_stand(new_view, int(new_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+                            _create_unit_status_bars([unit_enter.get_unit()])
+                    _finish_pet_switch_prompt(deploy_prompt)
+
+func _spawn_pet_switch_prompt(effect_id: int, owner_view: Dictionary) -> CombatEffectPlayer:
+    if owner_view.is_empty() or effect_controller == null or not is_instance_valid(effect_controller):
+        return null
+    var player := _frame_player_from_view(owner_view)
+    if player != null:
+        return effect_controller.spawn_pet_switch_prompt(
+            effect_id,
+            _live_view_anchor(owner_view) + Vector2(0.0, -80.0),
+            player.z_index
+        )
+    return null
+
+func _finish_pet_switch_prompt(prompt: CombatEffectPlayer) -> void:
+    if prompt != null and is_instance_valid(prompt):
+        prompt.hide()
+        prompt.queue_free()
+
+func _enter_switched_pet(unit_snapshot) -> Dictionary:
+    if unit_snapshot == null or unit_snapshot.get_key() == null:
+        return {}
+    var token := _unit_key_token(unit_snapshot.get_key())
+    var cached_snapshot = null
+    if battle_start != null:
+        for candidate in battle_start.get_unit_list():
+            if candidate != null and candidate.get_key() != null \
+                and _unit_key_token(candidate.get_key()) == token:
+                cached_snapshot = candidate
+                break
+    if cached_snapshot == null:
+        cached_snapshot = battle_start.add_unit_list()
+    if cached_snapshot.from_bytes(unit_snapshot.to_bytes()) != GPB.PB_ERR.NO_ERRORS:
+        push_error("换宠 UnitEnter 快照无法复制: battle=%s unit=%s." % [battle_id, token])
+        return {}
+
+    var previous_state_value = unit_state_by_token.get(token, null)
+    var current_hp := int(cached_snapshot.get_attribute().get_hp()) \
+        if cached_snapshot.get_attribute() != null else 0
+    if previous_state_value is Dictionary:
+        var previous_state := previous_state_value as Dictionary
+        previous_state["hp"] = current_hp
+        previous_state["alive"] = current_hp > 0
+        previous_state["escaped"] = false
+        previous_state["left"] = false
+        previous_state["hidden"] = false
+        unit_state_by_token[token] = previous_state
+    else:
+        _initialize_unit_state(cached_snapshot)
+
+    _spawn_combat_unit(cached_snapshot)
+    _collect_combat_unit(cached_snapshot)
+    return unit_view_by_token.get(token, {})
+
+# 地球一周隐藏阶段只应用权威可见性. 释放阶段先在隐藏状态下放到原版场外坐标,
+# 再应用现身delta并复用普通攻击链; 普通攻击收尾负责返回home_anchor.
+func _play_earth_round_event(event, applied_delta_keys: Dictionary) -> void:
+    var visibility_effect = null
+    for effect in _step_result_list(event):
+        if effect != null and int(effect.get_detail_case()) == GPB.CombatEffect.DetailCase.VISIBILITY:
+            visibility_effect = effect
+            break
+    if visibility_effect == null or visibility_effect.get_visibility() == null:
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        return
+    var hidden := bool(visibility_effect.get_visibility().get_hidden())
+    if hidden or not _event_has_effect_kind(event, GPB.CombatEffect.DetailCase.DAMAGE):
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        return
+    var source_keys := _event_source_key_list(event)
+    var source_view := _unit_view_by_key(source_keys[0]) if not source_keys.is_empty() else {}
+    if source_view.is_empty():
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        return
+    var start_anchor := EARTH_ROUND_INITIATOR_START \
+        if int(source_view.get("camp", GPB.CombatCamp.CombatCamp_Initiator)) == GPB.CombatCamp.CombatCamp_Initiator \
+        else EARTH_ROUND_DEFENDER_START
+    _set_view_anchor(source_view, start_anchor)
+    _apply_single_effect_state_deltas(
+        event,
+        visibility_effect,
+        [_unit_key_token(source_keys[0])],
+        applied_delta_keys
+    )
+    await _play_attack_event(event, applied_delta_keys)
+
+# 原版B!先让施法宠接近目标至64像素, 随后施法宠必定沿当前方向离场;
+# 成功时目标沿相同方向同行, 失败时目标留在原位. 全程不创建捕获或成败提示.
+func _play_abduct_event(event, applied_delta_keys: Dictionary) -> void:
+    var abduct_effect = null
+    for effect in _step_result_list(event):
+        if effect != null and int(effect.get_detail_case()) == GPB.CombatEffect.DetailCase.ABDUCT:
+            abduct_effect = effect
+            break
+    var source_views := _views_for_keys(_event_source_key_list(event))
+    var target_views := _views_for_keys(abduct_effect.get_affected_unit_key_list()) if abduct_effect != null else []
+    if abduct_effect == null or abduct_effect.get_abduct() == null or source_views.is_empty() or target_views.is_empty():
+        _apply_event_remaining_state_deltas(event, applied_delta_keys)
+        return
+    var source_view := source_views[0] as Dictionary
+    var target_view := target_views[0] as Dictionary
+    _set_action_focus_source(_event_source_key_list(event)[0], source_view)
+    var approached: bool = await _move_abduct_source_to_target(source_view, target_view)
+    if approached:
+        await _move_abduct_views_outward(
+            source_view,
+            target_view,
+            bool(abduct_effect.get_abduct().get_success())
+        )
+    _finish_action_focus_for_source(source_view, false)
+    _apply_event_remaining_state_deltas(event, applied_delta_keys)
+
+func _move_abduct_source_to_target(source_view: Dictionary, target_view: Dictionary) -> bool:
+    var source_player := _frame_player_from_view(source_view)
+    var target_player := _frame_player_from_view(target_view)
+    if source_player == null or target_player == null or not _view_alive(source_view) or not _view_alive(target_view):
+        return false
+    var source_anchor := _view_anchor(source_view)
+    var target_anchor := _live_view_anchor(target_view)
+    var approach_anchor := _melee_approach_target(source_anchor, target_anchor)
+    var direction := _direction_between(source_anchor, target_anchor, int(source_view["default_direction"]))
+    await _move_unit_view_to(source_view, approach_anchor, direction)
+    return is_inside_tree() and _frame_player_from_view(source_view) != null and _view_alive(source_view)
+
+func _move_abduct_views_outward(source_view: Dictionary, target_view: Dictionary, succeeded: bool) -> bool:
+    var source_anchor := _view_anchor(source_view)
+    var target_anchor := _live_view_anchor(target_view)
+    var travel_direction := _abduct_travel_direction(
+        source_anchor,
+        target_anchor,
+        int(source_view.get("camp", GPB.CombatCamp.CombatCamp_Defender))
+    )
+    var travel_distance := ORIGINAL_BATTLE_VIEWPORT_RECT.size.length() + ABDUCT_OUTSIDE_MARGIN * 2.0
+    var moving_views: Array[Dictionary] = [{
+        "view": source_view,
+        "start_anchor": source_anchor,
+        "target_anchor": source_anchor + travel_direction * travel_distance,
+    }]
+    if succeeded and _frame_player_from_view(target_view) != null and _view_alive(target_view):
+        moving_views.append({
+            "view": target_view,
+            "start_anchor": target_anchor,
+            "target_anchor": target_anchor + travel_direction * travel_distance,
+        })
+    var animation_direction := _direction_between(Vector2.ZERO, travel_direction, int(source_view["default_direction"]))
+    for moving_view in moving_views:
+        _play_unit_walk(moving_view["view"] as Dictionary, animation_direction)
+
+    var movement_tween := create_tween()
+    movement_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+    movement_tween.set_parallel(true)
+    for moving_view in moving_views:
+        movement_tween.tween_method(
+            Callable(self, "_render_abduct_movement_position").bind(moving_view["view"] as Dictionary),
+            moving_view["start_anchor"] as Vector2,
+            moving_view["target_anchor"] as Vector2,
+            _unit_movement_duration(
+                moving_view["start_anchor"] as Vector2,
+                moving_view["target_anchor"] as Vector2,
+                COMBAT_MOVEMENT_PIXELS_PER_SECOND
+            )
+        ).set_trans(Tween.TRANS_LINEAR)
+    while movement_tween.is_running():
+        if not is_inside_tree():
+            movement_tween.kill()
+            return false
+        await get_tree().process_frame
+    for moving_view in moving_views:
+        _set_view_anchor(moving_view["view"] as Dictionary, moving_view["target_anchor"] as Vector2)
+    return true
+
+func _abduct_travel_direction(source_anchor: Vector2, target_anchor: Vector2, source_camp: int) -> Vector2:
+    var travel_direction := (target_anchor - source_anchor).normalized()
+    if travel_direction.length_squared() > 0.0001:
+        return travel_direction
+    return Vector2(-1.0, -1.0).normalized() \
+        if source_camp == GPB.CombatCamp.CombatCamp_Initiator \
+        else Vector2(1.0, 1.0).normalized()
+
+func _render_abduct_movement_position(anchor: Vector2, unit_view: Dictionary) -> void:
+    _set_view_anchor(unit_view, anchor)
 
 # 原版捕获的成败由服务端 Capture 决定. 目标旋转与跟随独立推进, 不产生本地伤害.
 func _play_capture_event(event, applied_delta_keys: Dictionary) -> void:
@@ -2526,7 +4440,7 @@ func _capture_failure_text(reason: int) -> String:
         GPB.CombatCaptureFailureReason.CombatCaptureFailureReason_NotCapturable:
             return "目标不可捕获或超过角色等级5级"
         GPB.CombatCaptureFailureReason.CombatCaptureFailureReason_Capacity:
-            return "随身宠物栏已满"
+            return "携带宠物已满"
         GPB.CombatCaptureFailureReason.CombatCaptureFailureReason_Persistence:
             return "宠物档案保存失败"
     return "目标挣脱"
@@ -2555,8 +4469,9 @@ func _play_defense_event(event, applied_delta_keys: Dictionary) -> void:
     _apply_event_remaining_state_deltas(event, applied_delta_keys)
 
 # 普通Escape严格消费服务端成功结果和UnitLeave列表. 主动单位先显示8819并朝本阵营场外
-# 原地加速Walk; 成功后UnitLeave列出的角色和战宠共同走出画面, 失败则减速Walk、显示8813,
-# 角色播放Sad后转回战场. 敌人属于宠物动画契约, 当前没有Sad动作, 因而失败停顿使用Stand.
+# 原地加速Walk; 成功后UnitLeave列出的角色和战宠共同平移出画面, 但死亡单位保持倒地姿态,
+# 只有存活单位播放Walk. 失败则减速Walk、显示8813, 角色播放Sad后转回战场. 敌人属于
+# 宠物动画契约, 当前没有Sad动作, 因而失败停顿使用Stand.
 func _play_escape_event(event, applied_delta_keys: Dictionary) -> void:
     var escape_effect = _escape_effect(event)
     var source_views := _views_for_keys(_event_source_key_list(event))
@@ -2709,7 +4624,9 @@ func _move_escape_views_outward(unit_views: Array[Dictionary]) -> bool:
             continue
         var start_anchor := _view_anchor(unit_view)
         var target_anchor := _escape_exit_anchor(unit_view)
-        _play_unit_walk(unit_view, _escape_outward_direction(unit_view))
+        # 原版死亡单位仍随逃跑者平移离场, 但保持死亡姿态, 不会复活或切换为Walk.
+        if _view_alive(unit_view):
+            _play_unit_walk(unit_view, _escape_outward_direction(unit_view))
         moving_views.append({
             "view": unit_view,
             "start_anchor": start_anchor,
@@ -2786,10 +4703,32 @@ func _play_cast_event(event, applied_delta_keys: Dictionary) -> void:
         )
         _play_unit_stand(source_view, direction)
 
-    await _play_effect_group_and_wait(CombatEffectController.EFFECT_CAST, source_views)
-    await _play_effect_group_and_wait(CombatEffectController.EFFECT_RECEIVE_CAST, target_views)
-
     var skill_id := _event_skill_id(event)
+    var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    var cast_effect_id := CombatEffectController.EFFECT_CAST
+    var receive_effect_id := CombatEffectController.EFFECT_RECEIVE_CAST
+    if skill_entry != null and not skill_entry.status_spirit_kind.is_empty():
+        cast_effect_id = skill_entry.cast_effect_id
+        receive_effect_id = skill_entry.receive_effect_id
+        status_effect_id_override_by_status[skill_entry.status_id] = skill_entry.status_effect_id
+    elif skill_entry != null and not skill_entry.healing_spirit_kind.is_empty():
+        cast_effect_id = skill_entry.heal_cast_effect_id
+    elif skill_entry != null and not skill_entry.status_recovery_kind.is_empty():
+        cast_effect_id = skill_entry.recovery_cast_effect_id
+    await _play_effect_group_and_wait(cast_effect_id, source_views)
+    if skill_entry != null and not skill_entry.healing_spirit_kind.is_empty():
+        # 原版治疗在施法特效结束后直接并行播放目标治疗特效, 明确跳过7092.
+        await _play_effect_group_and_wait(skill_entry.heal_effect_id, target_views)
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        _show_event_recovery_numbers(event)
+        return
+    if skill_entry != null and not skill_entry.status_recovery_kind.is_empty():
+        # 原版净化在施法特效后直接播放7081, 不插入通用受术特效7092.
+        await _play_effect_group_and_wait(skill_entry.cleanse_effect_id, target_views)
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        return
+    await _play_effect_group_and_wait(receive_effect_id, target_views)
+
     var result_effect_id := _cast_result_effect_id(skill_id, event)
     if skill_id in CAST_CLEANSE_SKILL_IDS:
         await _play_effect_group_and_wait(CombatEffectController.EFFECT_CLEANSE, target_views)
@@ -2800,6 +4739,28 @@ func _play_cast_event(event, applied_delta_keys: Dictionary) -> void:
     # 状态施加、属性反转以及无专用资源的结果则在 7092 完成后立即进入权威状态.
     _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
     _apply_element_reverse_visuals(event)
+    _show_event_recovery_numbers(event)
+
+func _play_item_event(event, applied_delta_keys: Dictionary) -> void:
+    var item_id := 0
+    for effect in _step_result_list(event):
+        if effect != null and int(effect.get_detail_case()) == GPB.CombatEffect.DetailCase.ITEM_USED:
+            var detail = effect.get_item_used()
+            if detail != null:
+                item_id = int(detail.get_item_id())
+            break
+    var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+    if item_entry == null or not item_entry.is_battle_item():
+        _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
+        _show_event_recovery_numbers(event)
+        return
+    var source_views := _living_views_for_keys(_event_source_key_list(event))
+    var target_views := _views_for_keys(_event_target_key_list(event))
+    if item_entry.battle_user_effect_id > 0 and not source_views.is_empty():
+        await _play_effect_group_and_wait(item_entry.battle_user_effect_id, source_views)
+    if item_entry.battle_receive_effect_id > 0 and not target_views.is_empty():
+        await _play_effect_group_and_wait(item_entry.battle_receive_effect_id, target_views)
+    _apply_event_remaining_state_deltas(event, applied_delta_keys, false)
     _show_event_recovery_numbers(event)
 
 func _cast_result_effect_id(skill_id: int, event) -> int:
@@ -2828,8 +4789,11 @@ func _play_status_event(event, applied_delta_keys: Dictionary) -> void:
 
             _ensure_effect_controller()
             var stone_active := effect_controller != null and effect_controller.has_status(target_token, 4)
-            # 最后一次毒伤携带Remove, 应用delta前记录状态以保留本次黄色火花和Hurt停顿.
-            var poison_active := effect_controller != null and effect_controller.has_status(target_token, GPB.CombatStatusType.CombatStatusType_Poison)
+            # 应用delta前记录毒状态, 让普通毒伤和剧毒伤害使用黄色火花与Hurt首帧停顿.
+            var poison_active := effect_controller != null and (
+                effect_controller.has_status(target_token, GPB.CombatStatusType.CombatStatusType_Poison)
+                or effect_controller.has_status(target_token, GPB.CombatStatusType.CombatStatusType_DeepPoison)
+            )
             var death := _damage_effect_is_death(effect)
             _apply_event_state_deltas_for_tokens(event, [target_token], applied_delta_keys, false)
             _show_damage_from_effect(effect, target_view)
@@ -3045,16 +5009,27 @@ func _build_attack_target_contexts(
     var result: Array[Dictionary] = []
     var source_token := _unit_key_token(source_key)
     for target_key in target_key_list:
-        var target_token := _unit_key_token(target_key)
-        if target_token == source_token:
+        var declared_target_token := _unit_key_token(target_key)
+        if declared_target_token == source_token:
             continue
-        var target_view := _unit_view_by_key(target_key)
-        if target_view.is_empty():
+        var actual_target_key = target_key
+        var special_reaction := ""
+        var approach_target_view := _unit_view_by_key(target_key)
+        var result_effect = _find_damage_effect(event, source_token, declared_target_token)
+        if result_effect == null:
+            var guardian_redirect := _guardian_redirect_data(event, source_token, declared_target_token)
+            if not guardian_redirect.is_empty():
+                actual_target_key = guardian_redirect["guardian_key"]
+                result_effect = guardian_redirect["damage_effect"]
+                special_reaction = "guardian"
+        var target_token := _unit_key_token(actual_target_key)
+        var target_view := _unit_view_by_key(actual_target_key)
+        if target_view.is_empty() or approach_target_view.is_empty():
             continue
-        var result_effect = _find_damage_effect(event, source_token, target_token)
         if result_effect == null:
             continue
-        var special_reaction := _attack_special_reaction(event, source_token, target_token)
+        if special_reaction.is_empty():
+            special_reaction = _attack_special_reaction(event, source_token, target_token)
         var is_damage := result_effect != null and int(result_effect.get_detail_case()) == GPB.CombatEffect.DetailCase.DAMAGE
         var damage_detail = result_effect.get_damage() if is_damage else null
         var hit_outcome := int(damage_detail.get_outcome()) \
@@ -3067,9 +5042,12 @@ func _build_attack_target_contexts(
             group_reaction_state = {"guard_prompt_started": false}
             group_reaction_state_by_target[target_token] = group_reaction_state
         result.append({
-            "target_key": target_key,
+            "target_key": actual_target_key,
             "target_token": target_token,
             "target_view": target_view,
+            "declared_target_key": target_key,
+            "declared_target_token": declared_target_token,
+            "approach_target_view": approach_target_view,
             "skill_id": _event_skill_id(event),
             "damage_effect": result_effect,
             "special_reaction": special_reaction,
@@ -3098,6 +5076,8 @@ func _build_attack_target_contexts(
 # 服务端逻辑步骤都为true; 合击前序成员只是结果展示, 仍由最后成员完成目标收尾.
 # wait_for_target_reactions控制调用方何时等待整组共享任务. 连续攻击换目标时可并行恢复,
 # 同目标由段间调度等待上一段收尾, 整组末段再等待全部仍有效的目标恢复完成.
+# restore_source_stand_after_attack只用于无需归位的链尾反击者, 使其收招后立即Stand,
+# 不被目标的受击和归位任务延迟.
 func _play_attack_source(
     event,
     source_key,
@@ -3109,10 +5089,11 @@ func _play_attack_source(
     complete_target_reactions: bool = true,
     wait_for_target_reactions: bool = true,
     target_reaction_tracker: Dictionary = {},
-    final_impact_handoff_counter: Dictionary = {}
+    final_impact_handoff_counter: Dictionary = {},
+    restore_source_stand_after_attack: bool = false
 ) -> void:
     var source_token := _unit_key_token(source_key)
-    var primary_target_view := target_contexts[0]["target_view"] as Dictionary
+    var primary_target_view := target_contexts[0].get("approach_target_view", target_contexts[0]["target_view"]) as Dictionary
 
     _set_action_focus_source(source_key, source_view)
     if should_approach:
@@ -3121,6 +5102,14 @@ func _play_attack_source(
             _release_combo_handoff(final_impact_handoff_counter)
             _finish_action_focus_for_source(source_view, false)
             return
+
+    for target_context in target_contexts:
+        if str(target_context.get("special_reaction", "")) == "guardian":
+            await _move_guardian_to_intercept(target_context)
+            if not is_inside_tree():
+                _release_combo_handoff(final_impact_handoff_counter)
+                _finish_action_focus_for_source(source_view, false)
+                return
 
     var source_direction := _direction_between(
         _view_anchor(source_view),
@@ -3166,6 +5155,11 @@ func _play_attack_source(
         if not is_inside_tree():
             return
         await get_tree().process_frame
+
+    # 链尾且无需归位的反击者在自身攻击和反伤等来源侧结果结束后立即恢复Stand.
+    # 目标的受击、闪避和归位任务尚未在此处等待, 因而双方收尾可以并行进行.
+    if restore_source_stand_after_attack:
+        _restore_living_unit_to_stand(source_token)
 
     for target_context in target_contexts:
         if bool(target_context.get("dodge", false)):
@@ -3313,7 +5307,7 @@ func _play_attack_impact_for_target(attack_context: Dictionary, target_context: 
         attack_context["applied_delta_keys"],
         false
     )
-    if special_reaction.is_empty() \
+    if special_reaction in ["", "guardian"] \
         and not bool(target_context.get("miss", false)) \
         and not bool(target_context.get("dodge", false)):
         _show_damage_from_effect(target_context["damage_effect"], target_view)
@@ -3642,7 +5636,7 @@ func _start_attack_target_reaction(source_view: Dictionary, target_context: Dict
         int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
     )
     var special_reaction := str(target_context.get("special_reaction", ""))
-    if not special_reaction.is_empty():
+    if not special_reaction.is_empty() and special_reaction != "guardian":
         _play_unit_stand(target_view, target_direction)
         return
     if int(target_context.get("skill_id", 0)) == SKILL_GUARD_BREAK:
@@ -3804,10 +5798,24 @@ func _finish_dodge_return_async(attack_context: Dictionary, target_context: Dict
     var target_view := target_context["target_view"] as Dictionary
     var target_player := _frame_player_from_view(target_view)
     if target_player != null:
-        var tween := create_tween()
-        tween.tween_property(target_player, "position", _view_anchor(target_view), DODGE_MOVE_SECONDS) \
-            .set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-        await tween.finished
+        if bool(target_context.get("return_home_after_reaction", false)):
+            # 反击链末段的原主动攻击者已经向本方闪避后退.
+            # 先提交实际闪避脚点,再从该位置直接归阵,避免先折返攻击停靠点.
+            var dodge_position := target_context.get("dodge_position", target_player.position) as Vector2
+            _set_view_anchor(target_view, dodge_position)
+            var home_anchor := _home_anchor(target_view)
+            var return_direction := _direction_between(
+                dodge_position,
+                home_anchor,
+                int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+            )
+            _set_action_focus_source(target_context["target_key"], target_view)
+            await _move_unit_view_to(target_view, home_anchor, return_direction)
+        else:
+            var tween := create_tween()
+            tween.tween_property(target_player, "position", _view_anchor(target_view), DODGE_MOVE_SECONDS) \
+                .set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+            await tween.finished
     target_view["action_focus_blocked"] = false
     if target_player != null and _view_alive(target_view):
         _play_unit_stand(target_view, int(target_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
@@ -3827,7 +5835,11 @@ func _finish_living_target_async(attack_context: Dictionary, target_context: Dic
     if not _target_reaction_is_current(target_context):
         _finish_living_target_task(attack_context, target_context)
         return
-    if bool(target_context.get("post_hit_reaction_started", false)):
+    if str(target_context.get("special_reaction", "")) == "guardian":
+        if target_player != null and bool(target_context.get("hurt_started", false)):
+            await _wait_for_player_playback(target_player)
+        await _move_guardian_out_and_restore(target_context)
+    elif bool(target_context.get("post_hit_reaction_started", false)):
         while not bool(target_context.get("post_hit_reaction_done", false)):
             if not is_inside_tree() or not _target_reaction_is_current(target_context):
                 _finish_living_target_task(attack_context, target_context)
@@ -4426,7 +6438,10 @@ func _wait_original_battle_updates(update_count: int) -> bool:
             update_seconds_budget -= GCombatFormation.ORIGINAL_BATTLE_UPDATE_SECONDS
     return true
 
-func _move_unit_view_to(unit_view: Dictionary, target_anchor: Vector2, direction: int, allow_dead: bool = false) -> void:
+func _move_unit_view_to(
+    unit_view: Dictionary, target_anchor: Vector2, direction: int,
+    allow_dead: bool = false, pixels_per_second: float = COMBAT_MOVEMENT_PIXELS_PER_SECOND
+) -> void:
     var player := _frame_player_from_view(unit_view)
     if player == null or (not allow_dead and not _view_alive(unit_view)):
         return
@@ -4444,7 +6459,7 @@ func _move_unit_view_to(unit_view: Dictionary, target_anchor: Vector2, direction
         Callable(self, "_render_movement_position").bind(player),
         start_anchor,
         target_anchor,
-        _unit_movement_duration(start_anchor, target_anchor, COMBAT_MOVEMENT_PIXELS_PER_SECOND)
+        _unit_movement_duration(start_anchor, target_anchor, pixels_per_second)
     ).set_trans(Tween.TRANS_LINEAR)
     await tween.finished
     if not is_inside_tree() or not is_instance_valid(player):
@@ -4520,19 +6535,17 @@ func _show_damage_number(
         if critical
         else NORMAL_DAMAGE_NUMBER_SPRITE_ID
     )
-    # 留血等规则可以让已命中的伤害为0, 仍使用对应颜色的数字帧显示结果.
-    return _show_combat_number(unit_view, displayed_damage, sprite_id, "DamageNumber", 0.0, true)
+    return _show_combat_number(unit_view, displayed_damage, sprite_id, "DamageNumber")
 
 func _show_combat_number(
     unit_view: Dictionary,
     displayed_value: int,
     sprite_id: int,
     display_name: String,
-    baseline_offset_y: float = 0.0,
-    show_zero: bool = false
+    baseline_offset_y: float = 0.0
 ) -> CombatNumberDisplay:
-    # 伤害入口显式允许0; 恢复数字继续只展示实际增加的正数.
-    if displayed_value < 0 or (displayed_value == 0 and not show_zero):
+    # 伤害和恢复统一只显示正数, 合击前序成员及手下留情等零伤害结果不创建飘字.
+    if displayed_value <= 0:
         return null
     var player := _frame_player_from_view(unit_view)
     if player == null:
@@ -4742,15 +6755,19 @@ func _restore_living_units_to_stand_except(excluded_token: String) -> void:
     for token in unit_view_by_token.keys():
         if not excluded.is_empty() and str(token) == excluded:
             continue
-        var unit_view = unit_view_by_token[token]
-        if not (unit_view is Dictionary):
-            continue
-        var view := unit_view as Dictionary
-        if _view_alive(view):
-            _ensure_effect_controller()
-            if effect_controller != null and effect_controller.has_status(str(token), 4):
-                continue
-            _play_unit_stand(view, int(view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
+        _restore_living_unit_to_stand(token)
+
+func _restore_living_unit_to_stand(token) -> void:
+    var unit_view = unit_view_by_token.get(token, null)
+    if not (unit_view is Dictionary):
+        return
+    var view := unit_view as Dictionary
+    if not _view_alive(view):
+        return
+    _ensure_effect_controller()
+    if effect_controller != null and effect_controller.has_status(str(token), 4):
+        return
+    _play_unit_stand(view, int(view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
 
 # 返回动作组内全部有序CombatEffect. CombatActionStep本身不再伪装成单个效果.
 func _step_result_list(step_or_group) -> Array:
@@ -4933,6 +6950,63 @@ func _attack_special_reaction(event, source_token: String, target_token: String)
                     return "acupuncture"
     return ""
 
+# 忠犬Reaction以守护宠为效果来源、主人为受影响目标, Damage则以攻击者为来源、
+# 守护宠为实际目标. 两项同时存在才视为一次完整代受, 避免客户端推测缺失战报.
+func _guardian_redirect_data(event, attack_source_token: String, protected_token: String) -> Dictionary:
+    for effect in _step_result_list(event):
+        if effect == null or int(effect.get_detail_case()) != GPB.CombatEffect.DetailCase.REACTION:
+            continue
+        var reaction = effect.get_reaction()
+        if reaction == null \
+            or int(reaction.get_phase()) != GPB.CombatReactionPhase.CombatReactionPhase_Triggered \
+            or int(reaction.get_reaction_type()) != GPB.CombatReactionType.CombatReactionType_Guardian \
+            or not _effect_targets_token(effect, protected_token):
+            continue
+        var guardian_keys := _effect_source_key_list(effect)
+        if guardian_keys.size() != 1:
+            continue
+        var guardian_key = guardian_keys[0]
+        var guardian_token := _unit_key_token(guardian_key)
+        var damage_effect = _find_damage_effect(event, attack_source_token, guardian_token)
+        if damage_effect != null:
+            return {"guardian_key": guardian_key, "damage_effect": damage_effect}
+    return {}
+
+func _move_guardian_to_intercept(target_context: Dictionary) -> void:
+    var guardian_view := target_context["target_view"] as Dictionary
+    var protected_view := target_context["approach_target_view"] as Dictionary
+    if guardian_view.is_empty() or protected_view.is_empty() or not _view_alive(guardian_view):
+        return
+    guardian_view["action_focus_blocked"] = true
+    await _move_capture_unit(
+        guardian_view,
+        _live_view_anchor(protected_view),
+        GUARDIAN_INTERCEPT_SPEED_CODE
+    )
+
+func _move_guardian_out_and_restore(target_context: Dictionary) -> void:
+    var guardian_view := target_context["target_view"] as Dictionary
+    if guardian_view.is_empty() or not _view_alive(guardian_view):
+        return
+    var current_anchor := _view_anchor(guardian_view)
+    var camp := int(guardian_view.get("camp", GPB.CombatCamp.CombatCamp_Defender))
+    var exit_x := ORIGINAL_BATTLE_VIEWPORT_RECT.position.x - GUARDIAN_OUTSIDE_MARGIN - 1.0
+    if camp == GPB.CombatCamp.CombatCamp_Initiator:
+        exit_x = ORIGINAL_BATTLE_VIEWPORT_RECT.end.x + GUARDIAN_OUTSIDE_MARGIN + 1.0
+    await _move_capture_unit(
+        guardian_view,
+        Vector2(exit_x, current_anchor.y),
+        GUARDIAN_INTERCEPT_SPEED_CODE
+    )
+    if not is_inside_tree() or not _view_alive(guardian_view):
+        return
+    _set_view_anchor(guardian_view, _home_anchor(guardian_view))
+    guardian_view["action_focus_blocked"] = false
+    _play_unit_stand(
+        guardian_view,
+        int(guardian_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down))
+    )
+
 func _effect_sources_token(effect, source_token: String) -> bool:
     for source_key in _effect_source_key_list(effect):
         if _unit_key_token(source_key) == source_token:
@@ -5101,7 +7175,7 @@ func _show_recovery_from_effect(effect, target_view: Dictionary, target_token: S
         target_view,
         displayed_mp,
         MP_RECOVERY_NUMBER_SPRITE_ID,
-		"MpRecoveryNumber"
+        "MpRecoveryNumber"
     )
     var hp_offset_y := 0.0
     if mp_display != null and displayed_hp > 0:
@@ -5141,11 +7215,20 @@ func _apply_unit_state_delta(unit_delta) -> void:
                 effect_controller.stop_status(token, GPB.CombatStatusType.CombatStatusType_Poison)
                 # 服务端死亡结果只下发 alive=false. 石化死亡时在表现层立即解除,
                 # 避免冻结帧和石化精灵覆盖后续 Hurt/Faint, 不反推或改写服务端状态.
-                effect_controller.stop_status(token, 4)
+                effect_controller.stop_status(token, GPB.CombatStatusType.CombatStatusType_Stone)
+                # 混乱与毒、石化一致由状态增量驱动表现. 死亡不会额外下发Remove,
+                # 因此客户端必须立即清理头顶循环特效, 离场路径则由clear_unit统一处理.
+                effect_controller.stop_status(token, GPB.CombatStatusType.CombatStatusType_Confusion)
+                # Sleep同样可能因致死伤害直接结束而没有独立Remove, 必须立即清理8610.
+                effect_controller.stop_status(token, GPB.CombatStatusType.CombatStatusType_Sleep)
+                # 剧毒到期死亡与其他致死结果都必须立即移除持续特效.
+                effect_controller.stop_status(token, GPB.CombatStatusType.CombatStatusType_DeepPoison)
     if bool(unit_delta.get_escaped_changed()):
         # escaped只更新服务端权威逃跑状态. 角色和战宠的实际在场资格及视图移除
         # 统一由同一回合的UnitLeave处理, 避免维护两套可见性规则.
         state["escaped"] = bool(unit_delta.get_escaped())
+    if bool(unit_delta.get_hidden_changed()):
+        state["hidden"] = bool(unit_delta.get_hidden())
     unit_state_by_token[token] = state
 
     if unit_view_by_token.has(token):
@@ -5154,6 +7237,11 @@ func _apply_unit_state_delta(unit_delta) -> void:
             unit_view["alive"] = bool(state["alive"])
             if bool(state["alive"]):
                 unit_view["faint_pose_locked"] = false
+            else:
+                # 忠犬可能在拦截位置死亡, 死亡状态不能继续阻塞后续行动注视.
+                unit_view["action_focus_blocked"] = false
+        if state.has("hidden"):
+            _set_unit_hidden_visual(unit_view, bool(state["hidden"]))
     for status_delta in unit_delta.get_status_delta_list():
         _apply_status_visual_delta(token, status_delta)
     _refresh_unit_status_bar(token)
@@ -5208,7 +7296,8 @@ func _apply_status_visual_delta(token: String, status_delta) -> void:
         token,
         status_id,
         target_player,
-        Callable(self, "_status_effect_anchor").bind(unit_view, status_id)
+        Callable(self, "_status_effect_anchor").bind(unit_view, status_id),
+        int(status_effect_id_override_by_status.get(status_id, 0))
     )
 
 func _sync_unit_view_alive_from_states() -> void:
@@ -5218,6 +7307,7 @@ func _sync_unit_view_alive_from_states() -> void:
         var unit_view: Dictionary = unit_view_by_token[token]
         var state: Dictionary = unit_state_by_token[token]
         unit_view["alive"] = bool(state.get("alive", true))
+        _set_unit_hidden_visual(unit_view, bool(state.get("hidden", false)))
         if bool(unit_view["alive"]):
             unit_view["faint_pose_locked"] = false
             _ensure_effect_controller()
@@ -5225,6 +7315,15 @@ func _sync_unit_view_alive_from_states() -> void:
                 _play_unit_stand(unit_view, int(unit_view.get("default_direction", GPB.AssetDirection.AssetDirection_Down)))
         else:
             _hold_unit_faint_pose(unit_view)
+
+func _set_unit_hidden_visual(unit_view: Dictionary, hidden: bool) -> void:
+    unit_view["hidden"] = hidden
+    var player := _frame_player_from_view(unit_view)
+    if player != null:
+        player.visible = not hidden
+    var status_bar = unit_view.get("status_bar", null)
+    if status_bar is CombatStatusBar:
+        (status_bar as CombatStatusBar).set_phase_visible(status_bars_phase_visible and not hidden)
 
 func _unit_view_by_key(key) -> Dictionary:
     if key == null:
@@ -5257,7 +7356,10 @@ func _unit_head_anchor(unit_view: Dictionary, include_hit_shake: bool) -> Vector
     return player_position + Vector2(frame_rect.get_center().x, frame_rect.position.y - 8.0)
 
 func _status_effect_anchor(unit_view: Dictionary, status_id: int) -> Vector2:
-    if status_id == GPB.CombatStatusType.CombatStatusType_Poison:
+    if status_id in [
+        GPB.CombatStatusType.CombatStatusType_Poison,
+        GPB.CombatStatusType.CombatStatusType_DeepPoison,
+    ]:
         var poison_player := _frame_player_from_view(unit_view)
         var foot_anchor := poison_player.position if poison_player != null else _view_anchor(unit_view)
         return foot_anchor + ORIGINAL_POISON_HEAD_OFFSET
@@ -5476,6 +7578,13 @@ func _effect_text(effect) -> String:
                 "成功" if _escape_step_succeeded(effect) else "失败",
                 delta_text,
             ]
+        GPB.CombatEffect.DetailCase.ABDUCT:
+            var abduct = effect.get_abduct()
+            return "%s 对 %s 使用旅程伙伴%s." % [
+                source_text,
+                target_text,
+                "成功" if abduct != null and bool(abduct.get_success()) else "失败",
+            ]
         GPB.CombatEffect.DetailCase.REACTION:
             var reaction = effect.get_reaction()
             if reaction == null:
@@ -5505,6 +7614,13 @@ func _effect_text(effect) -> String:
                 int(field_attribute.get_power()),
                 _combat_duration_suffix(field_attribute.get_duration_after()),
             ]
+        GPB.CombatEffect.DetailCase.ITEM_USED:
+            var item_used = effect.get_item_used()
+            if item_used == null:
+                return ""
+            var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(item_used.get_item_id()))
+            var item_name := item_entry.get_display_name() if item_entry != null else "道具%d" % int(item_used.get_item_id())
+            return "%s 使用 %s x%d." % [source_text, item_name, int(item_used.get_count())]
         GPB.CombatEffect.DetailCase.UNIT_LEAVE:
             var unit_leave = effect.get_unit_leave()
             if unit_leave == null:
@@ -5661,6 +7777,8 @@ func _unit_leave_reason_text(reason: int) -> String:
             return "被恐吓"
         GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Detached:
             return "脱离"
+        GPB.CombatUnitLeaveReason.CombatUnitLeaveReason_Abducted:
+            return "旅程伙伴离场"
         _:
             return "未知"
 
@@ -5730,6 +7848,9 @@ func _unit_label_by_key(key) -> String:
     for unit in battle_start.get_unit_list():
         if _unit_key_token(unit.get_key()) != token:
             continue
+        var protocol_display_name := str(unit.get_display_name()).strip_edges()
+        if not protocol_display_name.is_empty():
+            return protocol_display_name
         if int(unit.get_pet_id()) != 0:
             var pet_record = _local_pet_record(unit.get_key())
             if pet_record != null:
@@ -5743,8 +7864,8 @@ func _unit_label_by_key(key) -> String:
             return character_entry.name if character_entry != null else "角色%d" % int(unit.get_character_id())
     return token
 
-# 玩家宠物昵称保存在账号档案而非战斗快照中. 当前客户端只解析本账号宠物;
-# 敌方怪物和未来其他账号的战斗单位无法从本地档案定位时, 由调用方回退到宠物配置名称.
+# 玩家宠物昵称保存在账号档案而非战斗快照中. 敌方怪物优先使用
+# CombatUnit.display_name; 本账号宠物继续从本地档案解析昵称, 最后回退宠物配置名称.
 func _local_pet_record(key):
     if key == null or GRecord.account_record == null:
         return null

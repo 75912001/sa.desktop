@@ -1479,6 +1479,21 @@ custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="CatalogLevelTitle" type="Label" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogGMRow" groups=["asset_secondary_text"]]
+layout_mode = 2
+text = "等级"
+vertical_alignment = 1
+
+[node name="CatalogLevelInput" type="SpinBox" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogGMRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 30)
+layout_mode = 2
+min_value = 1.0
+max_value = 140.0
+value = 1.0
+allow_greater = false
+allow_lesser = false
+
 [node name="CatalogPetAddButton" type="Button" parent="OuterMargin/AssetTabs/CatalogPage/CatalogMargin/CatalogRow/CatalogPetsPanel/CatalogPetsMargin/CatalogDetailStack/CatalogDetailScroll/CatalogDetailVBox/CatalogGMRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 30)

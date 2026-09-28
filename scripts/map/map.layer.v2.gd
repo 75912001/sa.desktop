@@ -8,6 +8,8 @@ var team_leader_visual: FramePlayer
 var actor_team_leader := false
 var visual_entries: Array[Dictionary] = []
 var actor_coordinate := Vector2.ZERO
+var actor_draw_offset := Vector2.ZERO # 只补偿本人的镜头取整误差, 不改变逻辑坐标或遮挡锚点.
+var remote_actor_visuals: Dictionary = {}
 
 func initialize(
     data: SaMapDataV2,
@@ -28,7 +30,7 @@ func initialize(
         team_leader_visual.frame_entered.connect(_on_actor_frame_entered)
     queue_redraw()
 
-func set_actor_coordinate(coordinate: Vector2) -> void:
+func set_actor_coordinate(coordinate: Vector2, draw_offset := Vector2.ZERO) -> void:
     assert(map_data != null, "v2 地图绘制层尚未初始化.")
     assert(
         coordinate.x >= 0.0 and coordinate.x <= float(map_data.width - 1)
@@ -36,11 +38,20 @@ func set_actor_coordinate(coordinate: Vector2) -> void:
         "v2 世界绘制人物坐标越界: %s" % str(coordinate)
     )
     actor_coordinate = coordinate
+    actor_draw_offset = draw_offset
     queue_redraw()
 
 
 func set_actor_team_leader(team_leader: bool) -> void:
     actor_team_leader = team_leader
+    queue_redraw()
+
+func set_remote_actor_visuals(actors: Dictionary) -> void:
+    remote_actor_visuals = actors
+    for actor in actors.values():
+        var visual = actor.get("visual")
+        if visual != null and not visual.frame_entered.is_connected(_on_actor_frame_entered):
+            visual.frame_entered.connect(_on_actor_frame_entered)
     queue_redraw()
 
 
@@ -58,6 +69,10 @@ func get_ordered_world_entries(visible_rect: Rect2, load_textures: bool) -> Arra
     var actor_entry := _make_actor_entry()
     if not actor_entry.is_empty() and ((actor_entry["command"] as Dictionary)["rect"] as Rect2).intersects(visible_rect):
         dynamic_entries.append(actor_entry)
+    for remote_actor in remote_actor_visuals.values():
+        var remote_entry := _make_remote_actor_entry(remote_actor)
+        if not remote_entry.is_empty() and ((remote_entry["command"] as Dictionary)["rect"] as Rect2).intersects(visible_rect):
+            dynamic_entries.append(remote_entry)
     for npc_visual in npc_visuals:
         if not npc_visual.visible:
             continue
@@ -110,7 +125,7 @@ func _make_actor_entry() -> Dictionary:
         "frame_id": int(frame_data["frame_id"]),
         "texture": frame_data["texture"],
         "region": region,
-        "rect": Rect2(actor_anchor + (frame_data["top_left_from_anchor"] as Vector2), region.size),
+        "rect": Rect2(actor_anchor + actor_draw_offset + (frame_data["top_left_from_anchor"] as Vector2), region.size),
         "is_actor": true,
     }
     return {
@@ -120,6 +135,31 @@ func _make_actor_entry() -> Dictionary:
         "source_order": -1,
         "command": actor_command,
         "team_leader": actor_team_leader,
+    }
+
+func _make_remote_actor_entry(actor: Dictionary) -> Dictionary:
+    var visual = actor.get("visual")
+    if visual == null:
+        return {}
+    var frame_data := visual.get_current_frame_draw_data() as Dictionary
+    if frame_data.is_empty():
+        return {}
+    var coordinate: Vector2 = actor.get("coordinate", Vector2.ZERO)
+    var anchor := map_data.map_anchor_continuous(coordinate)
+    var region := frame_data["region"] as Rect2
+    return {
+        "kind": "actor",
+        "map_coordinate": coordinate,
+        "screen_anchor": anchor,
+        "source_order": -1,
+        "team_leader": bool(actor.get("team_leader", false)),
+        "command": {
+            "frame_id": int(frame_data["frame_id"]),
+            "texture": frame_data["texture"],
+            "region": region,
+            "rect": Rect2(anchor + (frame_data["top_left_from_anchor"] as Vector2), region.size),
+            "is_actor": true,
+        },
     }
 
 

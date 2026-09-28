@@ -117,6 +117,17 @@ func create_empty(
     changed.emit()
     return OK
 
+func set_display_name(value: String) -> Error:
+    var normalized := value.strip_edges()
+    if not is_valid() or normalized.is_empty():
+        return _fail("地图名称不能为空.", ERR_INVALID_PARAMETER)
+    if display_name == normalized:
+        return OK
+    display_name = normalized
+    _mark_dirty()
+    changed.emit()
+    return OK
+
 func is_valid() -> bool:
     var cell_count := width * height
     return map_id > 0 and width > 0 and height > 0 \
@@ -127,6 +138,129 @@ func is_valid() -> bool:
 
 func is_valid_coordinate(coordinate: Vector2i) -> bool:
     return coordinate.x >= 0 and coordinate.x < width and coordinate.y >= 0 and coordinate.y < height
+
+# 裁剪只改变当前地图的坐标原点. 构造快照时先检查所有必须保留的内容,
+# 确认合法后才交给编辑器撤销栈应用, 避免部分裁剪留下越界实体.
+func geometry_snapshot() -> Dictionary:
+    return {
+        "width": width, "height": height, "default_position": default_position,
+        "ground": ground_frame_ids.duplicate(), "building": building_frame_ids.duplicate(),
+        "behavior": behavior_layer.duplicate(), "blocked": blocked_bits.duplicate(),
+        "entities": entities.duplicate(true), "bgm_markers": bgm_markers.duplicate(true),
+    }
+
+func suggested_crop_rect() -> Rect2i:
+    assert(is_valid(), "无效地图不能计算裁剪建议范围.")
+    var minimum := default_position
+    var maximum := default_position
+    for y in range(height):
+        for x in range(width):
+            var index := y * width + x
+            if ground_frame_ids[index] != 0 or building_frame_ids[index] != 0:
+                minimum = minimum.min(Vector2i(x, y))
+                maximum = maximum.max(Vector2i(x, y))
+    for group in ENTITY_GROUPS:
+        for raw_entity in get_entities(group):
+            var entity := raw_entity as Dictionary
+            var position := Vector2i(int(entity["x"]), int(entity["y"]))
+            minimum = minimum.min(position)
+            maximum = maximum.max(position)
+            if group == &"warps":
+                for raw_destination in entity.get("destinations", []) as Array:
+                    var target := (raw_destination as Dictionary).get("target", {}) as Dictionary
+                    if int(target.get("map_id", 0)) == map_id:
+                        position = Vector2i(int(target.get("x", -1)), int(target.get("y", -1)))
+                        minimum = minimum.min(position)
+                        maximum = maximum.max(position)
+    for marker in bgm_markers:
+        var position := Vector2i(int(marker[1]), int(marker[2]))
+        minimum = minimum.min(position)
+        maximum = maximum.max(position)
+    minimum = (minimum - Vector2i.ONE).max(Vector2i.ZERO)
+    maximum = (maximum + Vector2i.ONE).min(Vector2i(width - 1, height - 1))
+    return Rect2i(minimum, maximum - minimum + Vector2i.ONE)
+
+func build_cropped_geometry(rect: Rect2i) -> Dictionary:
+    if not is_valid() or rect.size.x <= 0 or rect.size.y <= 0 or rect.position.x < 0 or rect.position.y < 0 or rect.end.x > width or rect.end.y > height:
+        return {"error": "裁剪范围必须位于当前地图内且宽高大于 0."}
+    if rect.position == Vector2i.ZERO and rect.size == Vector2i(width, height):
+        return {"error": "裁剪范围与当前地图相同."}
+    if not rect.has_point(default_position):
+        return {"error": "裁剪范围不能排除默认出生格 %s." % str(default_position)}
+    for group in ENTITY_GROUPS:
+        for raw_entity in get_entities(group):
+            var entity := raw_entity as Dictionary
+            if not rect.has_point(Vector2i(int(entity["x"]), int(entity["y"]))):
+                return {"error": "裁剪范围不能排除%s #%d." % [str(group), int(entity["id"])]}
+    for marker in bgm_markers:
+        if not rect.has_point(Vector2i(int(marker[1]), int(marker[2]))):
+            return {"error": "裁剪范围不能排除 BGM 标记 %s." % str(marker)}
+    for y in range(height):
+        for x in range(width):
+            if rect.has_point(Vector2i(x, y)):
+                continue
+            var index := y * width + x
+            if ground_frame_ids[index] != 0 or building_frame_ids[index] != 0:
+                return {"error": "裁剪范围不能排除有地面或建筑的格子 (%d,%d)." % [x, y]}
+
+    var count := rect.size.x * rect.size.y
+    var next_ground := PackedInt32Array()
+    var next_building := PackedInt32Array()
+    var next_behavior := PackedInt32Array()
+    var next_blocked := PackedByteArray()
+    next_ground.resize(count)
+    next_building.resize(count)
+    next_behavior.resize(count)
+    next_blocked.resize((count + 7) >> 3)
+    next_blocked.fill(0)
+    for y in range(rect.size.y):
+        for x in range(rect.size.x):
+            var old_index := (rect.position.y + y) * width + rect.position.x + x
+            var new_index := y * rect.size.x + x
+            next_ground[new_index] = ground_frame_ids[old_index]
+            next_building[new_index] = building_frame_ids[old_index]
+            next_behavior[new_index] = behavior_layer[old_index]
+            if (blocked_bits[old_index >> 3] & (1 << (old_index & 7))) != 0:
+                next_blocked[new_index >> 3] |= 1 << (new_index & 7)
+    var next_entities := entities.duplicate(true)
+    for group in ENTITY_GROUPS:
+        for raw_entity in next_entities[group] as Array:
+            var entity := raw_entity as Dictionary
+            entity["x"] = int(entity["x"]) - rect.position.x
+            entity["y"] = int(entity["y"]) - rect.position.y
+            if group == &"warps":
+                for raw_destination in entity.get("destinations", []) as Array:
+                    var target := (raw_destination as Dictionary).get("target", {}) as Dictionary
+                    if int(target.get("map_id", 0)) == map_id:
+                        var destination := Vector2i(int(target.get("x", -1)), int(target.get("y", -1)))
+                        if not rect.has_point(destination):
+                            return {"error": "同地图传送落点 %s 在裁剪范围外." % str(destination)}
+                        target["x"] = destination.x - rect.position.x
+                        target["y"] = destination.y - rect.position.y
+    var next_markers := bgm_markers.duplicate(true)
+    for marker in next_markers:
+        marker[1] = int(marker[1]) - rect.position.x
+        marker[2] = int(marker[2]) - rect.position.y
+    return {
+        "width": rect.size.x, "height": rect.size.y,
+        "default_position": default_position - rect.position,
+        "ground": next_ground, "building": next_building, "behavior": next_behavior,
+        "blocked": next_blocked, "entities": next_entities, "bgm_markers": next_markers,
+    }
+
+func apply_geometry(snapshot: Dictionary) -> void:
+    width = int(snapshot["width"])
+    height = int(snapshot["height"])
+    default_position = snapshot["default_position"] as Vector2i
+    ground_frame_ids = (snapshot["ground"] as PackedInt32Array).duplicate()
+    building_frame_ids = (snapshot["building"] as PackedInt32Array).duplicate()
+    behavior_layer = (snapshot["behavior"] as PackedInt32Array).duplicate()
+    blocked_bits = (snapshot["blocked"] as PackedByteArray).duplicate()
+    entities = (snapshot["entities"] as Dictionary).duplicate(true)
+    bgm_markers = (snapshot["bgm_markers"] as Array).duplicate(true)
+    _rebuild_entity_index()
+    _mark_dirty()
+    changed.emit()
 
 func map_anchor(coordinate: Vector2i) -> Vector2:
     assert(is_valid_coordinate(coordinate), "v2 编辑器地图坐标越界: %s" % str(coordinate))
@@ -434,6 +568,26 @@ func _validate_entity(group: StringName, entity: Dictionary, allowed_existing_id
     if entity_id <= 0 or not is_valid_coordinate(coordinate):
         return _fail("实体 ID 或坐标非法: id=%d, coordinate=%s" % [entity_id, str(coordinate)], ERR_INVALID_DATA)
     if group == &"npcs":
+        if entity.has("published") and typeof(entity["published"]) != TYPE_BOOL:
+            return _fail("NPC published 必须是布尔值: npc=%d" % entity_id, ERR_INVALID_DATA)
+        var visual = entity.get("visual", {})
+        if visual is Dictionary:
+            var npc_visual := visual as Dictionary
+            var visual_type := str(npc_visual.get("type", ""))
+            if visual_type == "pet" or visual_type == "character":
+                var allowed_keys := ["type", "action", "direction", "petId"] if visual_type == "pet" else ["type", "action", "direction", "characterId", "weapon"]
+                for key in npc_visual:
+                    if not allowed_keys.has(str(key)):
+                        return _fail("新版 NPC 动态形象包含旧版或未知字段: npc=%d field=%s" % [entity_id, str(key)], ERR_INVALID_DATA)
+                var resource_id := npc_visual.get("petId", 0) if visual_type == "pet" else npc_visual.get("characterId", 0)
+                var action := str(npc_visual.get("action", ""))
+                var direction := str(npc_visual.get("direction", ""))
+                if not resource_id is int or int(resource_id) <= 0 or not Constants.DIRECTION_BY_KEY.has(direction):
+                    return _fail("NPC 动态形象资源或朝向非法: npc=%d" % entity_id, ERR_INVALID_DATA)
+                if visual_type == "pet" and (not Constants.PET_ACTION_BY_KEY.has(action) or npc_visual.has("weapon")):
+                    return _fail("宠物 NPC 动作或武器字段非法: npc=%d" % entity_id, ERR_INVALID_DATA)
+                if visual_type == "character" and (not Constants.CHARACTER_ACTION_BY_KEY.has(action) or not Constants.WEAPON_TYPE_BY_KEY.has(str(npc_visual.get("weapon", "")))):
+                    return _fail("角色 NPC 动作或武器非法: npc=%d" % entity_id, ERR_INVALID_DATA)
         var function_error := _validate_npc_function_options(entity)
         if function_error != OK:
             return function_error
@@ -534,17 +688,23 @@ func _count_frame(counts: Dictionary, frame_id: int) -> void:
     if frame_id > 0:
         counts[frame_id] = int(counts.get(frame_id, 0)) + 1
 
-func _entity_yaml_text() -> String:
+func _entity_yaml_text(published_only: bool = false) -> String:
     var lines := ["format: sa-map-entity-v2", "map_id: %d" % map_id]
     for group in ENTITY_GROUPS:
         var items := get_entities(group)
-        if items.is_empty():
+        var output: Array[Dictionary] = []
+        for raw_entity in items:
+            var entity := raw_entity as Dictionary
+            if published_only and group == &"npcs" and not bool(entity.get("published", true)):
+                continue
+            var persisted := entity.duplicate(true)
+            persisted.erase("entity_type")
+            output.append(persisted)
+        if output.is_empty():
             lines.append("%s: []" % group)
             continue
         lines.append("%s:" % group)
-        for entity in items:
-            var persisted := (entity as Dictionary).duplicate(true)
-            persisted.erase("entity_type")
+        for persisted in output:
             lines.append("  - %s" % JSON.stringify(persisted))
     lines.append("")
     return "\n".join(lines)

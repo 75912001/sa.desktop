@@ -34,7 +34,8 @@ static func load_workspace(
     workspace_root_path: String,
     target_map_id: int,
     page_by_frame_id: Dictionary,
-    load_textures: bool = true
+    load_textures: bool = true,
+    atlas_root_path: String = ""
 ) -> SaMapDataV2:
     assert(not workspace_root_path.is_empty(), "v2 地图工作区目录不能为空.")
     assert(target_map_id > 0, "v2 地图 ID 必须是正整数.")
@@ -47,7 +48,7 @@ static func load_workspace(
     result._load_entities(map_dir.path_join("map.entity.yaml"))
     result._build_frame_references(page_by_frame_id)
     result.atlas = SaFrameAtlasRuntimeV2.load_required(
-        result.workspace_root,
+        result.workspace_root if atlas_root_path.is_empty() else atlas_root_path,
         result.required_atlas_pages,
         result.reference_count_by_frame_id
     )

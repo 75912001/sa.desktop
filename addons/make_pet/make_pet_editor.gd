@@ -3,6 +3,9 @@ class_name MakePetEditor
 extends Control
 
 const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
+const PET_THEME := preload("res://addons/make_pet/make_pet_theme.gd")
+const SHARED_THEME := preload("res://addons/shared/stone_editor_theme.gd")
+const EXPORT_STATE := preload("res://addons/shared/stone_editor_export_state.gd")
 
 const FILTER_ALL := 0
 const FILTER_PET_UNTESTED := 1
@@ -71,14 +74,16 @@ var save_transaction := MakePetSaveTransaction.new()
 var loaded := false
 var assets_loaded := false
 var skill_entries: Dictionary = {"ids": {}, "ordered_ids": [], "entry_by_id": {}}
+var growth_attribute_entries: Dictionary = {"ids": {}, "options": []}
 var current_document_kind := MakePetLosslessYamlDocument.Kind.PET
 var current_entry_id := 0
 var current_sprite_id := 0
 
 var save_button: Button
+var sync_button: Button
 var reload_button: Button
-var undo_button: Button
-var redo_button: Button
+var catalog_status_select: OptionButton
+var summary_label: Label
 var status_label: Label
 var view_tabs: TabBar
 var search_edit: LineEdit
@@ -122,19 +127,24 @@ var _visible_entries: Array[Dictionary] = []
 var _tree_item_by_key: Dictionary = {}
 var _building_details := false
 var _building_preview := false
+var _ui_scale := 1.0
+var _runtime_export_state_cache: Dictionary = {}
 
 func _ready() -> void:
     size_flags_horizontal = Control.SIZE_EXPAND_FILL
     size_flags_vertical = Control.SIZE_EXPAND_FILL
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _ui_scale = PET_THEME.apply(self)
     _build_interface()
     document.data_changed.connect(_on_document_data_changed)
-    document.history_changed.connect(_refresh_history_buttons)
     call_deferred("_initial_load")
 
 func activate_editor() -> void:
     if not loaded:
         call_deferred("_initial_load")
+    else:
+        _runtime_export_state_cache.clear()
+        _refresh_action_buttons()
 
 func shutdown_editor() -> void:
     action_audio_player.stop()
@@ -150,20 +160,38 @@ func save_external_data() -> Error:
 func save() -> Error:
     if not loaded:
         return ERR_UNCONFIGURED
-    _set_status("正在校验并保存两份服务端宠物配置...", false)
+    _set_status("正在校验并保存两份宠物RAW配置...", false)
     var frame_tables = asset_catalog.pet_frame_table_by_sprite_id if assets_loaded else null
-    var save_error := save_transaction.save(document, frame_tables)
+    var save_error := save_transaction.save_raw(document, frame_tables)
     if save_error != OK:
         _show_error("保存失败", save_transaction.last_error)
         _set_status("保存失败: %s" % save_transaction.last_error, true)
         return save_error
-    var message := "pet.yaml和pet.sprite.yaml已保存."
+    var message := "config.raw中的pet.yaml和pet.sprite.yaml已保存. 运行配置尚未同步."
     if not save_transaction.last_warnings.is_empty():
         message += " 警告: %s" % " ".join(save_transaction.last_warnings)
     _set_status(message, false)
     _populate_entry_tree()
     _refresh_selection()
-    _refresh_history_buttons()
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    return OK
+
+func sync_runtime() -> Error:
+    if not loaded:
+        return ERR_UNCONFIGURED
+    _set_status("正在校验并同步宠物C/S运行配置...", false)
+    var frame_tables = asset_catalog.pet_frame_table_by_sprite_id if assets_loaded else null
+    var sync_error := save_transaction.sync_runtime(document, frame_tables)
+    if sync_error != OK:
+        _show_error("同步C/S失败", save_transaction.last_error)
+        _set_status("同步失败: %s" % save_transaction.last_error, true)
+        _runtime_export_state_cache.clear()
+        _refresh_action_buttons()
+        return sync_error
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    _set_status("client/server中的宠物与精灵运行配置已安全同步.", false)
     return OK
 
 func _initial_load() -> void:
@@ -172,7 +200,11 @@ func _initial_load() -> void:
     _reload_now()
 
 func _reload_now() -> void:
-    _set_status("正在加载服务端宠物配置...", false)
+    loaded = false
+    catalog_status_select.disabled = true
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    _set_status("正在加载宠物RAW配置...", false)
     var skill_result := MakePetValidator.load_skill_ids(
         ProjectSettings.globalize_path(MakePetSaveTransaction.DEFAULT_SKILL_PATH)
     )
@@ -180,13 +212,22 @@ func _reload_now() -> void:
         _show_error("加载失败", str(skill_result["error"]))
         _set_status("加载失败: %s" % str(skill_result["error"]), true)
         return
+    var growth_result := MakePetValidator.load_growth_attribute_ids(
+        ProjectSettings.globalize_path(MakePetSaveTransaction.DEFAULT_GROWTH_ATTRIBUTE_PATH)
+    )
+    if growth_result.has("error"):
+        _show_error("加载失败", str(growth_result["error"]))
+        _set_status("加载失败: %s" % str(growth_result["error"]), true)
+        return
     var load_error := document.load_default_files()
     if load_error != OK:
         _show_error("加载失败", document.last_error)
         _set_status("加载失败: %s" % document.last_error, true)
         return
     skill_entries = skill_result
+    growth_attribute_entries = growth_result
     loaded = true
+    save_transaction.capture_runtime_targets()
     if not assets_loaded:
         _set_status("正在扫描宠物PNG和tpsheet资源...", false)
         asset_catalog.load_pet_assets()
@@ -198,9 +239,14 @@ func _reload_now() -> void:
             int(_visible_entries[0]["kind"]),
             int(_visible_entries[0]["id"])
         )
-    _refresh_history_buttons()
+    catalog_status_select.select(0 if document.get_status() == "published" else 1)
+    catalog_status_select.disabled = false
+    _refresh_catalog_status_color()
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    _refresh_summary()
     _set_status(
-        "已加载%d个宠物和%d个精灵. 测试状态仅保存在内存, 必须点击保存或按Ctrl+S才会写回." % [
+        "已加载%d个宠物和%d个精灵. 修改必须先保存RAW, 再按需同步C/S." % [
             (document.get_pet_entries()["ordered_ids"] as Array).size(),
             (document.get_sprite_entries()["ordered_ids"] as Array).size(),
         ],
@@ -208,26 +254,54 @@ func _reload_now() -> void:
     )
 
 func _build_interface() -> void:
+    var background := PanelContainer.new()
+    background.name = "PetBackground"
+    background.theme_type_variation = &"PetRootPanel"
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    background.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    add_child(background)
+
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 6)
-    add_child(root)
+    root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    root.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    background.add_child(root)
 
+    var toolbar_panel := PanelContainer.new()
+    toolbar_panel.name = "PetToolbarPanel"
+    toolbar_panel.theme_type_variation = &"PetToolbarPanel"
+    root.add_child(toolbar_panel)
     var toolbar := HBoxContainer.new()
-    root.add_child(toolbar)
-    save_button = _add_button(toolbar, "保存", save)
-    save_button.tooltip_text = "原子保存server/config/pet.yaml和pet.sprite.yaml (Ctrl+S)"
+    toolbar.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    toolbar_panel.add_child(toolbar)
+    var title := Label.new()
+    title.name = "EditorTitle"
+    title.text = "宠物编辑器"
+    title.theme_type_variation = &"PetTitleLabel"
+    toolbar.add_child(title)
+    catalog_status_select = OptionButton.new()
+    catalog_status_select.name = "CatalogStatus"
+    catalog_status_select.add_item("发布")
+    catalog_status_select.set_item_metadata(0, "published")
+    catalog_status_select.add_item("草稿")
+    catalog_status_select.set_item_metadata(1, "draft")
+    catalog_status_select.disabled = true
+    catalog_status_select.item_selected.connect(_on_catalog_status_selected)
+    toolbar.add_child(catalog_status_select)
+    summary_label = Label.new()
+    summary_label.name = "CatalogSummary"
+    summary_label.theme_type_variation = &"PetSummaryLabel"
+    summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    toolbar.add_child(summary_label)
+    save_button = _add_button(toolbar, "RAW尚未加载", save)
+    save_button.name = "SaveRawButton"
+    sync_button = _add_button(toolbar, "C/S尚未加载", sync_runtime)
+    sync_button.name = "SyncRuntimeButton"
     reload_button = _add_button(toolbar, "重新加载", _request_reload)
-    undo_button = _add_button(toolbar, "撤销", _undo)
-    redo_button = _add_button(toolbar, "重做", _redo)
-    toolbar.add_child(VSeparator.new())
-    _add_button(toolbar, "上一个", func(): _navigate(-1))
-    _add_button(toolbar, "下一个", func(): _navigate(1))
-    _add_button(toolbar, "下一个未测试", _navigate_next_untested)
-    status_label = Label.new()
-    status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    toolbar.add_child(status_label)
+    reload_button.name = "ReloadButton"
+    _refresh_action_buttons()
 
     var split := HSplitContainer.new()
     split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,8 +316,13 @@ func _build_interface() -> void:
     view_tabs.add_tab("全部精灵")
     view_tabs.tab_changed.connect(_on_view_tab_changed)
     browser.add_child(view_tabs)
+    var filter_panel := PanelContainer.new()
+    filter_panel.name = "PetFilterPanel"
+    filter_panel.theme_type_variation = &"PetFilterPanel"
+    browser.add_child(filter_panel)
     var search_row := HBoxContainer.new()
-    browser.add_child(search_row)
+    search_row.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    filter_panel.add_child(search_row)
     search_edit = LineEdit.new()
     search_edit.placeholder_text = "搜索ID、名称或系别"
     search_edit.clear_button_enabled = true
@@ -276,6 +355,7 @@ func _build_interface() -> void:
     entry_tree.set_column_custom_minimum_width(TREE_COLUMN_COMBINED_STATUS, 68)
     entry_tree.set_column_custom_minimum_width(TREE_COLUMN_REFERENCE, 96)
     entry_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    entry_tree.theme_type_variation = &"PetListTree"
     entry_tree.item_selected.connect(_on_tree_item_selected)
     entry_tree.item_edited.connect(_on_tree_item_edited)
     browser.add_child(entry_tree)
@@ -290,14 +370,25 @@ func _build_interface() -> void:
     _build_raw_yaml_tab()
     _build_sprite_tab()
 
+    var status_panel := PanelContainer.new()
+    status_panel.name = "PetStatusPanel"
+    status_panel.theme_type_variation = &"PetStatusPanel"
+    root.add_child(status_panel)
+    status_label = Label.new()
+    status_label.theme_type_variation = &"PetStatusLabel"
+    status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    status_panel.add_child(status_label)
+
     error_dialog = AcceptDialog.new()
     error_dialog.min_size = Vector2i(760, 420)
     add_child(error_dialog)
     reload_dialog = ConfirmationDialog.new()
     reload_dialog.title = "放弃未保存修改"
-    reload_dialog.dialog_text = "重新加载会丢弃两份配置的全部未保存修改和撤销记录. 是否继续?"
+    reload_dialog.dialog_text = "重新加载会丢弃两份RAW配置的全部未保存修改. 是否继续?"
     reload_dialog.confirmed.connect(_reload_now)
     add_child(reload_dialog)
+    for dialog in [error_dialog, reload_dialog]:
+        dialog.theme = theme
 
 func _build_config_tab() -> void:
     var scroll := ScrollContainer.new()
@@ -366,6 +457,7 @@ func _build_preview_tab() -> void:
     selection_row.add_child(fps_spin)
 
     preview_panel = Panel.new()
+    preview_panel.theme_type_variation = &"PetPreviewPanel"
     preview_panel.custom_minimum_size.y = 360
     preview_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     preview_panel.clip_contents = false
@@ -870,6 +962,10 @@ func _append_dictionary_rows(
         var root_key: String = path[0]
         var read_only := read_only_roots.has(root_key)
         if document_kind == MakePetLosslessYamlDocument.Kind.PET and path.size() == 1:
+            if key == "growthAttributeId":
+                grid.add_child(_new_label("growthAttributeId"))
+                grid.add_child(_create_growth_attribute_option(entry_id, int(value)))
+                continue
             if key == "elemental" and value is Dictionary:
                 grid.add_child(_new_label("elemental"))
                 grid.add_child(_create_elemental_sliders(entry_id, value as Dictionary))
@@ -963,6 +1059,31 @@ func _create_rarity_option(pet_id: int, selected_rarity: int) -> OptionButton:
     )
     return option
 
+func _create_growth_attribute_option(pet_id: int, selected_id: int) -> OptionButton:
+    var option := OptionButton.new()
+    option.name = "GrowthAttributeOption"
+    option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var selected_index := -1
+    for raw_entry in growth_attribute_entries.get("options", []):
+        var entry := raw_entry as Dictionary
+        var growth_id := int(entry["id"])
+        option.add_item("%d - %s" % [growth_id, str(entry["name"])], growth_id)
+        if growth_id == selected_id:
+            selected_index = option.item_count - 1
+    if selected_index < 0:
+        option.add_item("%d - [成长属性不存在]" % selected_id, selected_id)
+        selected_index = option.item_count - 1
+    option.select(selected_index)
+    option.item_selected.connect(func(index):
+        _commit_field(
+            MakePetLosslessYamlDocument.Kind.PET,
+            pet_id,
+            ["growthAttributeId"],
+            option.get_item_id(index)
+        )
+    )
+    return option
+
 func _create_bestiary_option(pet_id: int, selected_frame_id: int) -> OptionButton:
     var option := OptionButton.new()
     option.name = "BestiaryOption"
@@ -1003,7 +1124,7 @@ func _create_elemental_sliders(pet_id: int, elemental: Dictionary) -> Control:
         var slider := HSlider.new()
         slider.name = "ElementSlider_%s" % key
         slider.min_value = 0.0
-        slider.max_value = 10.0
+        slider.max_value = float(MakePetValidator.ELEMENTAL_TOTAL)
         slider.step = 1.0
         slider.value = int(elemental.get(key, 0))
         slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1227,7 +1348,7 @@ func _set_test_status(document_kind: int, entry_id: int, test_status: int) -> vo
 func _change_pet_sprite(pet_id: int, sprite_id: int) -> void:
     if _building_details:
         return
-    if document.apply_pet_edit(pet_id, ["sprite"], sprite_id, "修改精灵引用") != OK:
+    if document.apply_pet_edit(pet_id, ["sprite"], sprite_id) != OK:
         _set_status("精灵引用修改失败: %s" % document.last_error, true)
         return
     current_sprite_id = sprite_id
@@ -1251,63 +1372,97 @@ func _jump_to_sprite(sprite_id: int) -> void:
 func _on_document_data_changed(_document_kind: int, _entry_id: int) -> void:
     _populate_entry_tree()
     call_deferred("_refresh_selection")
-    _refresh_history_buttons()
+    _runtime_export_state_cache.clear()
+    _refresh_catalog_status_color()
+    _refresh_summary()
+    _refresh_action_buttons()
 
-func _refresh_history_buttons() -> void:
-    if undo_button == null:
+func _on_catalog_status_selected(index: int) -> void:
+    if not loaded:
         return
-    undo_button.disabled = not document.can_undo()
-    redo_button.disabled = not document.can_redo()
-    undo_button.text = "撤销" if not document.can_undo() else "撤销: %s" % document.get_undo_name()
-    redo_button.text = "重做" if not document.can_redo() else "重做: %s" % document.get_redo_name()
-
-func _undo() -> void:
-    if document.undo():
-        _set_status("已撤销, 尚未保存.", false)
-
-func _redo() -> void:
-    if document.redo():
-        _set_status("已重做, 尚未保存.", false)
-
-func _navigate(delta: int) -> void:
-    if _visible_entries.is_empty():
+    var status := str(catalog_status_select.get_item_metadata(index))
+    if document.set_status(status) != OK:
+        _show_error("状态修改失败", document.last_error)
         return
-    var current_index := _visible_index()
-    var next_index := clampi(current_index + delta, 0, _visible_entries.size() - 1)
-    _select_entry(int(_visible_entries[next_index]["kind"]), int(_visible_entries[next_index]["id"]))
+    _refresh_catalog_status_color()
+    _set_status("宠物目录状态已改为%s, 尚未保存RAW." % catalog_status_select.get_item_text(index), false)
 
-func _navigate_next_untested() -> void:
-    if _visible_entries.is_empty():
+func _refresh_catalog_status_color() -> void:
+    if catalog_status_select == null:
         return
-    var start := _visible_index()
-    for offset in range(1, _visible_entries.size() + 1):
-        var candidate := _visible_entries[(start + offset) % _visible_entries.size()]
-        if _entry_needs_testing(int(candidate["kind"]), int(candidate["id"])):
-            _select_entry(int(candidate["kind"]), int(candidate["id"]))
-            return
-    _set_status("当前列表没有未测试条目.", false)
-
-func _visible_index() -> int:
-    for index in range(_visible_entries.size()):
-        if int(_visible_entries[index]["kind"]) == current_document_kind \
-            and int(_visible_entries[index]["id"]) == current_entry_id:
-            return index
-    return 0
-
-func _entry_needs_testing(document_kind: int, entry_id: int) -> bool:
-    if document_kind == MakePetLosslessYamlDocument.Kind.SPRITE:
-        return (
-            MakePetEditorDocument.test_status_of(document.get_sprite(entry_id))
-            == MakePetEditorDocument.TEST_STATUS_UNTESTED
-        )
-    var pet := document.get_pet(entry_id)
-    var sprite := document.get_sprite(int(pet.get("sprite", 0)))
-    return (
-        MakePetEditorDocument.test_status_of(pet)
-        == MakePetEditorDocument.TEST_STATUS_UNTESTED
-        or MakePetEditorDocument.test_status_of(sprite)
-        == MakePetEditorDocument.TEST_STATUS_UNTESTED
+    catalog_status_select.add_theme_color_override(
+        "font_color", PET_THEME.status_color(self, document.get_status())
     )
+
+func _refresh_summary() -> void:
+    if summary_label == null:
+        return
+    if not loaded:
+        summary_label.text = "尚未加载"
+        return
+    summary_label.text = "%d个宠物 · %d个精灵%s" % [
+        (document.get_pet_entries()["ordered_ids"] as Array).size(),
+        (document.get_sprite_entries()["ordered_ids"] as Array).size(),
+        " · 有未保存修改" if document.is_dirty() else "",
+    ]
+
+func _refresh_action_buttons() -> void:
+    if save_button == null or sync_button == null:
+        return
+    var save_paths := _raw_path_details()
+    var sync_paths := _runtime_path_details()
+    if not loaded:
+        SHARED_THEME.apply_action_button(save_button, "RAW尚未加载", SHARED_THEME.ACTION_BLOCKED, true, "宠物RAW尚未加载\n" + save_paths)
+        SHARED_THEME.apply_action_button(sync_button, "C/S尚未加载", SHARED_THEME.ACTION_BLOCKED, true, "宠物RAW尚未加载\n" + sync_paths)
+    elif document.is_dirty():
+        SHARED_THEME.apply_action_button(save_button, "保存RAW *", SHARED_THEME.ACTION_NEEDS, false, "存在未保存修改, 点击写入:\n" + save_paths)
+        SHARED_THEME.apply_action_button(sync_button, "请先保存RAW", SHARED_THEME.ACTION_BLOCKED, true, "必须先保存RAW再同步C/S:\n" + sync_paths)
+    else:
+        SHARED_THEME.apply_action_button(save_button, "RAW已保存", SHARED_THEME.ACTION_COMPLETE, true, "当前没有需要保存的RAW修改:\n" + save_paths)
+        if _runtime_export_state_cache.is_empty():
+            _runtime_export_state_cache = _inspect_runtime_export_state()
+        match str(_runtime_export_state_cache.get("state", SHARED_THEME.ACTION_ERROR)):
+            SHARED_THEME.ACTION_COMPLETE:
+                SHARED_THEME.apply_action_button(sync_button, "C/S已同步", SHARED_THEME.ACTION_COMPLETE, true, "RAW生成的数据与C/S运行配置一致:\n" + sync_paths)
+            SHARED_THEME.ACTION_NEEDS:
+                var count := int((_runtime_export_state_cache.get("paths", []) as Array).size())
+                SHARED_THEME.apply_action_button(sync_button, "同步C/S *", SHARED_THEME.ACTION_NEEDS, false, "发现%d个运行配置不一致, 点击同步:\n%s" % [count, sync_paths])
+            _:
+                SHARED_THEME.apply_action_button(sync_button, "C/S校验失败", SHARED_THEME.ACTION_ERROR, false, "%s\n%s" % [str(_runtime_export_state_cache.get("message", "运行配置状态检查失败")), sync_paths])
+    reload_button.tooltip_text = "重新加载RAW:\n" + save_paths
+
+func _inspect_runtime_export_state() -> Dictionary:
+    if not loaded or document.is_dirty():
+        return EXPORT_STATE.blocked()
+    if document.has_external_change():
+        return EXPORT_STATE.invalid("宠物RAW已被外部修改, 请重新加载后再操作.")
+    var validation := MakePetValidator.new().validate(
+        document,
+        asset_catalog.pet_frame_table_by_sprite_id if assets_loaded else null,
+        skill_entries.get("ids", {}),
+        growth_attribute_entries.get("ids", {})
+    )
+    var errors := validation.get("errors", []) as Array[String]
+    if not errors.is_empty():
+        return EXPORT_STATE.invalid("\n".join(errors))
+    var outputs := save_transaction.render_runtime_outputs(document)
+    if outputs.has("error"):
+        return EXPORT_STATE.invalid(str(outputs["error"]))
+    var typed_outputs: Array[Dictionary] = []
+    typed_outputs.assign(outputs["outputs"])
+    return EXPORT_STATE.inspect_yaml_outputs(typed_outputs)
+
+func _raw_path_details() -> String:
+    return "• %s\n• %s" % [
+        ProjectSettings.globalize_path(MakePetEditorDocument.DEFAULT_PET_PATH).simplify_path(),
+        ProjectSettings.globalize_path(MakePetEditorDocument.DEFAULT_SPRITE_PATH).simplify_path(),
+    ]
+
+func _runtime_path_details() -> String:
+    var paths: Array[String] = []
+    for path in save_transaction.runtime_paths():
+        paths.append(ProjectSettings.globalize_path(path).simplify_path())
+    return "C:\n• %s\n• %s\nS:\n• %s\n• %s" % paths
 
 func _current_direction() -> String:
     if direction_option == null or direction_option.item_count == 0:
@@ -1760,7 +1915,7 @@ func _insert_frame() -> void:
     var frames := _current_frame_ids()
     var index := clampi(preview_player.frame_index + 1, 0, frames.size())
     frames.insert(index, int(frame_id_spin.value))
-    _apply_current_frame_ids(frames, index, "插入动画帧")
+    _apply_current_frame_ids(frames, index)
 
 func _delete_frame() -> void:
     var frames := _current_frame_ids()
@@ -1769,7 +1924,7 @@ func _delete_frame() -> void:
         return
     var index := clampi(preview_player.frame_index, 0, frames.size() - 1)
     frames.remove_at(index)
-    _apply_current_frame_ids(frames, mini(index, frames.size() - 1), "删除动画帧")
+    _apply_current_frame_ids(frames, mini(index, frames.size() - 1))
 
 func _duplicate_frame() -> void:
     var frames := _current_frame_ids()
@@ -1777,7 +1932,7 @@ func _duplicate_frame() -> void:
         return
     var index := clampi(preview_player.frame_index, 0, frames.size() - 1)
     frames.insert(index + 1, frames[index])
-    _apply_current_frame_ids(frames, index + 1, "复制动画帧")
+    _apply_current_frame_ids(frames, index + 1)
 
 func _move_frame(delta: int) -> void:
     var frames := _current_frame_ids()
@@ -1790,14 +1945,14 @@ func _move_frame(delta: int) -> void:
     var value = frames[index]
     frames[index] = frames[target]
     frames[target] = value
-    _apply_current_frame_ids(frames, target, "移动动画帧")
+    _apply_current_frame_ids(frames, target)
 
 func _paste_frame_list() -> void:
     var parsed := _parse_int_array(DisplayServer.clipboard_get())
     if parsed.has("error") or (parsed.get("value", []) as Array).is_empty():
         _set_status("剪贴板必须是非空的逗号分隔整数帧列表.", true)
         return
-    _apply_current_frame_ids(parsed["value"] as Array, 0, "粘贴完整动画帧列表")
+    _apply_current_frame_ids(parsed["value"] as Array, 0)
 
 func _current_frame_ids() -> Array:
     var sprite := document.get_sprite(current_sprite_id)
@@ -1805,14 +1960,13 @@ func _current_frame_ids() -> Array:
     var action := _current_action()
     return ((sprite.get(direction, {}) as Dictionary).get(action, []) as Array).duplicate()
 
-func _apply_current_frame_ids(frames: Array, selected_index: int, action_name: String) -> void:
+func _apply_current_frame_ids(frames: Array, selected_index: int) -> void:
     var direction := direction_option.get_item_text(direction_option.selected)
     var action := _current_action()
     var edit_error := document.apply_sprite_edit(
         current_sprite_id,
         [direction, action],
-        frames,
-        action_name
+        frames
     )
     if edit_error != OK:
         _set_status("时间轴修改失败: %s" % document.last_error, true)
@@ -1902,22 +2056,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
     if key_event.ctrl_pressed and key_event.keycode == KEY_S:
         save()
         accept_event()
-    elif key_event.ctrl_pressed and key_event.keycode == KEY_Z and key_event.shift_pressed:
-        _redo()
-        accept_event()
-    elif key_event.ctrl_pressed and key_event.keycode == KEY_Z:
-        _undo()
-        accept_event()
-    elif key_event.ctrl_pressed and key_event.keycode == KEY_Y:
-        _redo()
-        accept_event()
 
 func _entry_key(document_kind: int, entry_id: int) -> String:
     return "%d:%d" % [document_kind, entry_id]
 
 func _set_status(message: String, is_error: bool) -> void:
     status_label.text = message
-    status_label.modulate = Color(1.0, 0.45, 0.4) if is_error else Color.WHITE
+    status_label.add_theme_color_override("font_color", PET_THEME.message_color(self, is_error))
 
 func _show_error(title: String, message: String) -> void:
     error_dialog.title = title
@@ -1927,7 +2072,7 @@ func _show_error(title: String, message: String) -> void:
 func _add_section_title(parent: VBoxContainer, text: String) -> void:
     var label := Label.new()
     label.text = text
-    label.add_theme_font_size_override("font_size", 20)
+    label.theme_type_variation = &"PetSectionTitle"
     parent.add_child(label)
 
 func _new_label(text: String) -> Label:

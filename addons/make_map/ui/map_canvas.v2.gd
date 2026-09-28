@@ -6,6 +6,8 @@ signal cell_edit_requested(layer: int, coordinate: Vector2i, value: int)
 signal coordinate_selected(coordinate: Vector2i)
 signal value_picked(value: int)
 signal view_changed(zoom: float)
+signal view_transform_changed
+signal encounter_region_drawn(rect: Rect2i)
 
 enum ToolMode {
     SELECT,
@@ -42,6 +44,12 @@ var show_npcs := true
 var show_interactives := true
 var show_grid := false
 var show_building_anchors := false
+var crop_preview := Rect2i()
+var encounter_regions: Array[Dictionary] = []
+var selected_encounter_region_index := -1
+var drawing_encounter_region := false
+var encounter_region_drag_start := Vector2i(-1, -1)
+var encounter_region_preview := Rect2i()
 var frame_highlight_layer := -1
 var frame_highlight_id := 0
 var _panning := false
@@ -56,6 +64,9 @@ func _ready() -> void:
     resized.connect(_on_resized)
 
 func set_document(new_document: MakeMapDocumentV2) -> void:
+    drawing_encounter_region = false
+    encounter_region_drag_start = Vector2i(-1, -1)
+    encounter_region_preview = Rect2i()
     if document != null and document.changed.is_connected(queue_redraw):
         document.changed.disconnect(queue_redraw)
     document = new_document
@@ -63,6 +74,24 @@ func set_document(new_document: MakeMapDocumentV2) -> void:
         document.changed.connect(queue_redraw)
         selected_coordinate = document.default_position
         call_deferred("center_on", selected_coordinate)
+    queue_redraw()
+
+func set_crop_preview(rect: Rect2i) -> void:
+    crop_preview = rect
+    queue_redraw()
+
+func set_encounter_regions(regions: Array, selected_index: int) -> void:
+    encounter_regions.clear()
+    for region in regions:
+        encounter_regions.append((region as Dictionary).duplicate(true))
+    selected_encounter_region_index = selected_index
+    queue_redraw()
+
+func begin_encounter_region_draw() -> void:
+    drawing_encounter_region = true
+    encounter_region_drag_start = Vector2i(-1, -1)
+    encounter_region_preview = Rect2i()
+    grab_focus()
     queue_redraw()
 
 func set_catalog(new_catalog: MakeMapFrameCatalogV2) -> void:
@@ -82,6 +111,7 @@ func center_on(coordinate: Vector2i) -> void:
         return
     pan_offset = size * 0.5 - document.map_anchor(coordinate) * zoom
     queue_redraw()
+    view_transform_changed.emit()
 
 func set_layer_visibility(layer_name: StringName, visible: bool) -> void:
     match layer_name:
@@ -136,7 +166,13 @@ func screen_to_coordinate(screen_position: Vector2) -> Vector2i:
     return coordinate if document.is_valid_coordinate(coordinate) else Vector2i(-1, -1)
 
 func _gui_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton:
+    if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and drawing_encounter_region:
+        drawing_encounter_region = false
+        encounter_region_preview = Rect2i()
+        encounter_region_drag_start = Vector2i(-1, -1)
+        queue_redraw()
+        accept_event()
+    elif event is InputEventMouseButton:
         _handle_mouse_button(event as InputEventMouseButton)
     elif event is InputEventMouseMotion:
         _handle_mouse_motion(event as InputEventMouseMotion)
@@ -156,6 +192,21 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
         accept_event()
         return
     if event.button_index == MOUSE_BUTTON_LEFT:
+        if drawing_encounter_region:
+            var coordinate := screen_to_coordinate(event.position)
+            if event.pressed:
+                encounter_region_drag_start = coordinate
+                encounter_region_preview = Rect2i(coordinate, Vector2i.ONE) if coordinate.x >= 0 else Rect2i()
+            elif encounter_region_drag_start.x >= 0:
+                if coordinate.x >= 0:
+                    encounter_region_preview = _encounter_rect_between(encounter_region_drag_start, coordinate)
+                    encounter_region_drawn.emit(encounter_region_preview)
+                    drawing_encounter_region = false
+                encounter_region_drag_start = Vector2i(-1, -1)
+                encounter_region_preview = Rect2i()
+            queue_redraw()
+            accept_event()
+            return
         if event.pressed:
             grab_focus()
             _last_painted_coordinate = Vector2i(-1, -1)
@@ -165,6 +216,12 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
         accept_event()
         return
     if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+        if drawing_encounter_region:
+            drawing_encounter_region = false
+            encounter_region_preview = Rect2i()
+            queue_redraw()
+            accept_event()
+            return
         _pick_value(event.position)
         accept_event()
 
@@ -172,11 +229,24 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
     if _panning:
         pan_offset += event.relative
         queue_redraw()
+        view_transform_changed.emit()
         accept_event()
         return
     if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+        if drawing_encounter_region and encounter_region_drag_start.x >= 0:
+            var coordinate := screen_to_coordinate(event.position)
+            if coordinate.x >= 0:
+                encounter_region_preview = _encounter_rect_between(encounter_region_drag_start, coordinate)
+                queue_redraw()
+            accept_event()
+            return
         _apply_pointer(event.position)
         accept_event()
+
+func _encounter_rect_between(first: Vector2i, last: Vector2i) -> Rect2i:
+    var start := Vector2i(mini(first.x, last.x), mini(first.y, last.y))
+    var end := Vector2i(maxi(first.x, last.x), maxi(first.y, last.y)) + Vector2i.ONE
+    return Rect2i(start, end - start)
 
 func _apply_pointer(screen_position: Vector2) -> void:
     var coordinate := screen_to_coordinate(screen_position)
@@ -224,6 +294,7 @@ func _zoom_at(screen_position: Vector2, requested_zoom: float) -> void:
     pan_offset = screen_position - world_under_cursor * zoom
     view_changed.emit(zoom)
     queue_redraw()
+    view_transform_changed.emit()
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, size), Color("1a1d22"))
@@ -239,7 +310,42 @@ func _draw() -> void:
     _draw_entity_markers(visible_world)
     _draw_building_anchors(visible_world)
     _draw_selected_coordinate()
+    _draw_encounter_regions()
+    _draw_crop_preview()
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_crop_preview() -> void:
+    if crop_preview.size.x <= 0 or crop_preview.size.y <= 0 or document == null or not document.is_valid():
+        return
+    var first := crop_preview.position
+    var last := crop_preview.end - Vector2i.ONE
+    if not document.is_valid_coordinate(first) or not document.is_valid_coordinate(last):
+        return
+    draw_polyline(_crop_preview_outline_points(crop_preview), Color("ffd34e"), 2.0 / zoom)
+
+func _draw_encounter_regions() -> void:
+    for index in range(encounter_regions.size()):
+        var region := encounter_regions[index]
+        var rect := Rect2i(int(region["x"]), int(region["y"]), int(region["width"]), int(region["height"]))
+        var outline := _crop_preview_outline_points(rect)
+        var color := Color("35d978") if not bool(region["enabled"]) else Color("ff9f43")
+        draw_colored_polygon(outline.slice(0, 4), Color(color, 0.16))
+        draw_polyline(outline, Color("ffffff") if index == selected_encounter_region_index else color, 2.0 / zoom)
+    if encounter_region_preview.has_area():
+        var preview_outline := _crop_preview_outline_points(encounter_region_preview)
+        draw_polyline(preview_outline, Color("ffe34e"), 2.0 / zoom)
+
+func _crop_preview_outline_points(rect: Rect2i) -> PackedVector2Array:
+    var first := rect.position
+    var last := rect.end - Vector2i.ONE
+    # 四角取保留区域外侧格子的边界, 两组边分别平行于地图X轴和Y轴.
+    return PackedVector2Array([
+        document.map_anchor(Vector2i(first.x, first.y)) + Vector2(-TILE_HALF_SIZE.x, 0),
+        document.map_anchor(Vector2i(last.x, first.y)) + Vector2(0, -TILE_HALF_SIZE.y),
+        document.map_anchor(Vector2i(last.x, last.y)) + Vector2(TILE_HALF_SIZE.x, 0),
+        document.map_anchor(Vector2i(first.x, last.y)) + Vector2(0, TILE_HALF_SIZE.y),
+        document.map_anchor(Vector2i(first.x, first.y)) + Vector2(-TILE_HALF_SIZE.x, 0),
+    ])
 
 # 原版先绘制地面, 再绘制地图物件, 最后按逆序绘制同优先级的动态实体.
 func _draw_ground(visible_world: Rect2, coordinate_bounds: Rect2i) -> void:
@@ -279,11 +385,29 @@ func _draw_visible_entity_group(group: StringName, visible_world: Rect2) -> void
     var entities := document.get_entities(group)
     for entity_index in range(entities.size() - 1, -1, -1):
         var entity := entities[entity_index] as Dictionary
+        var raw_visual = entity.get("visual", {})
+        if group == &"npcs" and raw_visual is Dictionary and str((raw_visual as Dictionary).get("type", "")) in ["pet", "character"]:
+            var npc_coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
+            if document.is_valid_coordinate(npc_coordinate):
+                _draw_resource_npc(raw_visual as Dictionary, document.map_anchor(npc_coordinate), visible_world, 0.45 if not bool(entity.get("published", true)) else 1.0)
+            continue
         var frame_id := _entity_preview_frame_id(entity)
         if frame_id > 0:
             var coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
             if document.is_valid_coordinate(coordinate):
-                _draw_frame(frame_id, document.map_anchor(coordinate), visible_world)
+                _draw_frame(frame_id, document.map_anchor(coordinate), visible_world, 0.45 if group == &"npcs" and not bool(entity.get("published", true)) else 1.0)
+
+func _draw_resource_npc(visual: Dictionary, anchor: Vector2, visible_world: Rect2, alpha: float) -> void:
+    var resolved := SaMapNpcResourceV2.resolve(visual)
+    if resolved.has("error"):
+        _draw_missing_resource(anchor)
+        return
+    var ids := resolved["frames"] as Array
+    var frame := (resolved["frame_by_id"] as Dictionary)[int(ids[0])] as TexturePackerFrame
+    var region := frame.region
+    var target_rect := Rect2(anchor - frame.anchor_position, region.size)
+    if target_rect.intersects(visible_world):
+        draw_texture_rect_region(resolved["atlas"] as Texture2D, target_rect, region, Color(1, 1, 1, alpha))
 
 func _entity_preview_frame_id(entity: Dictionary) -> int:
     var raw_visual = entity.get("visual")
@@ -302,7 +426,7 @@ func _entity_preview_frame_id(entity: Dictionary) -> int:
     var raw_frames = (raw_actions[action_index] as Dictionary).get("frames")
     return int(raw_frames[0]) if raw_frames is Array and not raw_frames.is_empty() else 0
 
-func _draw_frame(frame_id: int, anchor: Vector2, visible_world: Rect2) -> void:
+func _draw_frame(frame_id: int, anchor: Vector2, visible_world: Rect2, alpha: float = 1.0) -> void:
     if frame_id <= 0:
         return
     var metadata := catalog.get_frame(frame_id, false)
@@ -317,7 +441,7 @@ func _draw_frame(frame_id: int, anchor: Vector2, visible_world: Rect2) -> void:
     if frame.is_empty():
         _draw_missing_resource(anchor)
         return
-    draw_texture_rect_region(frame["texture"] as Texture2D, target_rect, region)
+    draw_texture_rect_region(frame["texture"] as Texture2D, target_rect, region, Color(1, 1, 1, alpha))
 
 func _draw_missing_resource(anchor: Vector2) -> void:
     var points := PackedVector2Array([
@@ -398,13 +522,14 @@ func _draw_entity_markers(visible_world: Rect2) -> void:
 func _draw_entity_group_markers(group: StringName, color: Color, visible_world: Rect2, radius: float) -> void:
     for raw_entity in document.get_entities(group):
         var entity := raw_entity as Dictionary
+        var marker_color := Color(color, 0.45) if group == &"npcs" and not bool(entity.get("published", true)) else color
         var coordinate := Vector2i(int(entity.get("x", -1)), int(entity.get("y", -1)))
         if not document.is_valid_coordinate(coordinate):
             continue
         var anchor := document.map_anchor(coordinate)
         if visible_world.has_point(anchor):
-            draw_circle(anchor, radius / zoom, color)
-            draw_circle(anchor, maxi(2.0, radius * 0.35) / zoom, Color("20242b"))
+            draw_circle(anchor, radius / zoom, marker_color)
+            draw_circle(anchor, maxi(2.0, radius * 0.35) / zoom, Color(Color("20242b"), marker_color.a))
 
 func _draw_building_anchors(visible_world: Rect2) -> void:
     if not show_building_anchors:

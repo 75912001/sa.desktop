@@ -3,9 +3,28 @@ class_name MakeCharacterSaveTransaction
 extends RefCounted
 
 const TRANSACTION_ROOT := "user://make_character_transaction"
+const CLIENT_CHARACTER_PATH := "res://config/character.yaml"
+const CLIENT_SPRITE_PATH := "res://config/character.sprite.yaml"
+const SERVER_CHARACTER_PATH := "res://../server/config/character.yaml"
+const SERVER_SPRITE_PATH := "res://../server/config/character.sprite.yaml"
 
 var last_error := ""
 var last_warnings: Array[String] = []
+var _runtime_fingerprints: Dictionary = {}
+
+func runtime_paths() -> Array[String]:
+    return [
+        CLIENT_CHARACTER_PATH,
+        CLIENT_SPRITE_PATH,
+        SERVER_CHARACTER_PATH,
+        SERVER_SPRITE_PATH,
+    ]
+
+func capture_runtime_targets(paths: Array = []) -> void:
+    _runtime_fingerprints.clear()
+    for path in (runtime_paths() if paths.is_empty() else paths):
+        var absolute := ProjectSettings.globalize_path(str(path)).simplify_path()
+        _runtime_fingerprints[absolute] = _fingerprint(absolute)
 
 func save(
     document: MakeCharacterEditorDocument,
@@ -100,6 +119,91 @@ func save(
         return _fail("提交后接受内存状态失败: %s" % document.last_error, accept_error)
     last_error = ""
     return OK
+
+func sync_runtime(
+    document: MakeCharacterEditorDocument,
+    asset_catalog: MakeCharacterAssetCatalog,
+    override_paths: Array = []
+) -> Error:
+    if document == null or asset_catalog == null:
+        return _fail("角色编辑文档或资源目录为空.", ERR_UNCONFIGURED)
+    if document.is_dirty():
+        return _fail("角色RAW存在未保存修改. 请先保存RAW再同步C/S.", ERR_BUSY)
+    if document.has_external_change():
+        return _fail("角色RAW已被外部修改, 请重新加载后再同步.", ERR_FILE_ALREADY_IN_USE)
+    var validation := MakeCharacterValidator.new().validate(document, asset_catalog)
+    var validation_errors := validation["errors"] as Array[String]
+    last_warnings.assign(validation["warnings"])
+    if not validation_errors.is_empty():
+        return _fail(
+            "配置校验失败, 共%d项:\n%s" % [
+                validation_errors.size(), "\n".join(validation_errors),
+            ],
+            ERR_INVALID_DATA
+        )
+    var rendered := render_runtime_outputs(document, override_paths)
+    if rendered.has("error"):
+        return _fail(str(rendered["error"]), ERR_INVALID_DATA)
+    for output in rendered["outputs"] as Array:
+        var output_path := ProjectSettings.globalize_path(str(output["path"])).simplify_path()
+        if _runtime_fingerprints.has(output_path) \
+            and str(_runtime_fingerprints[output_path]) != _fingerprint(output_path):
+            return _fail(
+                "角色运行配置已被外部修改, 请重新加载后再同步: %s" % output_path,
+                ERR_FILE_ALREADY_IN_USE
+            )
+
+    var transaction_dir := _new_transaction_dir()
+    if transaction_dir.is_empty():
+        return _fail("无法创建角色运行配置同步暂存目录.", ERR_CANT_CREATE)
+    var staged_character := transaction_dir.path_join("character.yaml")
+    var staged_sprite := transaction_dir.path_join("character.sprite.yaml")
+    var outputs := rendered["outputs"] as Array
+    var write_error := _write_text(staged_character, str(outputs[0]["text"]))
+    if write_error == OK:
+        write_error = _write_text(staged_sprite, str(outputs[1]["text"]))
+    if write_error != OK:
+        _remove_transaction_dir(transaction_dir)
+        return write_error
+    var entries: Array[Dictionary] = []
+    for index in range(outputs.size()):
+        var target := ProjectSettings.globalize_path(str(outputs[index]["path"])).simplify_path()
+        entries.append({
+            "source": staged_character if index % 2 == 0 else staged_sprite,
+            "target": target,
+            "expected_fingerprint": _fingerprint(target),
+        })
+    var commit_error := _commit_files(entries, transaction_dir.path_join("backup"))
+    _remove_transaction_dir(transaction_dir)
+    if commit_error != OK:
+        return commit_error
+    capture_runtime_targets(override_paths)
+    last_error = ""
+    return OK
+
+func render_runtime_outputs(
+    document: MakeCharacterEditorDocument,
+    override_paths: Array = []
+) -> Dictionary:
+    if document == null:
+        return {"error": "角色编辑文档为空."}
+    var character_render := document.character_yaml.render()
+    if character_render.has("error"):
+        return {"error": character_render["error"]}
+    var sprite_render := document.sprite_yaml.render()
+    if sprite_render.has("error"):
+        return {"error": sprite_render["error"]}
+    var paths: Array = runtime_paths()
+    if not override_paths.is_empty():
+        if override_paths.size() != 4:
+            return {"error": "角色运行配置覆盖路径必须包含client/server各两个目标."}
+        paths = override_paths.duplicate()
+    return {"outputs": [
+        {"path": paths[0], "text": str(character_render["text"])},
+        {"path": paths[1], "text": str(sprite_render["text"])},
+        {"path": paths[2], "text": str(character_render["text"])},
+        {"path": paths[3], "text": str(sprite_render["text"])},
+    ]}
 
 func _commit_files(entries: Array[Dictionary], backup_dir: String) -> Error:
     var make_error := DirAccess.make_dir_recursive_absolute(backup_dir)
@@ -196,6 +300,9 @@ func _write_text(path: String, content: String) -> Error:
     output.store_string(content)
     output.close()
     return OK
+
+func _fingerprint(path: String) -> String:
+    return FileAccess.get_sha256(path) if FileAccess.file_exists(path) else "<missing>"
 
 func _fail(message: String, error: Error) -> Error:
     last_error = message

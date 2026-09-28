@@ -5,65 +5,99 @@ extends RefCounted
 var last_error := ""
 var last_warning := ""
 var last_output_sha256 := ""
-var last_accessory_output_sha256 := ""
+var last_client_output_sha256 := ""
 
 # 保存和导出先完整校验和重解析, 再在各目标的同目录准备全部候选.
 # 原文件改名为事务备份后才提交候选; 提交失败显式回滚, 回滚失败保留备份并报告路径.
-func save(catalog: MakeArmorCatalog) -> Error:
+func save(catalog: MakeArmorCatalog, paths := {}) -> Error:
     last_error = ""
     last_warning = ""
     if catalog == null or catalog.file_path.is_empty():
         return _fail("装备目录尚未从文件加载.", ERR_UNCONFIGURED)
     if catalog.has_external_change():
         return _fail("装备目录已被外部修改, 请重新加载后再保存.", ERR_FILE_ALREADY_IN_USE)
-    if not catalog.is_dirty():
+    if not catalog.is_dirty() and paths.is_empty():
         return OK
-    var rendered := catalog.render()
-    if rendered.has("error"):
-        return _fail(str(rendered["error"]), ERR_INVALID_DATA)
     var publication_errors := MakeArmorRuntime.new().validate_published(catalog)
     if not publication_errors.is_empty():
         return _fail("已发布装备未通过校验:\n" + "\n".join(publication_errors), ERR_INVALID_DATA)
-    var images := MakeArmorPreviews.new().validate_all(catalog)
+    var images := MakeArmorPreviews.new().validate_published_references(catalog)
     if images.has("error"):
         return _fail(str(images["error"]), ERR_INVALID_DATA)
-    var text := str(rendered["text"])
-    var error := _commit_outputs(catalog, [{"target": catalog.file_path, "text": text, "data": catalog.data}])
+    if paths.is_empty() and catalog.get_source_paths().has("legacy"):
+        var legacy_rendered := catalog.render()
+        if legacy_rendered.has("error"):
+            return _fail(str(legacy_rendered["error"]), ERR_INVALID_DATA)
+        var legacy_text := str(legacy_rendered["text"])
+        var legacy_error := _commit_outputs(catalog, [{
+            "target": catalog.file_path, "text": legacy_text, "data": catalog.data,
+        }])
+        if legacy_error == OK:
+            catalog.accept_saved(legacy_text)
+        return legacy_error
+    var target_paths: Dictionary = paths if not paths.is_empty() else catalog.get_source_paths()
+    var rendered := catalog.render_files(target_paths)
+    if rendered.has("error"):
+        return _fail(str(rendered["error"]), ERR_INVALID_DATA)
+    var outputs: Array[Dictionary] = []
+    var text_by_source: Dictionary = {}
+    var paths_by_source: Dictionary = {}
+    for source_key in ["meta"] + MakeArmorSchema.ARMOR_TYPE_ORDER:
+        var entry: Dictionary = rendered["outputs"][source_key]
+        outputs.append(entry)
+        text_by_source[source_key] = str(entry["text"])
+        paths_by_source[source_key] = str(entry["target"])
+    var error := _commit_outputs(catalog, outputs)
     if error == OK:
-        catalog.accept_saved(text)
+        catalog.accept_saved_files(text_by_source, paths_by_source)
     return error
 
-func export_runtime(catalog: MakeArmorCatalog, output_path := MakeArmorRuntime.DEFAULT_OUTPUT_PATH, accessory_output_path := MakeArmorRuntime.DEFAULT_ACCESSORY_OUTPUT_PATH) -> Error:
+func export_runtime(
+    catalog: MakeArmorCatalog,
+    server_output_directory := MakeArmorSchema.SERVER_RUNTIME_DIRECTORY,
+    client_output_directory := MakeArmorSchema.CLIENT_RUNTIME_DIRECTORY,
+) -> Error:
     last_error = ""
     last_warning = ""
     last_output_sha256 = ""
-    last_accessory_output_sha256 = ""
+    last_client_output_sha256 = ""
     if catalog == null or catalog.file_path.is_empty():
         return _fail("装备目录尚未从文件加载.", ERR_UNCONFIGURED)
     if catalog.is_dirty():
-        return _fail("装备目录有未保存修改, 请先保存目录再导出.", ERR_BUSY)
+        return _fail("装备目录有未保存修改, 请先保存RAW再导出.", ERR_BUSY)
     if catalog.has_external_change():
         return _fail("装备目录已被外部修改, 请重新加载后再导出.", ERR_FILE_ALREADY_IN_USE)
-    var paths := [output_path, accessory_output_path]
-    var seen_paths := {catalog.file_path.replace("\\", "/").simplify_path().to_lower(): true}
+    var runtime := MakeArmorRuntime.new()
+    var seen_paths: Dictionary = {}
+    for source_path in catalog.get_source_paths().values():
+        seen_paths[str(source_path).replace("\\", "/").simplify_path().to_lower()] = true
     var outputs: Array[Dictionary] = []
-    for index in range(paths.size()):
-        var target := ProjectSettings.globalize_path(str(paths[index])).simplify_path()
-        var normalized := target.replace("\\", "/").to_lower()
-        if seen_paths.has(normalized):
-            return _fail("装备导出目标不能重复或覆盖源目录文件.", ERR_INVALID_PARAMETER)
-        seen_paths[normalized] = true
-        var rendered := MakeArmorRuntime.new().render(catalog, index == 1)
-        if rendered.has("error"):
-            return _fail(str(rendered["error"]), ERR_INVALID_DATA)
-        outputs.append({"target": target, "text": rendered["text"], "data": rendered["data"]})
+    var text_by_target := {MakeArmorSchema.TARGET_SERVER: "", MakeArmorSchema.TARGET_CLIENT: ""}
+    for target_definition in [
+        [MakeArmorSchema.TARGET_SERVER, server_output_directory],
+        [MakeArmorSchema.TARGET_CLIENT, client_output_directory],
+    ]:
+        var output_target := str(target_definition[0])
+        var output_directory := str(target_definition[1])
+        for armor_type in MakeArmorSchema.RUNTIME_TYPE_ORDER:
+            var runtime_result: Dictionary = runtime.render(catalog, armor_type, output_target)
+            if runtime_result.has("error"):
+                return _fail(str(runtime_result["error"]), ERR_INVALID_DATA)
+            var target_path := output_directory.path_join(MakeArmorSchema.runtime_file_name(armor_type))
+            var target := ProjectSettings.globalize_path(target_path).simplify_path()
+            var normalized := target.replace("\\", "/").to_lower()
+            if seen_paths.has(normalized):
+                return _fail("装备导出目标不能重复或覆盖源目录文件.", ERR_INVALID_PARAMETER)
+            seen_paths[normalized] = true
+            outputs.append({"target": target, "text": runtime_result["text"], "data": runtime_result["data"]})
+            text_by_target[output_target] += str(runtime_result["text"])
     var error := _commit_outputs(catalog, outputs)
     if error == OK:
-        last_output_sha256 = str(outputs[0]["text"]).sha256_text()
-        last_accessory_output_sha256 = str(outputs[1]["text"]).sha256_text()
+        last_output_sha256 = str(text_by_target[MakeArmorSchema.TARGET_SERVER]).sha256_text()
+        last_client_output_sha256 = str(text_by_target[MakeArmorSchema.TARGET_CLIENT]).sha256_text()
     return error
 
-# 两份运行配置全部暂存成功后才替换目标. 任一步失败都会回滚已替换文件, 避免首饰同时残留在旧分组.
+# server/client 共十四份运行配置全部暂存成功后才替换目标. 任一步失败都会回滚已替换文件, 避免双版本部分更新.
 func _commit_outputs(catalog: MakeArmorCatalog, outputs: Array[Dictionary]) -> Error:
     var suffix := ".make_armor_%d" % Time.get_ticks_usec()
     for entry in outputs:

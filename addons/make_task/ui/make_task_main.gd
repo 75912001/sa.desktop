@@ -5,6 +5,7 @@ extends Control
 const TaskCatalogScript := preload("res://addons/make_task/model/task_catalog.gd")
 const RuntimeEditorScript := preload("res://addons/make_task/ui/runtime_editor.gd")
 const RemovalHistoryScript := preload("res://addons/make_task/model/removal_history.gd")
+const SET_THEME := preload("res://addons/make_set/make_set_theme.gd")
 const DEFAULT_TASK_PATH := "res://../server/docs/任务/task.yaml"
 const MAX_RECORDS_PER_GROUP := 12
 
@@ -25,10 +26,14 @@ var runtime_editor: MakeTaskRuntimeEditor
 var _interface_built := false
 var _catalog_loaded := false
 var _saved_runtime_tasks: Array = []
+var _original_tab_index := -1
+var _ui_scale := 1.0
 
 func _ready() -> void:
     size_flags_horizontal = Control.SIZE_EXPAND_FILL
     size_flags_vertical = Control.SIZE_EXPAND_FILL
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _ui_scale = SET_THEME.apply(self)
     if not _interface_built:
         _build_interface()
 
@@ -45,6 +50,10 @@ func shutdown_editor() -> void:
     runtime_editor.stop_bgm_preview()
 
 func load_catalog(path: String = DEFAULT_TASK_PATH) -> Error:
+    runtime_editor.tabs.set_tab_tooltip(
+        _original_tab_index,
+        "资料加载路径:\n%s" % ProjectSettings.globalize_path(path).simplify_path()
+    )
     var error := catalog.load_from_path(path)
     var message := catalog.last_error
     if error == OK:
@@ -70,31 +79,61 @@ func load_catalog(path: String = DEFAULT_TASK_PATH) -> Error:
 
 func _build_interface() -> void:
     _interface_built = true
+    var background := PanelContainer.new()
+    background.name = "TaskBackground"
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.theme_type_variation = &"SetRootPanel"
+    add_child(background)
+
+    var page_margin := MarginContainer.new()
+    for side in ["left", "top", "right", "bottom"]:
+        page_margin.add_theme_constant_override("margin_" + side, roundi(12 * _ui_scale))
+    background.add_child(page_margin)
+
     var page := VBoxContainer.new()
-    page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 6)
-    add_child(page)
+    page.add_theme_constant_override("separation", roundi(10 * _ui_scale))
+    page_margin.add_child(page)
 
     runtime_editor = RuntimeEditorScript.new() as MakeTaskRuntimeEditor
+    # 运行编辑器会创建独立弹窗, 显式传递主题可保证弹窗与主屏使用同一套样式.
+    runtime_editor.theme = theme
     runtime_editor.saved_tasks_changed.connect(_on_saved_tasks_changed)
     page.add_child(runtime_editor)
-    var original_page := VBoxContainer.new()
+    var original_page := MarginContainer.new()
     original_page.name = "原版资料"
     original_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     original_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    for side in ["left", "top", "right", "bottom"]:
+        original_page.add_theme_constant_override("margin_" + side, roundi(8 * _ui_scale))
     runtime_editor.tabs.add_child(original_page)
+    _original_tab_index = runtime_editor.tabs.get_tab_count() - 1
+    runtime_editor.tabs.set_tab_tooltip(
+        _original_tab_index,
+        "资料加载路径:\n%s" % ProjectSettings.globalize_path(DEFAULT_TASK_PATH).simplify_path()
+    )
 
+    var original_content := VBoxContainer.new()
+    original_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    original_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    original_content.add_theme_constant_override("separation", roundi(8 * _ui_scale))
+    original_page.add_child(original_content)
+
+    var header_panel := PanelContainer.new()
+    header_panel.theme_type_variation = &"SetFilterPanel"
+    original_content.add_child(header_panel)
     var header := HBoxContainer.new()
-    original_page.add_child(header)
+    header.add_theme_constant_override("separation", roundi(8 * _ui_scale))
+    header_panel.add_child(header)
     var title := Label.new()
     title.text = "原版资料(只读)"
-    title.add_theme_font_size_override("font_size", 20)
+    title.theme_type_variation = &"SetPaneTitle"
     header.add_child(title)
     summary_label = Label.new()
     summary_label.text = "尚未加载任务资料"
     summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    summary_label.theme_type_variation = &"SetMutedLabel"
     header.add_child(summary_label)
     var reload_button := Button.new()
     reload_button.text = "重新加载"
@@ -105,12 +144,16 @@ func _build_interface() -> void:
     workspace_split = HSplitContainer.new()
     workspace_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     workspace_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    original_page.add_child(workspace_split)
+    original_content.add_child(workspace_split)
 
+    var tree_surface := PanelContainer.new()
+    tree_surface.custom_minimum_size.x = roundi(360 * _ui_scale)
+    tree_surface.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    tree_surface.theme_type_variation = &"SetPanePanel"
+    workspace_split.add_child(tree_surface)
     var tree_panel := VBoxContainer.new()
-    tree_panel.custom_minimum_size.x = 360
-    tree_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    workspace_split.add_child(tree_panel)
+    tree_panel.add_theme_constant_override("separation", roundi(8 * _ui_scale))
+    tree_surface.add_child(tree_panel)
     search_edit = LineEdit.new()
     search_edit.placeholder_text = "搜索版本、任务、阶段、类型或原始job id"
     search_edit.clear_button_enabled = true
@@ -122,6 +165,7 @@ func _build_interface() -> void:
     task_tree.allow_reselect = true
     task_tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     task_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    task_tree.theme_type_variation = &"SetListTree"
     task_tree.item_selected.connect(_on_tree_item_selected)
     tree_panel.add_child(task_tree)
 
@@ -132,26 +176,33 @@ func _build_interface() -> void:
     var detail_panel := _create_text_panel("任务配置")
     detail_panel.custom_minimum_size.x = 340
     content_split.add_child(detail_panel)
-    detail_title = detail_panel.get_child(0) as Label
-    detail_text = detail_panel.get_child(1) as RichTextLabel
+    var detail_content := detail_panel.get_child(0) as VBoxContainer
+    detail_title = detail_content.get_child(0) as Label
+    detail_text = detail_content.get_child(1) as RichTextLabel
     var evidence_panel := _create_text_panel("原版证据")
     evidence_panel.custom_minimum_size.x = 480
     content_split.add_child(evidence_panel)
-    evidence_title = evidence_panel.get_child(0) as Label
-    evidence_text = evidence_panel.get_child(1) as RichTextLabel
+    var evidence_content := evidence_panel.get_child(0) as VBoxContainer
+    evidence_title = evidence_content.get_child(0) as Label
+    evidence_text = evidence_content.get_child(1) as RichTextLabel
 
     status_label = Label.new()
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    original_page.add_child(status_label)
+    status_label.theme_type_variation = &"SetMutedLabel"
+    original_content.add_child(status_label)
 
-func _create_text_panel(title: String) -> VBoxContainer:
-    var panel := VBoxContainer.new()
+func _create_text_panel(title: String) -> PanelContainer:
+    var panel := PanelContainer.new()
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    panel.theme_type_variation = &"SetPanePanel"
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", roundi(8 * _ui_scale))
+    panel.add_child(content)
     var heading := Label.new()
     heading.text = title
-    heading.add_theme_font_size_override("font_size", 18)
-    panel.add_child(heading)
+    heading.theme_type_variation = &"SetPaneTitle"
+    content.add_child(heading)
     var body := RichTextLabel.new()
     body.bbcode_enabled = false
     body.fit_content = false
@@ -159,7 +210,8 @@ func _create_text_panel(title: String) -> VBoxContainer:
     body.selection_enabled = true
     body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    panel.add_child(body)
+    body.add_theme_color_override("default_color", theme.get_color("font_color", "Label"))
+    content.add_child(body)
     return panel
 
 # 运行任务 ID 自动分配, 不能用数字后缀猜测原版任务. 首次按完整名称匹配,
@@ -481,4 +533,7 @@ func _repeat_label(mode: String) -> String:
 
 func _set_status(message: String, is_error: bool = false) -> void:
     status_label.text = message
-    status_label.modulate = Color("ff6b7a") if is_error else Color("b9c3d4")
+    status_label.add_theme_color_override(
+        "font_color",
+        theme.get_color("font_color", "SetDangerButton") if is_error else theme.get_color("font_color", "SetMutedLabel")
+    )

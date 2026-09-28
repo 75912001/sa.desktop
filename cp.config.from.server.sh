@@ -6,21 +6,16 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_ROOT"
 
 SERVER_CONFIG_DIR="${SERVER_CONFIG_DIR:-D:/src/github.com/sa.project/server/config}"
+# 这里只列允许从 server 原样复制的共享配置.
+# 编辑器按 C/S 分别导出的角色、技能、商店、武器、装备、敌群和宠物配置不进入同步清单,
+# 即使当前两端内容相同也不能复制, 避免覆盖客户端专属字段或记录.
 SYNC_CONFIG_FILES=(
-	character.yaml
-	character.sprite.yaml
-	skill.yaml
 	common.sprite.yaml
 	exp.yaml
 	information.yaml
 	item.yaml
-	item.weapon.yaml
-	item.accessory.yaml
-	pet.sprite.yaml
-	pet.yaml
-	enemy.group.yaml
-	reward.yaml
-	task.yaml
+	道具.素材.yaml
+	item.currency.yaml
 )
 SELECTED_CONFIG_FILES=()
 

@@ -34,5 +34,5 @@ func _get_plugin_icon() -> Texture2D:
 
 func _get_unsaved_status(_for_scene: String) -> String:
     if main_screen != null and main_screen.has_unsaved_changes():
-        return "装备编辑器中的 item.armor.catalog.yaml 有未保存修改."
+        return "装备编辑器中的 config.raw 装备 YAML 有未保存修改."
     return ""

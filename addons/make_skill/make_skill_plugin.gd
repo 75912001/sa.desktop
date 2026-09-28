@@ -28,12 +28,9 @@ func _make_visible(visible: bool) -> void:
 func _get_plugin_name() -> String:
     return "技能"
 
-func _get_plugin_icon() -> Texture2D:
-    return EditorInterface.get_editor_theme().get_icon("Script", "EditorIcons")
-
 func _get_unsaved_status(_for_scene: String) -> String:
     if main_screen != null and main_screen.has_unsaved_changes():
-        return "技能编辑器中的skill.catalog.yaml或skill.yaml有未保存修改."
+        return "技能编辑器中的config.raw/技能.yaml有未保存修改."
     return ""
 
 func _save_external_data() -> void:

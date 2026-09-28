@@ -4,11 +4,12 @@ package account;
 option go_package = "server/proto/pb;pb";
 
 import "record.proto";
+import "asset.proto";
 
 // EquipmentType 表示装备穿戴部位.
-// Unknow 仅作为 proto3 默认值和未初始化占位, Max 仅作为枚举边界.
+// Unspecified 仅作为 proto3 默认值和未初始化占位, Max 仅作为枚举边界.
 enum EquipmentType {
-  EquipmentType_Unknow = 0; // 未知装备部位, proto3 默认值
+  EquipmentType_Unspecified = 0; // 未知装备部位, proto3 默认值
   EquipmentType_Accessory1 = 1; // 首饰位1
   EquipmentType_Helmet = 2; // 头盔
   EquipmentType_Accessory2 = 3; // 首饰位2
@@ -21,10 +22,10 @@ enum EquipmentType {
   EquipmentType_Max = 10; // 装备部位枚举边界, 不作为业务值存储
 }
 
-// AccessoryType 表示首饰类别, 数值沿用原版 ITEM_TYPE.
+// AccessoryType 表示首饰类别
 // 六类首饰共用两个首饰位, 同时穿戴时类别必须不同; 0和Max不作为业务值.
 enum AccessoryType {
-  AccessoryType_Unknow = 0; // 未初始化或尚未确认的首饰类型, 不能发布或穿戴
+  AccessoryType_Unspecified = 0; // 未初始化或尚未确认的首饰类型, 不能发布或穿戴
   AccessoryType_Bracelet = 8; // 手环
   AccessoryType_Musical = 9; // 乐器
   AccessoryType_Necklace = 10; // 项链
@@ -38,42 +39,52 @@ enum AccessoryType {
 message EquipmentRecord {
   uint64 uuid = 1; // 装备 UUID, 在所属 AccountRecord.aid 作用域内唯一
   uint32 asset_id = 2; // 装备资产 ID, 对应装备配置 ID
-  map<int32, int64> record_base_map = 10; // 装备基础数值表, key 使用 EquipmentRecordBase; 15项随机属性即使固化为0也必须完整保存
+  map<int32, int64> record_base_map = 10; // 装备基础属性表, key 使用 EquipmentRecordAttribute; 仅保存非0值, 缺失的已知key按0处理
+  map<int32, int64> record_modifier_map = 11; // 装备附加属性修正表, key 使用 EquipmentRecordAttribute; 仅保存非0值, 缺失的已知key按0处理
+  uint32 additional_skill_id = 20; // 配置表之外后期添加的唯一技能 ID, 0表示没有附加技能
+  EquipmentElementAttribute element_attribute = 21; // 装备元素属性, 未设置表示没有元素属性
   map<int32, RecordPrimary> record_map = 1000; // 装备扩展记录表, key 使用 EquipmentRecordPrimary
 }
 
-// EquipmentRecordBase 定义 record_base_map 的基础数值类型.
-enum EquipmentRecordBase {
-  EquipmentRecordBase_Unknow = 0; // 未知基础数值类型, proto3 默认值
-  EquipmentRecordBase_AttackModifier = 1; // 攻击力修正
-  EquipmentRecordBase_DefenceModifier = 2; // 防御力修正
-  EquipmentRecordBase_QuickModifier = 3; // 敏捷修正
-  EquipmentRecordBase_MaxHPModifier = 4; // 最大生命值修正
-  EquipmentRecordBase_MaxMPModifier = 5; // 最大魔法值修正
-  EquipmentRecordBase_LuckModifier = 6; // 运气修正
-  EquipmentRecordBase_CharmModifier = 7; // 魅力修正
-  EquipmentRecordBase_AvoidModifier = 8; // 闪避修正
-  EquipmentRecordBase_PoisonResistanceModifier = 9; // 毒抗性修正
-  EquipmentRecordBase_ParalysisResistanceModifier = 10; // 麻痹抗性修正
-  EquipmentRecordBase_SleepResistanceModifier = 11; // 睡眠抗性修正
-  EquipmentRecordBase_StoneResistanceModifier = 12; // 石化抗性修正
-  EquipmentRecordBase_DrunkResistanceModifier = 13; // 酒醉抗性修正
-  EquipmentRecordBase_ConfusionResistanceModifier = 14; // 混乱抗性修正
-  EquipmentRecordBase_CriticalModifier = 15; // 暴击修正
-  EquipmentRecordBase_DamagePercent = 10000; // 伤害百分比
-  EquipmentRecordBase_CritRate = 10001; // 暴击率
-  EquipmentRecordBase_CritDamageBonusRate = 10002; // 暴击伤害加成率
+// EquipmentElementAttribute 保存装备实例的一条元素属性.
+message EquipmentElementAttribute {
+  AssetElemental element = 1; // 元素类型, 仅允许地、水、火、风
+  uint32 value = 2; // 元素百分比值, 原版范围1-100
+}
+
+// EquipmentRecordAttribute 定义装备实例的数值属性类型.
+enum EquipmentRecordAttribute {
+  EquipmentRecordAttribute_Unspecified = 0; // 未知属性类型, proto3 默认值
+  EquipmentRecordAttribute_Attack = 1; // 攻击力属性
+  EquipmentRecordAttribute_Defence = 2; // 防御力属性
+  EquipmentRecordAttribute_Quick = 3; // 敏捷属性
+  EquipmentRecordAttribute_MaxHP = 4; // 最大生命值属性
+  EquipmentRecordAttribute_MaxMP = 5; // 最大魔法值属性
+  EquipmentRecordAttribute_Luck = 6; // 运气属性
+  EquipmentRecordAttribute_Charm = 7; // 魅力属性
+  EquipmentRecordAttribute_Avoid = 8; // 闪避属性
+  EquipmentRecordAttribute_Critical = 15; // 暴击属性
+  EquipmentRecordAttribute_Counter = 16; // 反击属性
+  EquipmentRecordAttribute_DamageBonusPercent = 17; // 伤害加成百分比属性
+  EquipmentRecordAttribute_CritDamageBonusPercent = 18; // 暴击伤害加成百分比属性
+
+  EquipmentRecordAttribute_PoisonResistance = 100; // 毒抗性属性
+  EquipmentRecordAttribute_ParalysisResistance = 101; // 麻痹抗性属性
+  EquipmentRecordAttribute_SleepResistance = 102; // 睡眠抗性属性
+  EquipmentRecordAttribute_StoneResistance = 103; // 石化抗性属性
+  EquipmentRecordAttribute_DrunkResistance = 104; // 酒醉抗性属性
+  EquipmentRecordAttribute_ConfusionResistance = 105; // 混乱抗性属性
 }
 
 // EquipmentRecordPrimary 定义 record_map 的一级扩展记录类型.
 enum EquipmentRecordPrimary {
-  EquipmentRecordPrimary_Unknow = 0; // 未知一级记录类型, proto3 默认值
+  EquipmentRecordPrimary_Unspecified = 0; // 未知一级记录类型, proto3 默认值
   EquipmentRecordPrimary_Slot = 1; // 装备槽位记录
 }
 
 // EquipmentRecordSecondary 定义装备一级记录下的二级扩展记录类型.
 enum EquipmentRecordSecondary {
-  EquipmentRecordSecondary_Unknow = 0; // 未知二级记录类型, proto3 默认值
+  EquipmentRecordSecondary_Unspecified = 0; // 未知二级记录类型, proto3 默认值
   EquipmentRecordSecondary_Slot_Data = 1; // 装备槽位数据记录
 }
 

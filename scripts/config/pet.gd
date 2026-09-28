@@ -3,7 +3,7 @@ extends RefCounted
 
 # 统一读取 config/pet.yaml 的宠物配置.
 # 这个类使用 Godot YAML 插件解析 YAML, 只加载 pet.<系别>[] 中的宠物主体数据.
-# 技能定义由 ConfigSkill 读取 config/skill.yaml, 本类只保存每个宠物的技能槽位 ID.
+# 技能定义由 ConfigSkill 读取 config/技能.yaml, 本类只保存每个宠物的技能槽位 ID.
 # pet.<系别>[] 中的条目会被转换为 Entry, 调用方通过 get_by_id(id) 取得结构化字段, 不需要再手动从 Dictionary 里猜 key.
 
 # 宠物某个方向和动作组合下的播放缓存, 数据来自 config/pet.sprite.yaml.
@@ -22,33 +22,6 @@ class PlayInfo extends RefCounted:
     var attack_impact_frame_numbers: Array[int] = []
     var attack_impact_sound_ids: Array[int] = []
 
-# 宠物原始属性配置.
-# 字段直接对应 config/pet.yaml 的 attribute 段, 保存 pet_growth_8_0.csv 的抗性和暴击/反击原始整数值.
-class AttributeEntry extends RefCounted:
-    var poison_resist: int
-    var paralysis_resist: int
-    var sleep_resist: int
-    var stone_resist: int
-    var drunk_resist: int
-    var confusion_resist: int
-    var critical: int
-    var counter: int
-
-# 图鉴直接展示的面板四维, 客户端只解析服务端预计算整数, 不包含成长算法.
-class PanelAttributeEntry extends RefCounted:
-    var hp: int
-    var attack: int
-    var defense: int
-    var agility: int
-
-class PanelReferenceEntry extends RefCounted:
-    var level1_common_average: PanelAttributeEntry
-    var level1_mythic_average: PanelAttributeEntry
-    var level140_common_average: PanelAttributeEntry
-    var level140_mythic_average: PanelAttributeEntry
-    var growth_rate_min: float
-    var growth_rate_max: float
-
 # 宠物配置条目.
 # 字段名称尽量贴近 config/pet.yaml 和服务端配置管理器, 这样迁移字段或对照配置时不用在多套命名之间转换.
 class Entry extends RefCounted:
@@ -58,10 +31,13 @@ class Entry extends RefCounted:
     var sprite_id: int
     var bestiary_frame_id: int
     var rarity: int
-    # Array[int] 固定按 Constants.ELEMENT_ORDER 的 proto 元素枚举顺序保存元素点数, 方便运行期按下标直接读取.
+    var growth_attribute_id: int
+    var growth_attribute: ConfigGrowthAttribute.Entry
+    # Array[int] 固定按 Constants.ELEMENT_ORDER 的 proto 元素枚举顺序保存元素百分比, 方便运行期按下标直接读取.
     var elemental: Array[int] = []
-    var attribute: AttributeEntry
-    var panel_reference: PanelReferenceEntry
+    # 默认成长属性的只读兼容视图, 均在assemble阶段由growth_attribute挂接.
+    var attribute: ConfigGrowthAttribute.AttributeEntry
+    var panel_reference: ConfigGrowthAttribute.PanelReferenceEntry
     # Array[int] 中的 int 表示技能 ID, 0 表示空技能槽位.
     var skill_slots: Array[int] = []
     # Vector2i(direction, action) -> PlayInfo.
@@ -143,48 +119,10 @@ func load() -> void:
         entry.rarity = int(pet_data.get("rarity", 0))
         assert(entry.rarity >= GPB.PetRarity.PetRarity_Common and entry.rarity <= GPB.PetRarity.PetRarity_Mythic, "宠物稀有度非法: ID:%d rarity:%d" % [entry.id, entry.rarity])
 
-        # pet.yaml 中 elemental 仍使用 earth/water/fire/wind 对象表达.
-        # 读取时先转换为 proto AssetElemental, 再按 Constants.ELEMENT_ORDER 写入固定顺序数组.
-        var elemental_value = pet_data.get("elemental", {})
-        assert(elemental_value is Dictionary, "宠物 elemental 须为对象: ID:%d" % entry.id)
-        var elemental_data := elemental_value as Dictionary
-        for _elemental_index in range(Constants.ELEMENT_ORDER.size()):
-            entry.elemental.append(0)
-        for raw_elemental_key in elemental_data.keys():
-            var elemental_key := str(raw_elemental_key)
-            var elemental_enum := elemental_from_key(elemental_key)
-            assert(elemental_enum != GPB.AssetElemental.AssetElemental_Unknow, "宠物 elemental 元素未知: ID:%d key:%s" % [entry.id, elemental_key])
-            entry.elemental[Constants.ELEMENT_ORDER.find(elemental_enum)] = int(elemental_data[raw_elemental_key])
-        _check_elemental(entry)
-
-        assert(pet_data.has("attribute"), "宠物 attribute 缺失: ID:%d" % entry.id)
-        var attribute_value = pet_data.get("attribute", {})
-        assert(attribute_value is Dictionary, "宠物 attribute 须为对象: ID:%d" % entry.id)
-        var attribute_data := attribute_value as Dictionary
-        # attribute
-        # 抗性允许负数
-        entry.attribute = AttributeEntry.new()
-        entry.attribute.poison_resist = _parse_int(attribute_data.get("poisonResist", null), "宠物 poisonResist 非法: ID:%d" % entry.id)
-        entry.attribute.paralysis_resist = _parse_int(attribute_data.get("paralysisResist", null), "宠物 paralysisResist 非法: ID:%d" % entry.id)
-        entry.attribute.sleep_resist = _parse_int(attribute_data.get("sleepResist", null), "宠物 sleepResist 非法: ID:%d" % entry.id)
-        entry.attribute.stone_resist = _parse_int(attribute_data.get("stoneResist", null), "宠物 stoneResist 非法: ID:%d" % entry.id)
-        entry.attribute.drunk_resist = _parse_int(attribute_data.get("drunkResist", null), "宠物 drunkResist 非法: ID:%d" % entry.id)
-        entry.attribute.confusion_resist = _parse_int(attribute_data.get("confusionResist", null), "宠物 confusionResist 非法: ID:%d" % entry.id)
-        entry.attribute.critical = _parse_int(attribute_data.get("critical", null), "宠物 critical 非法: ID:%d" % entry.id)
-        entry.attribute.counter = _parse_int(attribute_data.get("counter", null), "宠物 counter 非法: ID:%d" % entry.id)
-
-        assert(pet_data.has("panelReference"), "宠物 panelReference 缺失: ID:%d" % entry.id)
-        var panel_reference_value = pet_data.get("panelReference", {})
-        assert(panel_reference_value is Dictionary, "宠物 panelReference 须为对象: ID:%d" % entry.id)
-        var panel_reference_data := panel_reference_value as Dictionary
-        entry.panel_reference = PanelReferenceEntry.new()
-        entry.panel_reference.level1_common_average = _parse_panel_attribute(panel_reference_data, "level1CommonAverage", entry.id)
-        entry.panel_reference.level1_mythic_average = _parse_panel_attribute(panel_reference_data, "level1MythicAverage", entry.id)
-        entry.panel_reference.level140_common_average = _parse_panel_attribute(panel_reference_data, "level140CommonAverage", entry.id)
-        entry.panel_reference.level140_mythic_average = _parse_panel_attribute(panel_reference_data, "level140MythicAverage", entry.id)
-        entry.panel_reference.growth_rate_min = _parse_positive_float(panel_reference_data.get("growthRateMin", null), "宠物 panelReference.growthRateMin 非法: ID:%d" % entry.id)
-        entry.panel_reference.growth_rate_max = _parse_positive_float(panel_reference_data.get("growthRateMax", null), "宠物 panelReference.growthRateMax 非法: ID:%d" % entry.id)
-        assert(entry.panel_reference.growth_rate_max >= entry.panel_reference.growth_rate_min, "宠物 panelReference 成长率上下限倒置: ID:%d" % entry.id)
+        entry.growth_attribute_id = _parse_positive_int(
+            pet_data.get("growthAttributeId", null),
+            "宠物 growthAttributeId 非法: ID:%d" % entry.id
+        )
 
         assert(pet_data.has("skill"), "宠物 skill 缺失: ID:%d" % entry.id)
         var skill_slots = pet_data.get("skill", [])
@@ -200,31 +138,40 @@ func load() -> void:
 # 配置管理流程的第二步.
 # check() 只处理跨配置表, 跨管理器或配置到资源索引的关系.
 # 宠物技能槽位和 sprite ID 属于跨配置文件引用, 在这里统一校验.
-func check(skill: ConfigSkill, pet_sprite) -> void:
+func check(skill: ConfigSkill, pet_sprite, growth_attribute: ConfigGrowthAttribute) -> void:
     assert(skill != null, "技能配置管理器不能为空.")
     assert(pet_sprite != null, "宠物动画配置管理器不能为空.")
+    assert(growth_attribute != null, "成长属性配置管理器不能为空.")
     var bestiary_frame_table := ConfigManager.get_shared().assets.bestiary_pet_frame_table
     assert(bestiary_frame_table != null, "宠物图鉴帧表不能为空.")
     for pet_id in _by_id.keys():
         var entry := _by_id[pet_id] as Entry
         assert(entry != null, "宠物配置缓存类型非法: pet:%d" % int(pet_id))
+        assert(growth_attribute.has_id(entry.growth_attribute_id), "宠物引用了不存在的成长属性: pet:%d growthAttribute:%d" % [entry.id, entry.growth_attribute_id])
         assert(pet_sprite.has_id(entry.sprite_id), "宠物引用了不存在的动画配置: pet:%d sprite:%d" % [entry.id, entry.sprite_id])
         # 只有声明了 bestiary 的条目才进入宠物图鉴, 并在 check 阶段校验共享静态图集引用.
         if entry.bestiary_frame_id > 0:
             assert(bestiary_frame_table.frame_by_id.has(entry.bestiary_frame_id), "宠物引用了不存在的图鉴帧: pet:%d frame:%d" % [entry.id, entry.bestiary_frame_id])
         # skill_slots 允许 0 表示空槽位.
-        # 非 0 ID 必须能在 skill.yaml 找到, 否则后续 UI 或战斗逻辑会拿不到技能定义.
+        # 非 0 ID 必须能在 技能.yaml 找到, 否则后续 UI 或战斗逻辑会拿不到技能定义.
         for slot in entry.skill_slots:
             var skill_id := int(slot)
             if skill_id == 0:
                 continue
             assert(skill.has_id(skill_id), "宠物引用了未定义技能: pet:%d skill:%d" % [entry.id, skill_id])
+            var skill_entry := skill.get_by_id(skill_id)
+            assert(skill_entry != null and skill_entry.usable_by_pet, "宠物引用了不可由宠物使用的技能: pet:%d skill:%d" % [entry.id, skill_id])
 
 # 配置管理流程的第三步.
 # 资源扫描和动画配置加载已经完成. 所有宠物按 sprite ID 绑定资源.
-func assemble(pet_sprite) -> void:
+func assemble(pet_sprite, growth_attribute: ConfigGrowthAttribute) -> void:
     for pet_id in _by_id.keys():
         var pet := _by_id[pet_id] as Entry
+        pet.growth_attribute = growth_attribute.get_by_id(pet.growth_attribute_id)
+        assert(pet.growth_attribute != null, "宠物默认成长属性未组装: pet:%d growthAttribute:%d" % [pet.id, pet.growth_attribute_id])
+        pet.elemental = pet.growth_attribute.elemental
+        pet.attribute = pet.growth_attribute.attribute
+        pet.panel_reference = pet.growth_attribute.panel_reference
         var frame_table := ConfigManager.get_shared().assets.pet_frame_table_by_sprite_id.get(pet.sprite_id, null) as AssetsConfig.FrameTable
         assert(frame_table != null, "宠物缺少可播放资源: pet:%d name:%s sprite:%d" % [int(pet_id), pet.name, pet.sprite_id])
         assert(frame_table.resource_id == pet.sprite_id, "宠物资源 sprite ID 与配置不一致: pet:%d config:%d asset:%d" % [pet.id, pet.sprite_id, frame_table.resource_id])
@@ -263,7 +210,7 @@ func assemble(pet_sprite) -> void:
 
 # 校验宠物元素配置.
 # Entry.elemental 是固定长度数组, 下标顺序对应 Constants.ELEMENT_ORDER 中的 proto AssetElemental 枚举.
-# 有效配置必须满足: 每个元素是 [0, 10] 的整数, 总和为 10, 且正值元素只能是 1 个或 2 个相邻元素.
+# 有效配置必须满足: 每个元素是[0,100]的整数百分比, 总和为100, 且正值元素只能是1个或2个相邻元素.
 func _check_elemental(entry: Entry) -> void:
     assert(entry.elemental.size() == Constants.ELEMENT_ORDER.size(), "宠物 elemental 数组长度非法: ID:%d size:%d" % [entry.id, entry.elemental.size()])
 
@@ -276,13 +223,13 @@ func _check_elemental(entry: Entry) -> void:
         assert(raw_value is int, "宠物 elemental 值必须为整数: ID:%d key:%s value:%s" % [entry.id, elemental_key, str(raw_value)])
 
         var elemental_value := int(raw_value)
-        assert(elemental_value >= 0 and elemental_value <= 10, "宠物 elemental 值必须在[0,10]: ID:%d key:%s value:%d" % [entry.id, elemental_key, elemental_value])
+        assert(elemental_value >= 0 and elemental_value <= int(GPB.Constants.Constants_Elemental_Total_Point), "宠物 elemental 值必须在[0,%d]: ID:%d key:%s value:%d" % [int(GPB.Constants.Constants_Elemental_Total_Point), entry.id, elemental_key, elemental_value])
 
         elemental_sum += elemental_value
         if elemental_value > 0:
             active_indexes.append(elemental_index)
 
-    assert(elemental_sum == 10, "宠物元素分配总和须为10: ID:%d sum:%d" % [entry.id, elemental_sum])
+    assert(elemental_sum == int(GPB.Constants.Constants_Elemental_Total_Point), "宠物元素分配总和须为%d: ID:%d sum:%d" % [int(GPB.Constants.Constants_Elemental_Total_Point), entry.id, elemental_sum])
 
     var active_keys: Array[String] = []
     for active_index in active_indexes:
@@ -297,7 +244,7 @@ func _check_elemental(entry: Entry) -> void:
         assert(is_adjacent, "宠物 elemental 两个元素必须相邻: ID:%d active:%s" % [entry.id, str(active_keys)])
 
 static func elemental_from_key(key: String) -> int:
-    return int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unknow))
+    return int(Constants.ELEMENT_ENUM_BY_KEY.get(key, GPB.AssetElemental.AssetElemental_Unspecified))
 
 static func get_elemental_key(elemental: int) -> String:
     return str(Constants.ELEMENT_KEY_BY_ENUM.get(elemental, str(elemental)))
@@ -326,23 +273,10 @@ func _parse_non_negative_int(value, err_msg: String) -> int:
     assert(parsed_value >= 0, "%s value:%d" % [err_msg, parsed_value])
     return parsed_value
 
-# 解析必须大于0的浮点配置.
-func _parse_positive_float(value, err_msg: String) -> float:
-    assert(value is int or value is float, "%s value:%s" % [err_msg, str(value)])
-    var parsed_value := float(value)
-    assert(parsed_value > 0.0, "%s value:%s" % [err_msg, str(value)])
+func _parse_positive_int(value, err_msg: String) -> int:
+    var parsed_value := _parse_non_negative_int(value, err_msg)
+    assert(parsed_value > 0, "%s value:%d" % [err_msg, parsed_value])
     return parsed_value
-
-func _parse_panel_attribute(reference_data: Dictionary, key: String, pet_id: int) -> PanelAttributeEntry:
-    var attribute_value = reference_data.get(key, null)
-    assert(attribute_value is Dictionary, "宠物 panelReference.%s 须为对象: ID:%d" % [key, pet_id])
-    var attribute_data := attribute_value as Dictionary
-    var entry := PanelAttributeEntry.new()
-    entry.hp = _parse_non_negative_int(attribute_data.get("hp", null), "宠物 panelReference.%s.hp 非法: ID:%d" % [key, pet_id])
-    entry.attack = _parse_non_negative_int(attribute_data.get("attack", null), "宠物 panelReference.%s.attack 非法: ID:%d" % [key, pet_id])
-    entry.defense = _parse_non_negative_int(attribute_data.get("defense", null), "宠物 panelReference.%s.defense 非法: ID:%d" % [key, pet_id])
-    entry.agility = _parse_non_negative_int(attribute_data.get("agility", null), "宠物 panelReference.%s.agility 非法: ID:%d" % [key, pet_id])
-    return entry
 
 # 解析原始整数配置.
 # 抗性字段可能为负数, 所以这里只要求数值是整数形态.

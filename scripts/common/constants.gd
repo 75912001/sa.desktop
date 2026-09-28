@@ -14,6 +14,11 @@ const Proto := preload("res://proto/sa.pb.gd")
 # 当前开放的装备位及其协议字段, 用于目标部位读写和背包拖放; 两个首饰位共用六类首饰.
 const CHARACTER_EQUIPMENT_SLOT_FIELDS := {
     Proto.EquipmentType.EquipmentType_Weapon: "weapon",
+    Proto.EquipmentType.EquipmentType_Chest: "chest",
+    Proto.EquipmentType.EquipmentType_Helmet: "helmet",
+    Proto.EquipmentType.EquipmentType_Shield: "shield",
+    Proto.EquipmentType.EquipmentType_Belt: "belt",
+    Proto.EquipmentType.EquipmentType_Boots: "boots",
     Proto.EquipmentType.EquipmentType_Accessory1: "accessory1",
     Proto.EquipmentType.EquipmentType_Accessory2: "accessory2",
 }
@@ -21,8 +26,9 @@ const CHARACTER_EQUIPMENT_SLOT_FIELDS := {
 # 配置文件路径由 ConfigManager 统一读取.
 # 这些 YAML 是运行时配置源数据, 必须保持标准空格缩进; 读取阶段不修正 tab 缩进.
 # `res://` 表示 Godot 项目根目录, 所以下面的路径对应项目内的 config 目录.
-const CONFIG_SKILL_PATH := "res://config/skill.yaml"
+const CONFIG_SKILL_PATH := "res://config/技能.yaml"
 const CONFIG_PET_PATH := "res://config/pet.yaml"
+const CONFIG_GROWTH_ATTRIBUTE_PATH := "res://config/growth.attribute.yaml"
 const CONFIG_PET_SPRITE_PATH := "res://config/pet.sprite.yaml"
 const CONFIG_CHARACTER_PATH := "res://config/character.yaml"
 const CONFIG_CHARACTER_SPRITE_PATH := "res://config/character.sprite.yaml"
@@ -30,11 +36,31 @@ const CONFIG_COMMON_SPRITE_PATH := "res://config/common.sprite.yaml"
 const CONFIG_EXP_PATH := "res://config/exp.yaml"
 const CONFIG_INFORMATION_PATH := "res://config/information.yaml"
 const CONFIG_ITEM_PATH := "res://config/item.yaml"
-const CONFIG_ITEM_WEAPON_PATH := "res://config/item.weapon.yaml"
-const CONFIG_ITEM_ACCESSORY_PATH := "res://config/item.accessory.yaml"
+const CONFIG_ITEM_MATERIAL_PATH := "res://config/道具.素材.yaml"
+const CONFIG_ITEM_CURRENCY_PATH := "res://config/item.currency.yaml"
+const CONFIG_ITEM_WEAPON_PATHS := [
+    "res://config/道具.武器.爪.yaml",
+    "res://config/道具.武器.斧.yaml",
+    "res://config/道具.武器.棍.yaml",
+    "res://config/道具.武器.枪.yaml",
+    "res://config/道具.武器.弓.yaml",
+    "res://config/道具.武器.回旋镖.yaml",
+    "res://config/道具.武器.投掷斧.yaml",
+    "res://config/道具.武器.投掷石.yaml",
+]
+const CONFIG_ITEM_EQUIPMENT_PATHS := [
+    "res://config/item.equipment.chest.yaml",
+    "res://config/item.equipment.helmet.yaml",
+    "res://config/item.equipment.shield.yaml",
+    "res://config/item.equipment.gloves.yaml",
+    "res://config/item.equipment.belt.yaml",
+    "res://config/item.equipment.boots.yaml",
+    "res://config/item.equipment.accessory.yaml",
+]
 const CONFIG_REWARD_PATH := "res://config/reward.yaml"
 const CONFIG_TASK_PATH := "res://config/task.yaml"
 const CONFIG_ENEMY_GROUP_PATH := "res://config/enemy.group.yaml"
+const CONFIG_STORE_PATH := "res://config/商店.yaml"
 
 # 配置文件分为两类:
 # - `config/tray.yaml.tpl` 是入库模板, 保存完整注释, 字段契约和首启配置.
@@ -149,12 +175,15 @@ const ASSET_PET_DIR := "res://assets/pet"
 # AssetsConfig 会扫描 ASSET_CHARACTER_DIR, 并按角色 ID 建立资源索引.
 const ASSET_CHARACTER_DIR := "res://assets/character"
 
+# 任务等界面使用的静态 NPC 图集目录. 每组同基名 PNG/.tpsheet 可包含一个或多个唯一 frame ID.
+const ASSET_NPC_DIR := "res://assets/npc"
+
 # 通用精灵资源目录支持多组同基名 TexturePacker 图集, 例如战场、战场.技能和状态.
 # YAML 的 atlas 字段使用相对 assets 的 `common/...` 无扩展名路径, 每帧 region 和 offset 以对应 `.tpsheet` 为准.
 const ASSET_ROOT_DIR := "res://assets"
 const ASSET_COMMON_DIR := "res://assets/common"
 
-# 道具图集使用相对 assets 的 `item/...` 无扩展名路径, 由普通道具, 武器和首饰配置的非零 sprite 条目引用.
+# 道具图集使用相对 assets 的 `item/...` 无扩展名路径, 由普通道具, 八类武器和七类装备配置的非零 sprite 条目引用.
 const ASSET_ITEM_DIR := "res://assets/item"
 
 # 宠物图鉴复用 assets/common 扫描得到的 TexturePacker 帧表, pet.yaml 的 bestiary 字段直接引用其中的 frameid.

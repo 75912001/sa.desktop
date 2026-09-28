@@ -21,6 +21,11 @@ func _ready() -> void:
     dialog.ok_button_text = "选择"
     dialog.cancel_button_text = "取消"
     dialog.confirmed.connect(_accept)
+    var theme_owner: Control = self
+    while theme_owner != null and theme_owner.theme == null:
+        theme_owner = theme_owner.get_parent_control()
+    if theme_owner != null:
+        dialog.theme = theme_owner.theme
     add_child(dialog)
     var content := VBoxContainer.new()
     content.add_theme_constant_override("separation", 10)
@@ -49,13 +54,17 @@ func configure(caption: String, options: Array[Dictionary], selected_value: int)
 func set_value(selected_value: int) -> void:
     value = selected_value
     text = "请选择%s..." % _caption if value == 0 else "引用不存在 · %d" % value
-    modulate = Color.WHITE if value == 0 else Color("ff8894")
+    _set_text_color(Color("4B3828") if value == 0 else Color("B85F43"))
     for entry in entries:
         if int(entry["id"]) == value:
             text = str(entry["name"]) + ("   ·   %d" % value if value > 0 else "")
-            modulate = Color.WHITE
+            _set_text_color(Color("4B3828"))
             break
     tooltip_text = text + "\n点击按名称或 ID 搜索"
+
+func _set_text_color(color: Color) -> void:
+    for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+        add_theme_color_override(color_name, color)
 
 func _open() -> void:
     dialog.title = "选择" + _caption

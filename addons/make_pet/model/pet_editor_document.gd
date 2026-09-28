@@ -5,11 +5,12 @@ extends RefCounted
 const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
 
 signal data_changed(document_kind: int, entry_id: int)
-signal history_changed
 
-const DEFAULT_PET_PATH := "res://../server/config/pet.yaml"
-const DEFAULT_SPRITE_PATH := "res://../server/config/pet.sprite.yaml"
-const MAX_HISTORY_SIZE := 200
+const PET_FORMAT := "sa-pet-catalog-v1"
+const SPRITE_FORMAT := "sa-pet-sprite-catalog-v1"
+const VALID_STATUSES := ["published", "draft"]
+const DEFAULT_PET_PATH := "res://config.raw/pet.yaml"
+const DEFAULT_SPRITE_PATH := "res://config.raw/pet.sprite.yaml"
 const TEST_STATUS_UNTESTED := 0
 const TEST_STATUS_PASSED := 1
 const TEST_STATUS_FAILED := 2
@@ -22,9 +23,6 @@ const IMPACT_SOUND_IDS := OriginalAudioCatalog.PET_ATTACK_IMPACT_SOUND_IDS
 var pet_yaml := MakePetLosslessYamlDocument.new()
 var sprite_yaml := MakePetLosslessYamlDocument.new()
 var last_error := ""
-
-var _undo_stack: Array[Dictionary] = []
-var _redo_stack: Array[Dictionary] = []
 
 func load_default_files() -> Error:
     return load_files(
@@ -41,7 +39,23 @@ func load_files(pet_path: String, sprite_path: String) -> Error:
     )
     if load_error != OK:
         return _fail(sprite_yaml.last_error, load_error)
-    clear_history()
+    var root_error := _validate_raw_roots()
+    if not root_error.is_empty():
+        return _fail(root_error, ERR_INVALID_DATA)
+    last_error = ""
+    return OK
+
+func get_status() -> String:
+    return str(pet_yaml.data.get("status", ""))
+
+func set_status(value: String) -> Error:
+    if value not in VALID_STATUSES:
+        return _fail("宠物目录整体状态必须是published/draft.", ERR_INVALID_PARAMETER)
+    if get_status() == value:
+        return OK
+    pet_yaml.data["status"] = value
+    sprite_yaml.data["status"] = value
+    data_changed.emit(MakePetLosslessYamlDocument.Kind.PET, 0)
     last_error = ""
     return OK
 
@@ -66,10 +80,9 @@ func get_sprite(sprite_id: int) -> Dictionary:
 func apply_pet_edit(
     pet_id: int,
     path: Array[String],
-    value,
-    action_name := "编辑宠物"
+    value
 ) -> Error:
-    if path.is_empty() or path[0] in ["id", "panelReference", "testStatus"]:
+    if path.is_empty() or path[0] in ["id", "testStatus"]:
         return _fail("该宠物字段只读或必须使用专用操作: %s" % "/".join(path), ERR_UNAUTHORIZED)
     var entry := get_pet(pet_id)
     if entry.is_empty():
@@ -78,24 +91,18 @@ func apply_pet_edit(
         return _fail("编辑器只允许修改已有字段: %s" % "/".join(path), ERR_DOES_NOT_EXIST)
     var before := entry.duplicate(true)
     _set_path(entry, path, value)
-    if path[0] == "growth":
-        var growth = entry.get("growth")
-        if growth is Dictionary:
-            entry["panelReference"] = MakePetPanelReference.calculate(growth)
     entry.erase("testStatus")
-    return _record_edit(
+    return _commit_edit(
         MakePetLosslessYamlDocument.Kind.PET,
         pet_id,
         before,
-        entry.duplicate(true),
-        action_name
+        entry.duplicate(true)
     )
 
 func apply_sprite_edit(
     sprite_id: int,
     path: Array[String],
-    value,
-    action_name := "编辑宠物精灵"
+    value
 ) -> Error:
     if path.is_empty() or path[0] in ["id", "testStatus"]:
         return _fail("该精灵字段只读或必须使用专用操作: %s" % "/".join(path), ERR_UNAUTHORIZED)
@@ -107,12 +114,11 @@ func apply_sprite_edit(
     var before := entry.duplicate(true)
     _set_path(entry, path, value)
     entry.erase("testStatus")
-    return _record_edit(
+    return _commit_edit(
         MakePetLosslessYamlDocument.Kind.SPRITE,
         sprite_id,
         before,
-        entry.duplicate(true),
-        action_name
+        entry.duplicate(true)
     )
 
 func set_attack_action_sound(sprite_id: int, frame_number: int, sound_id: int) -> Error:
@@ -151,12 +157,11 @@ func set_test_status(document_kind: int, entry_id: int, test_status: int) -> Err
         entry.erase("testStatus")
     else:
         entry["testStatus"] = test_status
-    return _record_edit(
+    return _commit_edit(
         document_kind,
         entry_id,
         before,
-        entry.duplicate(true),
-        "测试状态: %s" % TEST_STATUS_LABELS[test_status]
+        entry.duplicate(true)
     )
 
 static func test_status_of(entry: Dictionary) -> int:
@@ -165,45 +170,6 @@ static func test_status_of(entry: Dictionary) -> int:
         return TEST_STATUS_UNTESTED
     return clampi(int(value), TEST_STATUS_UNTESTED, TEST_STATUS_FAILED)
 
-func can_undo() -> bool:
-    return not _undo_stack.is_empty()
-
-func can_redo() -> bool:
-    return not _redo_stack.is_empty()
-
-func get_undo_name() -> String:
-    return "" if _undo_stack.is_empty() else str(_undo_stack[-1]["name"])
-
-func get_redo_name() -> String:
-    return "" if _redo_stack.is_empty() else str(_redo_stack[-1]["name"])
-
-func undo() -> bool:
-    if _undo_stack.is_empty():
-        return false
-    var action := _undo_stack.pop_back()
-    if not _restore_action_snapshot(action, "before"):
-        _undo_stack.append(action)
-        return false
-    _redo_stack.append(action)
-    history_changed.emit()
-    return true
-
-func redo() -> bool:
-    if _redo_stack.is_empty():
-        return false
-    var action := _redo_stack.pop_back()
-    if not _restore_action_snapshot(action, "after"):
-        _redo_stack.append(action)
-        return false
-    _undo_stack.append(action)
-    history_changed.emit()
-    return true
-
-func clear_history() -> void:
-    _undo_stack.clear()
-    _redo_stack.clear()
-    history_changed.emit()
-
 func accept_saved(pet_text: String, sprite_text: String) -> Error:
     var accept_error := pet_yaml.accept_saved(pet_text)
     if accept_error != OK:
@@ -211,9 +177,27 @@ func accept_saved(pet_text: String, sprite_text: String) -> Error:
     accept_error = sprite_yaml.accept_saved(sprite_text)
     if accept_error != OK:
         return _fail(sprite_yaml.last_error, accept_error)
-    clear_history()
     last_error = ""
     return OK
+
+func render_runtime() -> Dictionary:
+    var pet_render := pet_yaml.render()
+    if pet_render.has("error"):
+        return pet_render
+    var sprite_render := sprite_yaml.render()
+    if sprite_render.has("error"):
+        return sprite_render
+    var pet_text := _strip_raw_metadata(str(pet_render["text"]))
+    var sprite_text := _strip_raw_metadata(str(sprite_render["text"]))
+    var pet_parsed = YAML.parse(pet_text)
+    var sprite_parsed = YAML.parse(sprite_text)
+    if pet_parsed.has_error() or sprite_parsed.has_error():
+        return {"error": "生成的宠物运行配置无法重新解析."}
+    if pet_parsed.get_data() != {"pet": pet_yaml.data["pet"]}:
+        return {"error": "生成的pet.yaml与RAW载荷不一致."}
+    if sprite_parsed.get_data() != {"sprite": sprite_yaml.data["sprite"]}:
+        return {"error": "生成的pet.sprite.yaml与RAW载荷不一致."}
+    return {"pet_text": pet_text, "sprite_text": sprite_text}
 
 func _apply_action_sound_edit(
     sprite_id: int,
@@ -272,18 +256,17 @@ func _apply_action_sound_edit(
         frame_numbers.insert(insert_index, frame_number)
         sound_ids.insert(insert_index, sound_id)
 
-    # 两个数组按同一索引描述一个声音事件, 必须在同一个历史动作中一起提交,
-    # 避免刷新、撤销或保存观察到数量不一致的中间状态.
+    # 两个数组按同一索引描述一个声音事件, 必须同时更新,
+    # 避免刷新或保存观察到数量不一致的中间状态.
     var before := entry.duplicate(true)
     entry[action + "ActionSoundFrameNumberList"] = frame_numbers
     entry[action + "ActionSoundIdList"] = sound_ids
     entry.erase("testStatus")
-    return _record_edit(
+    return _commit_edit(
         MakePetLosslessYamlDocument.Kind.SPRITE,
         sprite_id,
         before,
-        entry.duplicate(true),
-        ("移除%s动作音效" if remove_sound else "设置%s动作音效") % action
+        entry.duplicate(true)
     )
 
 func _apply_attack_impact_sound_edit(
@@ -343,18 +326,17 @@ func _apply_attack_impact_sound_edit(
         frame_numbers.insert(insert_index, frame_number)
         sound_ids.insert(insert_index, sound_id)
 
-    # 命中帧同时驱动受击表现、伤害时序和命中音效. 两个数组必须作为一个
-    # 历史动作一起提交, 移除时也必须保留配置要求的最后一个命中事件.
+    # 命中帧同时驱动受击表现、伤害时序和命中音效. 两个数组必须同时提交,
+    # 移除时也必须保留配置要求的最后一个命中事件.
     var before := entry.duplicate(true)
     entry["attackImpactFrameNumberList"] = frame_numbers
     entry["attackImpactSoundIdList"] = sound_ids
     entry.erase("testStatus")
-    return _record_edit(
+    return _commit_edit(
         MakePetLosslessYamlDocument.Kind.SPRITE,
         sprite_id,
         before,
-        entry.duplicate(true),
-        "移除攻击命中事件" if remove_sound else "设置攻击命中事件"
+        entry.duplicate(true)
     )
 
 func _shortest_action_frame_count(entry: Dictionary, action: String = "attack") -> int:
@@ -400,41 +382,51 @@ func _sound_event_arrays(
         previous_frame_number = int(raw_frame_number)
     return {"frame_numbers": frame_numbers, "sound_ids": sound_ids}
 
-func _record_edit(
+func _commit_edit(
     document_kind: int,
     entry_id: int,
     before: Dictionary,
-    after: Dictionary,
-    action_name: String
+    after: Dictionary
 ) -> Error:
     if before == after:
         return OK
-    _undo_stack.append({
-        "kind": document_kind,
-        "id": entry_id,
-        "before": before,
-        "after": after,
-        "name": action_name,
-    })
-    if _undo_stack.size() > MAX_HISTORY_SIZE:
-        _undo_stack.pop_front()
-    _redo_stack.clear()
     data_changed.emit(document_kind, entry_id)
-    history_changed.emit()
     last_error = ""
     return OK
 
-func _restore_action_snapshot(action: Dictionary, snapshot_key: String) -> bool:
-    var document_kind := int(action["kind"])
-    var entry_id := int(action["id"])
-    var entry := get_pet(entry_id) if document_kind == MakePetLosslessYamlDocument.Kind.PET else get_sprite(entry_id)
-    if entry.is_empty():
-        last_error = "撤销或重做时找不到条目: %d" % entry_id
-        return false
-    entry.clear()
-    entry.merge((action[snapshot_key] as Dictionary).duplicate(true))
-    data_changed.emit(document_kind, entry_id)
-    return true
+func _validate_raw_roots() -> String:
+    var specs := [
+        {"document": pet_yaml, "format": PET_FORMAT, "payload": "pet"},
+        {"document": sprite_yaml, "format": SPRITE_FORMAT, "payload": "sprite"},
+    ]
+    for spec in specs:
+        var yaml_document := spec["document"] as MakePetLosslessYamlDocument
+        var root := yaml_document.data
+        for key in root.keys():
+            if key not in ["format", "status", spec["payload"]]:
+                return "%s包含不支持的顶层字段: %s." % [yaml_document.file_path, key]
+        if root.get("format") != spec["format"]:
+            return "%s的format必须是%s." % [yaml_document.file_path, spec["format"]]
+        if root.get("status") not in VALID_STATUSES:
+            return "%s的status必须是published/draft." % yaml_document.file_path
+    if pet_yaml.data["status"] != sprite_yaml.data["status"]:
+        return "两份宠物RAW的status不一致:\n%s\n%s" % [pet_yaml.file_path, sprite_yaml.file_path]
+    return ""
+
+func _strip_raw_metadata(text: String) -> String:
+    var output := PackedStringArray()
+    var removed_metadata := false
+    for line in text.split("\n", true):
+        var normalized := str(line).trim_suffix("\r")
+        if normalized.begins_with("format:") or normalized.begins_with("status:"):
+            removed_metadata = true
+            continue
+        if removed_metadata and normalized.is_empty():
+            removed_metadata = false
+            continue
+        removed_metadata = false
+        output.append(str(line))
+    return "\n".join(output)
 
 func _has_path(root: Dictionary, path: Array[String]) -> bool:
     var current = root

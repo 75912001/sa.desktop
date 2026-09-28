@@ -7796,6 +7796,36 @@
       "width": 50
     },
     {
+      "display_name": "任务[阿布洞窟地下7楼守护者]",
+      "height": 64,
+      "map_id": 70000,
+      "width": 64
+    },
+    {
+      "display_name": "任务[卡坦的愿望][1]",
+      "height": 64,
+      "map_id": 70001,
+      "width": 64
+    },
+    {
+      "display_name": "任务[卡坦的愿望][2]",
+      "height": 64,
+      "map_id": 70002,
+      "width": 64
+    },
+    {
+      "display_name": "[任务][碧青洞窟][深蓝色石头]",
+      "height": 64,
+      "map_id": 70006,
+      "width": 64
+    },
+    {
+      "display_name": "[任务][漆黑的洞窟]捉守护兽",
+      "height": 64,
+      "map_id": 70012,
+      "width": 64
+    },
+    {
       "display_name": "测试[人龙系][1]",
       "height": 64,
       "map_id": 80000,
@@ -7934,22 +7964,148 @@
       "width": 64
     },
     {
-      "display_name": "任务[阿布洞窟地下7楼守护者]",
-      "height": 64,
-      "map_id": 1000701,
-      "width": 64
+      "display_name": "萨伊那斯",
+      "height": 800,
+      "map_id": 100100,
+      "width": 800
     },
     {
-      "display_name": "任务[卡坦的愿望][1]",
-      "height": 64,
-      "map_id": 1000702,
-      "width": 64
+      "display_name": "加鲁卡",
+      "height": 1200,
+      "map_id": 100200,
+      "width": 800
     },
     {
-      "display_name": "任务[卡坦的愿望][2]",
-      "height": 64,
-      "map_id": 1000703,
-      "width": 64
+      "display_name": "吉鲁岛",
+      "height": 600,
+      "map_id": 100300,
+      "width": 600
+    },
+    {
+      "display_name": "沙姆岛",
+      "height": 149,
+      "map_id": 100400,
+      "width": 150
+    },
+    {
+      "display_name": "qq249414540的萨村",
+      "height": 160,
+      "map_id": 101000,
+      "width": 160
+    },
+    {
+      "display_name": "柯尔克村",
+      "height": 150,
+      "map_id": 101200,
+      "width": 130
+    },
+    {
+      "display_name": "霍特尔村",
+      "height": 100,
+      "map_id": 101300,
+      "width": 100
+    },
+    {
+      "display_name": "卡坦村",
+      "height": 150,
+      "map_id": 101400,
+      "width": 150
+    },
+    {
+      "display_name": "玛丽娜丝渔村",
+      "height": 150,
+      "map_id": 102000,
+      "width": 150
+    },
+    {
+      "display_name": "玛丽娜丝的村长家",
+      "height": 23,
+      "map_id": 102006,
+      "width": 27
+    },
+    {
+      "display_name": "加加村",
+      "height": 150,
+      "map_id": 103000,
+      "width": 150
+    },
+    {
+      "display_name": "塔姆塔姆村",
+      "height": 120,
+      "map_id": 103100,
+      "width": 120
+    },
+    {
+      "display_name": "多多村",
+      "height": 120,
+      "map_id": 103200,
+      "width": 120
+    },
+    {
+      "display_name": "乌鲁力村",
+      "height": 120,
+      "map_id": 103300,
+      "width": 120
+    },
+    {
+      "display_name": "奇喀喀村",
+      "height": 120,
+      "map_id": 103400,
+      "width": 120
+    },
+    {
+      "display_name": "qq249414540的主题卡村",
+      "height": 150,
+      "map_id": 104000,
+      "width": 150
+    },
+    {
+      "display_name": "福尔德村",
+      "height": 90,
+      "map_id": 105000,
+      "width": 90
+    },
+    {
+      "display_name": "达那村",
+      "height": 90,
+      "map_id": 105100,
+      "width": 90
+    },
+    {
+      "display_name": "波拉岛",
+      "height": 800,
+      "map_id": 105540,
+      "width": 800
+    },
+    {
+      "display_name": "奇努伊村",
+      "height": 117,
+      "map_id": 106000,
+      "width": 92
+    },
+    {
+      "display_name": "阿布的洞窟地下７楼",
+      "height": 60,
+      "map_id": 110007,
+      "width": 60
+    },
+    {
+      "display_name": "海底通路地下１楼|10",
+      "height": 60,
+      "map_id": 110203,
+      "width": 40
+    },
+    {
+      "display_name": "漆黑的洞窟 地下20楼|2",
+      "height": 100,
+      "map_id": 132020,
+      "width": 100
+    },
+    {
+      "display_name": "漆黑的洞窟 地下20楼|2",
+      "height": 60,
+      "map_id": 132021,
+      "width": 60
     }
   ]
 }

@@ -26,7 +26,7 @@ func calculate_pet_observed_growth(
 	baseline_level: int,
 	current_level: int
 ) -> float:
-	assert(baseline_level >= int(GPB.LevelRange.LevelRange_Min), "宠物成长基准等级非法: %d" % baseline_level)
+	assert(baseline_level >= int(GPB.Constants.Constants_Level_Min), "宠物成长基准等级非法: %d" % baseline_level)
 	assert(current_level > baseline_level, "宠物当前等级必须高于成长基准等级: baseline:%d current:%d" % [baseline_level, current_level])
 	assert(current_value >= baseline_value, "宠物当前属性不能低于成长基准: baseline:%d current:%d" % [baseline_value, current_value])
 	return float(current_value - baseline_value) / float(current_level - baseline_level)
@@ -38,7 +38,7 @@ func calculate_pet_total_growth(attack_growth: float, defense_growth: float, agi
 
 # 使用实际成长线性外推目标等级属性. 成长保留完整精度参与计算, 仅最终面板值四舍五入为整数.
 func predict_pet_attribute(baseline_value: int, growth: float, baseline_level: int, target_level: int) -> int:
-	assert(baseline_level >= int(GPB.LevelRange.LevelRange_Min), "宠物成长基准等级非法: %d" % baseline_level)
+	assert(baseline_level >= int(GPB.Constants.Constants_Level_Min), "宠物成长基准等级非法: %d" % baseline_level)
 	assert(target_level >= baseline_level, "宠物预测等级不能低于成长基准等级: baseline:%d target:%d" % [baseline_level, target_level])
 	assert(growth >= 0.0, "宠物预测成长不能为负数: %f" % growth)
 	return roundi(float(baseline_value) + growth * float(target_level - baseline_level))

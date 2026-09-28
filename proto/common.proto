@@ -3,32 +3,10 @@ syntax = "proto3";
 package account;
 option go_package = "server/proto/pb;pb";
 
-message KV {
-  uint32 key = 1;
-  uint32 value = 2;
-}
-
-message Rect {
-  Point pos = 1;
-  int32 width = 3;
-  int32 height = 4;
-}
-
-message Point {
-  int32 x = 1;
-  int32 y = 2;
-}
-
 // Character Key 唯一标识角色
 message CharacterKey {
   uint64 aid = 1; // 账号 ID; 玩家单位为 AccountRecord.aid
   uint64 character_uuid = 2; // 角色 UUID; 玩家单位为所属角色 UUID
-}
-
-enum LevelRange {
-  LevelRange_Unknow = 0;
-  LevelRange_Min = 1;
-  LevelRange_Max = 140;
 }
 
 // CharacterRebirthNameColor 表示角色昵称按转生次数使用的客户端显示色.
@@ -44,9 +22,11 @@ enum CharacterRebirthNameColor {
 }
 
 enum Constants {
-  Constants_Unknow = 0;
+  Constants_Unspecified = 0;
+  Constants_Level_Min = 1; // 角色和宠物等级下限
+  Constants_Level_Max = 140; // 角色和宠物等级上限
   Constants_Elemental_Max_Active_Type_Count = 2; // 最多允许同时分配的元素种类数量
-  Constants_Elemental_Total_Point = 10; // 地水火风元素总点数
+  Constants_Elemental_Total_Point = 100; // 地水火风元素总百分比
   Constants_Character_Name_Max_Length = 12; // 角色名称最大长度
   Constants_Mail_Title_Max_Length = 30; // 系统邮件主题最大 Unicode 字符数
   Constants_Mail_Expire_Days = 365; // 系统邮件固定有效天数

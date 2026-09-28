@@ -207,8 +207,8 @@ func load() -> void:
                 or direction_key == ATTACK_IMPACT_SOUND_ID_LIST_RAW_KEY:
                 continue
 
-            var direction := int(Constants.DIRECTION_BY_KEY.get(direction_key, GPB.AssetDirection.AssetDirection_Unknow))
-            assert(direction != GPB.AssetDirection.AssetDirection_Unknow, "角色动画配置方向未知: sprite:%d direction:%s" % [sprite_id, direction_key])
+            var direction := int(Constants.DIRECTION_BY_KEY.get(direction_key, GPB.AssetDirection.AssetDirection_Unspecified))
+            assert(direction != GPB.AssetDirection.AssetDirection_Unspecified, "角色动画配置方向未知: sprite:%d direction:%s" % [sprite_id, direction_key])
             var raw_direction_data = raw_sprite_dict[raw_direction_key]
             assert(raw_direction_data is Dictionary, "角色动画配置方向须为对象: sprite:%d direction:%s" % [sprite_id, direction_key])
 
@@ -231,8 +231,8 @@ func load() -> void:
                     assert(reference_frame_ids != direction_data[active_action_key], "角色动画配置Raw动作与生效动作完全相同, 不应重复保留: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
                     # Raw动作只证明原版序列可查阅, 不创建PlayInfo, 不检查当前图集是否包含其全部帧.
                     continue
-                var action := int(Constants.CHARACTER_ACTION_BY_KEY.get(action_key, GPB.CharacterAction.CharacterAction_Unknow))
-                assert(action != GPB.CharacterAction.CharacterAction_Unknow, "角色动画配置动作未知: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
+                var action := int(Constants.CHARACTER_ACTION_BY_KEY.get(action_key, GPB.CharacterAction.CharacterAction_Unspecified))
+                assert(action != GPB.CharacterAction.CharacterAction_Unspecified, "角色动画配置动作未知: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
                 var raw_frame_ids = direction_data[raw_action_key]
                 assert(raw_frame_ids is Array, "角色动画配置动作须为帧号数组: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
 

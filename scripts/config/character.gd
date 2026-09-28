@@ -125,7 +125,7 @@ func load() -> void:
         for raw_weapon_key in sprite_refs.keys():
             var weapon_key := str(raw_weapon_key)
             var weapon := _weapon_type_from_key(weapon_key)
-            assert(weapon != GPB.CharacterWeaponType.CharacterWeaponType_Unknow, "角色 sprite 引用武器类型未知: character:%d weapon:%s" % [character.id, weapon_key])
+            assert(weapon != GPB.CharacterWeaponType.CharacterWeaponType_Unspecified, "角色 sprite 引用武器类型未知: character:%d weapon:%s" % [character.id, weapon_key])
             var sprite_id := int(sprite_refs[raw_weapon_key])
             assert(sprite_id >= 0, "角色 sprite ID 不能小于0: character:%d weapon:%s sprite:%d" % [character.id, weapon_key, sprite_id])
             assert(not sprite_id_by_weapon.has(weapon), "角色 sprite 引用武器类型重复: character:%d weapon:%s" % [character.id, weapon_key])
@@ -135,7 +135,8 @@ func load() -> void:
             assert(sprite_id_by_weapon.has(int(required_weapon)), "角色 sprite 引用缺少武器类型: character:%d weapon:%s" % [character.id, _weapon_type_to_key(int(required_weapon))])
         character.sprite_id_by_weapon = sprite_id_by_weapon
 
-        var raw_mounts = raw_character_dict.get("mounts", [])
+        assert(raw_character_dict.has("mounts"), "角色缺少 mounts 字段: character:%d" % character.id)
+        var raw_mounts = raw_character_dict["mounts"]
         assert(raw_mounts is Array, "角色 mounts 须为数组: character:%d" % character.id)
         var mount_sprite_id_by_pet_id: Dictionary[int, int] = {}
         for raw_mount in raw_mounts as Array:
@@ -147,7 +148,6 @@ func load() -> void:
             assert(mount_sprite_id >= 0, "角色骑宠 spriteId 不能小于0: character:%d pet:%d sprite:%d" % [character.id, pet_id, mount_sprite_id])
             assert(not mount_sprite_id_by_pet_id.has(pet_id), "角色骑宠 petId 重复: character:%d pet:%d" % [character.id, pet_id])
             mount_sprite_id_by_pet_id[pet_id] = mount_sprite_id
-        assert(not mount_sprite_id_by_pet_id.is_empty(), "角色 mounts 不能为空: character:%d" % character.id)
         character.mount_sprite_id_by_pet_id = mount_sprite_id_by_pet_id
 
         _by_id[character_id] = character
@@ -254,7 +254,7 @@ func _character_action_to_key(action: int) -> String:
     return str(action)
 
 func _weapon_type_from_key(key: String) -> int:
-    return int(Constants.WEAPON_TYPE_BY_KEY.get(key, GPB.CharacterWeaponType.CharacterWeaponType_Unknow))
+    return int(Constants.WEAPON_TYPE_BY_KEY.get(key, GPB.CharacterWeaponType.CharacterWeaponType_Unspecified))
 
 func _weapon_type_to_key(weapon: int) -> String:
     for key in Constants.WEAPON_TYPE_BY_KEY.keys():
@@ -292,6 +292,15 @@ func get_mount_pet_ids(character_id: int) -> Array[int]:
     for pet_id in entry.mount_resource_by_pet_id:
         result.append(int(pet_id))
     return result
+
+# 仅检查角色配置中声明的骑宠关系, 不触发图集加载, 也不依赖 assemble 阶段生成的资源对象.
+func has_mount_pet_id(character_id: int, pet_id: int) -> bool:
+    var entry := _by_id.get(character_id, null) as Entry
+    return entry != null and entry.mount_sprite_id_by_pet_id.has(pet_id)
+
+# 判断 character.yaml 是否声明了指定角色 ID, 不触发尚未装配的图集加载.
+func has_id(character_id: int) -> bool:
+    return _by_id.has(character_id)
 
 # 根据角色 ID 返回单个结构化角色配置.
 func get_by_id(character_id: int) -> Entry:

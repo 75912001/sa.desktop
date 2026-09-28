@@ -6,12 +6,13 @@ option go_package = "server/proto/pb;pb";
 import "msg.character.proto";
 import "equipment.proto";
 import "asset.proto";
+import "weapon.proto";
 
 // 消息范围 [0x100000, 0x11ffff]
 
 // CombatEnemyGroupEnemyCountRange 定义普通敌人组单次生成敌人数量的闭区间边界.
 enum CombatEnemyGroupEnemyCountRange {
-  CombatEnemyGroupEnemyCountRange_Unknow = 0; // 未配置或非法的敌人数量
+  CombatEnemyGroupEnemyCountRange_Unspecified = 0; // 未配置或非法的敌人数量
   CombatEnemyGroupEnemyCountRange_Min = 1; // 单次生成敌人的最小数量
   CombatEnemyGroupEnemyCountRange_Max = 10; // 单次生成敌人的最大数量, 同时受单阵营站位数量限制
 }
@@ -30,13 +31,13 @@ enum CombatCamp {
 
 // CombatCampPosition 定义单个阵营的站位编号范围和槽位总数.
 enum CombatCampPosition {
-  CombatCampPosition_Unknow = 0; // 站位编号起始值, 当前实现中 0 是合法站位
+  CombatCampPosition_Unspecified = 0; // 站位编号起始值, 当前实现中 0 是合法站位
   CombatCampPosition_Count = 10; // 单阵营站位总数, 合法站位编号为 0-9
 }
 
 // CombatHitOutcome 标识一次攻击是否实际命中目标; 暴击和防御由伤害详情中的独立字段表达.
 enum CombatHitOutcome {
-  CombatHitOutcome_Unknown = 0; // 未指定命中结果
+  CombatHitOutcome_Unspecified = 0; // 未指定命中结果
   CombatHitOutcome_Hit = 1; // 已命中并完成本次伤害结算
   CombatHitOutcome_Miss = 2; // 命中判定失败
   CombatHitOutcome_Dodge = 3; // 目标主动闪避
@@ -44,7 +45,7 @@ enum CombatHitOutcome {
 
 // CombatKnockbackType 对应 8.5 的两类 Ultimate 击飞来源.
 enum CombatKnockbackType {
-  CombatKnockbackType_Unknown = 0; // 未发生击飞
+  CombatKnockbackType_Unspecified = 0; // 未发生击飞
   CombatKnockbackType_AccumulatedOverkill = 1; // 累计过量伤害达到 maxHP*1.2+20
   CombatKnockbackType_SingleHitOverkill = 2; // 单次伤害达到 maxHP*1.2+20
 }
@@ -71,7 +72,7 @@ message CombatUnitAttribute {
   int32 defense = 4; // 防御力, 玩家装备修正后最低可为-100
   int32 agility = 5; // 敏捷, 玩家装备修正后最低可为-100
   uint32 loyalty = 6; // 忠诚度, 非宠物单位为 0
-  ElementalPoints elemental = 7; // 地水火风元素点数, 当前共享配置总和为 10
+  ElementalPoints elemental = 7; // 地水火风元素百分比, 基础配置总和为100
   uint32 level = 8; // 服务端根据经验或敌人配置得到的实际等级
   uint32 max_mp = 10; // 战斗魔法值上限; 玩家角色包含装备修正
   CombatLuckSnapshot luck = 15; // 玩家角色开战运气快照; 宠物和敌方单位为空
@@ -84,7 +85,9 @@ message CombatUnit {
   CombatUnitKey key = 3; // 战斗单位身份 key; 玩家单位由 aid + character_uuid + pet_uuid 唯一确定
   uint32 character_id = 10; // 角色资源 ID; 怪物/NPC 为 0
   uint32 pet_id = 11; // 宠物或怪物资源 ID; 纯角色单位为 0
+  string display_name = 12; // 敌方单位的最终显示名称; 玩家单位可为空并由客户端按档案回退
   uint32 mount_pet_id = 13; // 骑宠资源 ID; 没有骑宠时为 0
+  CharacterWeaponType weapon_type = 14; // 角色单位入场时的权威武器类型快照; 宠物单位为Unspecified
   CombatUnitAttribute attribute = 20; // 开战时可见战斗属性快照
   CharacterEquipmentRecord equipment = 30; // 入场时的完整装备状态; 换装效果执行后由客户端全量覆盖
   repeated uint32 skill_id_list = 40; // 仅玩家战宠的固定7槽开战快照; 角色和敌人单位为空
@@ -92,7 +95,7 @@ message CombatUnit {
 
 // CombatAssetType 标识战斗期间可发生增减的单位运行期数值.
 enum CombatAssetType {
-  CombatAssetType_Unknown = 0; // 未指定或无法识别的数值类型
+  CombatAssetType_Unspecified = 0; // 未指定或无法识别的数值类型
   CombatAssetType_HP = 1; // 生命值
   CombatAssetType_MP = 2; // 魔法值
   CombatAssetType_Rage = 3; // 怒气值
@@ -100,7 +103,7 @@ enum CombatAssetType {
 
 // CombatAttributeType 标识持续修正作用的战斗属性.
 enum CombatAttributeType {
-  CombatAttributeType_Unknown = 0; // 未指定或无法识别的战斗属性
+  CombatAttributeType_Unspecified = 0; // 未指定或无法识别的战斗属性
   CombatAttributeType_Attack = 1; // 攻击力
   CombatAttributeType_Defense = 2; // 防御力
   CombatAttributeType_Agility = 3; // 敏捷
@@ -115,7 +118,7 @@ message CombatAssetDelta {
 
 // CombatStatusDeltaType 标识状态相对上一份客户端状态的变化方式.
 enum CombatStatusDeltaType {
-  CombatStatusDeltaType_Unknown = 0; // 未指定或无法识别的状态变化
+  CombatStatusDeltaType_Unspecified = 0; // 未指定或无法识别的状态变化
   CombatStatusDeltaType_Add = 1; // 新增状态
   CombatStatusDeltaType_Remove = 2; // 移除状态
   CombatStatusDeltaType_Update = 3; // 更新状态的剩余时长
@@ -123,7 +126,7 @@ enum CombatStatusDeltaType {
 
 // CombatStatusType 标识客户端需要表现和维护的战斗状态.
 enum CombatStatusType {
-  CombatStatusType_Unknown = 0; // 未指定或无法识别的状态
+  CombatStatusType_Unspecified = 0; // 未指定或无法识别的状态
   CombatStatusType_Poison = 1; // 毒
   CombatStatusType_Paralysis = 2; // 麻痹
   CombatStatusType_Sleep = 3; // 睡眠
@@ -141,7 +144,7 @@ enum CombatStatusType {
 
 // CombatDurationUnit 标识状态或场地效果剩余时长的递减单位.
 enum CombatDurationUnit {
-  CombatDurationUnit_Unknown = 0; // 未指定时长单位
+  CombatDurationUnit_Unspecified = 0; // 未指定时长单位
   CombatDurationUnit_Action = 1; // 按相关单位行动次数结算, 具体递减时点由状态规则决定
   CombatDurationUnit_Round = 2; // 每个战斗回合后递减
   CombatDurationUnit_Hit = 3; // 每次触发或承受命中后递减
@@ -245,11 +248,13 @@ message CombatUnitStateDelta {
   bool alive = 31; // alive_changed=true 时表示变化后的存活状态
   bool escaped_changed = 32; // 是否包含逃跑离场状态变化
   bool escaped = 33; // escaped_changed=true 时表示单位是否已经逃离战斗
+  bool hidden_changed = 34; // 是否包含战斗隐藏状态变化
+  bool hidden = 35; // hidden_changed=true 时表示单位是否暂时不可见且不可成为敌对目标
 }
 
 // CombatReactionType 标识伤害链中由技能或状态触发的特殊反应.
 enum CombatReactionType {
-  CombatReactionType_Unknown = 0; // 未指定反应
+  CombatReactionType_Unspecified = 0; // 未指定反应
   CombatReactionType_Vanish = 1; // 伤害无效化
   CombatReactionType_Absorb = 2; // 伤害转化为治疗
   CombatReactionType_Reflect = 3; // 反射伤害
@@ -260,25 +265,26 @@ enum CombatReactionType {
 
 // CombatReactionPhase 标识特殊反应是被施加还是在伤害链中实际触发.
 enum CombatReactionPhase {
-  CombatReactionPhase_Unknown = 0; // 未指定阶段
+  CombatReactionPhase_Unspecified = 0; // 未指定阶段
   CombatReactionPhase_Armed = 1; // 已施加并等待后续攻击触发
   CombatReactionPhase_Triggered = 2; // 本次伤害链已经触发
 }
 
 // CombatUnitLeaveReason 标识单位离开当前战场的原因.
 enum CombatUnitLeaveReason {
-  CombatUnitLeaveReason_Unknown = 0; // 未指定离场原因
+  CombatUnitLeaveReason_Unspecified = 0; // 未指定离场原因
   CombatUnitLeaveReason_Escape = 1; // 逃跑离场
   CombatUnitLeaveReason_Switch = 2; // 换宠离场
   CombatUnitLeaveReason_Captured = 3; // 被捕获离场
   CombatUnitLeaveReason_Defeated = 4; // 战败离场
   CombatUnitLeaveReason_Intimidated = 5; // 被恐吓技能送回主人身边
   CombatUnitLeaveReason_Detached = 6; // 角色下线或运行态清理导致的外部脱离战场
+  CombatUnitLeaveReason_Abducted = 7; // 被旅程伙伴带离当前战场
 }
 
 // CombatCaptureResult 标识捕获动作的结算结果.
 enum CombatCaptureResult {
-  CombatCaptureResult_Unknown = 0; // 未指定捕获结果
+  CombatCaptureResult_Unspecified = 0; // 未指定捕获结果
   CombatCaptureResult_Success = 1; // 捕获成功
   CombatCaptureResult_Failed = 2; // 捕获失败
 }
@@ -322,7 +328,7 @@ message CombatDodgeBoostDetail {
 
 // CombatTransformationType 标识单位在战斗中的具体变身形态.
 enum CombatTransformationType {
-  CombatTransformationType_Unknown = 0; // 未指定或无法识别的变身
+  CombatTransformationType_Unspecified = 0; // 未指定或无法识别的变身
   CombatTransformationType_Fox = 1; // 媚惑术产生的狐狸形态
   CombatTransformationType_Wolf = 2; // Vary产生的狼形态
 }
@@ -341,8 +347,29 @@ message CombatEscapeDetail {
   bool success = 1; // 是否成功逃离战斗
 }
 
+// CombatAbductDetail保存旅程伙伴的服务端概率结果; 实际离场单位读取后续UnitLeave效果.
+message CombatAbductDetail {
+  bool success = 1; // 是否成功带走目标; 无论成败施法者都会离场
+}
+
+enum CombatEquipmentChangeResult {
+  CombatEquipmentChangeResult_Unspecified = 0;
+  CombatEquipmentChangeResult_Success = 1;
+  CombatEquipmentChangeResult_Failed = 2;
+}
+
+enum CombatEquipmentChangeFailureReason {
+  CombatEquipmentChangeFailureReason_None = 0;
+  CombatEquipmentChangeFailureReason_StateChanged = 1;
+  CombatEquipmentChangeFailureReason_Persistence = 2;
+}
+
 message CombatEquipmentChangedDetail {
-  CharacterEquipmentRecord equipment = 1; // 目标单位变化后的完整装备状态
+  CharacterEquipmentRecord equipment = 1; // 成功时目标单位变化后的完整装备状态
+  CombatEquipmentChangeResult result = 2; // 本次换装是否成功
+  CombatEquipmentChangeFailureReason failure_reason = 3; // 失败时的结构化原因
+  CharacterWeaponType weapon_type = 4; // 成功后的武器类型
+  CombatUnitAttribute attribute = 5; // 成功后的公开战斗属性; hp表示新的最大生命
 }
 
 message CombatReactionDetail {
@@ -387,6 +414,11 @@ message CombatItemUsedDetail {
   uint32 count = 3; // 本次消耗数量
 }
 
+// CombatVisibilityDetail标记单位隐藏或现身; 客户端必须先应用同一效果的状态增量再播放后续效果.
+message CombatVisibilityDetail {
+  bool hidden = 1; // 本次变化后的隐藏状态
+}
+
 // CombatEffect 表示一个动作步骤产生的单项效果; 来源、目标和状态增量只在此处记录一次.
 message CombatEffect {
   CombatUnitKey effect_source_unit_key = 1; // 直接产生本项效果的单位
@@ -412,12 +444,14 @@ message CombatEffect {
     CombatAttributeModifierDetail attribute_modifier = 29; // 攻、防、敏百分比修正
     CombatDodgeBoostDetail dodge_boost = 30; // 独立闪避提升状态
     CombatTransformationDetail transformation = 31; // 狐狸或狼变身状态
+    CombatAbductDetail abduct = 32; // 旅程伙伴结果; 后续UnitLeave明确实际离场单位
+    CombatVisibilityDetail visibility = 33; // 隐藏或现身; 同一动作内的效果顺序具有权威性
   }
 }
 
 // CombatActionCause 标识动作步骤由何种战斗机制产生.
 enum CombatActionCause {
-  CombatActionCause_Unknown = 0; // 未指定或无法识别的动作来源
+  CombatActionCause_Unspecified = 0; // 未指定或无法识别的动作来源
   CombatActionCause_Active = 1; // 玩家、宠物或 AI 主动选择的动作
   CombatActionCause_Counter = 2; // 由前序伤害触发的反击
   CombatActionCause_Status = 3; // 由毒等状态触发的结算动作
@@ -442,7 +476,7 @@ message CombatEvent {
 
 // CombatBattleResult 标识战斗最终胜负.
 enum CombatBattleResult {
-  CombatBattleResult_Unknown = 0; // 默认值; 正式结算中非法
+  CombatBattleResult_Unspecified = 0; // 默认值; 正式结算中非法
   CombatBattleResult_InitiatorWin = 1; // 发起方获胜
   CombatBattleResult_DefenderWin = 2; // 防守方获胜
 }
@@ -496,7 +530,7 @@ message CombatFlowCompleteReq {
 }
 
 // CombatFlowCompleteRes 确认服务端已接受客户端战斗流程完成状态并执行后续处理.
-//0x1000010#gateway->client#战斗流程完成-回复
+//0x10000A#gateway->client#战斗流程完成-回复
 message CombatFlowCompleteRes {
   uint64 character_uuid = 1; // 服务端已确认流程完成的玩家角色 UUID
 }

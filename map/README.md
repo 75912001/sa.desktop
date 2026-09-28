@@ -13,6 +13,7 @@ map/
 │  ├─ map.project.yaml
 │  ├─ map.source.bin
 │  └─ map.entity.yaml
+├─ published/maps/<map_id>/  # 已发布新图运行快照
 ├─ atlas/
 │  ├─ map/<frame_id分桶>/page.NNN.{png,tpsheet}
 │  ├─ npc/<frame_id分桶>/page.NNN.{png,tpsheet}
@@ -61,7 +62,7 @@ NPC迁移递归读取原版服务端`data/npc`下346个`.create`文件. 当前�
 
 ## 客户端运行
 
-F5默认从`res://map`读取同一份数据, 当前出生地图是2006“玛丽娜丝的村长家”. `SaMapRuntimeV2`建立全局frame索引, `SaMapDataV2`按地图计算引用并只加载需要的图集页.
+F5默认从`res://map/published/maps`读取已发布新图, 当前出生地图是102006“玛丽娜丝的村长家”. 原图与新图草稿仅供编辑器使用. `SaMapRuntimeV2`建立全局frame索引, `SaMapDataV2`按当前地图计算引用并只加载需要的图集页.
 
 以后发布版本可由该工作区生成单一`map.data`, 输出到`map/.build`; 当前阶段不维护第二套发布数据.
 

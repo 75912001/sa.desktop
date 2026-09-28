@@ -8,7 +8,7 @@ extends Control
 # - 这个脚本继承 Control, 因为测试页本质是一个工具 UI, 不是桌宠运行时的透明小窗口.
 # - UI 骨架在 test_pet_offsets.tscn 中声明, 预览格中的 PanelContainer, Label, Node2D 和 PetFramePlayer 由代码动态创建.
 # - PetFramePlayer 是 Node2D, 负责接收宠物播放数据; 底层 FramePlayer 按图集 region 直接绘制当前帧.
-# - AssetsConfig 先按宠物名称准备帧表, ConfigPet.load() 读取 pet.yaml, ConfigPet.assemble() 挂载帧表引用, ConfigPet.get_by_id() 按需懒加载图集, 预览卡片把播放器放到固定锚点后再把帧序列交给 PetFramePlayer.
+# - AssetsConfig 先按 sprite ID 准备帧表, ConfigPet.load() 读取 pet.yaml, ConfigPet.assemble() 挂载帧表引用, ConfigPet.get_by_id() 按需懒加载图集, 预览卡片把播放器放到固定锚点后再把帧序列交给 PetFramePlayer.
 # - 阅读时建议从 _ready() 开始, 再看 _load_pet_families(), _create_preview() 和 _apply_animation_to_all(), 这几段覆盖了测试页的核心流程.
 
 # PetFramePlayer 是实际接收宠物帧序列的播放器脚本.
@@ -565,7 +565,7 @@ func _set_direction(direction: String) -> void:
     _apply_animation_to_all()
 
 func _get_pet_play_info(pet_entry: ConfigPet.Entry, direction: int, action: int) -> ConfigPet.PlayInfo:
-    if direction == GPB.AssetDirection.AssetDirection_Unknow or action == GPB.PetAction.PetAction_Unknow:
+    if direction == GPB.AssetDirection.AssetDirection_Unspecified or action == GPB.PetAction.PetAction_Unspecified:
         return null
 
     var play_key := Vector2i(direction, action)
@@ -593,7 +593,7 @@ func _direction_from_key(key: String) -> int:
         "upleft":
             return GPB.AssetDirection.AssetDirection_UpLeft
         _:
-            return GPB.AssetDirection.AssetDirection_Unknow
+            return GPB.AssetDirection.AssetDirection_Unspecified
 
 func _pet_action_from_key(key: String) -> int:
     match key:
@@ -610,7 +610,7 @@ func _pet_action_from_key(key: String) -> int:
         "walk":
             return GPB.PetAction.PetAction_Walk
         _:
-            return GPB.PetAction.PetAction_Unknow
+            return GPB.PetAction.PetAction_Unspecified
 
 func _update_title() -> void:
     # 标题显示当前系别、宠物数量和 ID 范围, 方便截图或录屏时判断正在测试哪类资源.

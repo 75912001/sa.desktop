@@ -350,7 +350,7 @@ func _load_available_character_groups() -> Dictionary[int, Array]:
 	# 再按每 20 个 ID 一个角色组收集. 例如 1000000/1000005/1000010/1000015 都属于 1000000.
 	# Dictionary[int, Array] 的 key int 是角色组 ID, value 中的 Array 元素是 character_id.
 	var ids_by_group: Dictionary[int, Array] = {}
-	var character_id_start := int(GPB.AssetIDRange.AssetIDRange_Character_Start)
+	var character_id_start := int(GPB.AssetID.AssetIDRange_Character_Start)
 	for character_id in ids:
 		var group_id := character_id_start + int(float(character_id - character_id_start) / float(GROUP_ID_SPAN)) * GROUP_ID_SPAN
 		if not ids_by_group.has(group_id):
@@ -437,11 +437,11 @@ func _load_group_data() -> void:
 
 func _apply_animation() -> void:
 	var direction_value := _direction_from_key(_current_direction)
-	assert(direction_value != GPB.AssetDirection.AssetDirection_Unknow, "角色偏移测试方向未知: %s" % _current_direction)
+	assert(direction_value != GPB.AssetDirection.AssetDirection_Unspecified, "角色偏移测试方向未知: %s" % _current_direction)
 	var weapon_value := _weapon_type_from_key(_current_weapon)
-	assert(weapon_value != GPB.CharacterWeaponType.CharacterWeaponType_Unknow, "角色偏移测试武器类型未知: %s" % _current_weapon)
+	assert(weapon_value != GPB.CharacterWeaponType.CharacterWeaponType_Unspecified, "角色偏移测试武器类型未知: %s" % _current_weapon)
 	var action_value := _character_action_from_key(_current_action)
-	assert(action_value != GPB.CharacterAction.CharacterAction_Unknow, "角色偏移测试动作未知: %s" % _current_action)
+	assert(action_value != GPB.CharacterAction.CharacterAction_Unspecified, "角色偏移测试动作未知: %s" % _current_action)
 
 	# 四个预览槽使用同一个 direction/weapon/action key, 保证颜色变体同步切换动作和方向.
 	for index in range(_preview_slots.size()):
@@ -667,7 +667,7 @@ func _direction_from_key(key: String) -> int:
 		"upleft":
 			return GPB.AssetDirection.AssetDirection_UpLeft
 		_:
-			return GPB.AssetDirection.AssetDirection_Unknow
+			return GPB.AssetDirection.AssetDirection_Unspecified
 
 func _weapon_type_from_key(key: String) -> int:
 	match key:
@@ -682,7 +682,7 @@ func _weapon_type_from_key(key: String) -> int:
 		"stick":
 			return GPB.CharacterWeaponType.CharacterWeaponType_Stick
 		_:
-			return GPB.CharacterWeaponType.CharacterWeaponType_Unknow
+			return GPB.CharacterWeaponType.CharacterWeaponType_Unspecified
 
 func _character_action_from_key(key: String) -> int:
 	match key:
@@ -713,7 +713,7 @@ func _character_action_from_key(key: String) -> int:
 		"happy":
 			return GPB.CharacterAction.CharacterAction_Happy
 		_:
-			return GPB.CharacterAction.CharacterAction_Unknow
+			return GPB.CharacterAction.CharacterAction_Unspecified
 
 func _update_title() -> void:
 	# 标题显示当前角色组和武器类型, 帮助确认当前四个槽位使用的是哪套动作配置.

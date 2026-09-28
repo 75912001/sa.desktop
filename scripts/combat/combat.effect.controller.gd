@@ -14,6 +14,8 @@ const EFFECT_DEFENSE_HIT := 8726
 const EFFECT_NORMAL_HIT := 8729
 const EFFECT_STATUS_HIT := 8732
 const EFFECT_COUNTER_PROMPT := 8815
+const EFFECT_PET_RECALL_PROMPT := 8809
+const EFFECT_PET_DEPLOY_PROMPT := 8810
 const EFFECT_GUARD_PROMPT := 8818
 const EFFECT_MISS_PROMPT := 8812
 const EFFECT_GUARD_BREAK_PROMPT := 8822
@@ -24,9 +26,12 @@ const EFFECT_DRUNK := 8615
 const EFFECT_SLEEP := 8610
 const EFFECT_CONFUSION := 8608
 const EFFECT_POISON := 8605
+const EFFECT_DEEP_POISON := 101417
 # 原版446的16项每项15次14ms更新, 总计3360ms; YAML按60Hz量化为202项.
 const POISON_RENDER_FRAMES_PER_SECOND := 60.0
 const POISON_SOUND_ID := 1
+# 原版101417为5项1200ms循环, YAML按60Hz累计边界量化为72项.
+const DEEP_POISON_RENDER_FRAMES_PER_SECOND := 60.0
 const EFFECT_ELEMENT_REVERSE := 8632
 const EFFECT_CAST := 7004
 const EFFECT_HEAL_SMALL := 7033
@@ -34,6 +39,12 @@ const EFFECT_HEAL_MEDIUM := 7053
 const EFFECT_HEAL_LARGE := 7067
 const EFFECT_CLEANSE := 7081
 const EFFECT_RECEIVE_CAST := 7092
+const EFFECT_ATTRIBUTE_REVERSE := 7106
+const EFFECT_REVIVE_SMALL := 7120
+const EFFECT_REVIVE_MEDIUM := 7141
+const EFFECT_REVIVE_LARGE := 7162
+const EFFECT_MAGIC_DEFENSE := 7183
+const EFFECT_ITEM_USE := 7232
 const EFFECT_MIRROR := 7026
 const EFFECT_GUARD_SPIRIT := 7029
 const EFFECT_LIGHT_SPIRIT := 7047
@@ -72,6 +83,7 @@ const STATUS_PRESENTATION := {
     4: {"effect_id": EFFECT_STONE, "anchor_mode": AnchorMode.HEAD, "head_order": 0, "hold_last": true},
     5: {"effect_id": EFFECT_DRUNK, "anchor_mode": AnchorMode.CENTER, "head_order": -1, "hold_last": false},
     6: {"effect_id": EFFECT_CONFUSION, "anchor_mode": AnchorMode.HEAD, "head_order": 2, "hold_last": false},
+    8: {"effect_id": EFFECT_DEEP_POISON, "anchor_mode": AnchorMode.FIXED_HEAD, "head_order": -1, "hold_last": false},
 }
 
 var _persistent_by_key: Dictionary = {}
@@ -115,7 +127,12 @@ func spawn_capture_prompt(effect_id: int, anchor: Vector2, target_z_index: int) 
     assert(effect_id in [8820, 8814, 8813], "捕获提示ID非法: %d" % effect_id)
     return _spawn_fixed_prompt(effect_id, anchor, target_z_index)
 
-func _spawn_fixed_prompt(effect_id: int, anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+func spawn_pet_switch_prompt(effect_id: int, anchor: Vector2, target_z_index: int) -> CombatEffectPlayer:
+    assert(effect_id in [EFFECT_PET_RECALL_PROMPT, EFFECT_PET_DEPLOY_PROMPT], "换宠提示ID非法: %d" % effect_id)
+    # 换宠提示由战斗场景在宠物移动到目标后移除, 不参与其他固定提示的倒计时.
+    return _spawn_fixed_prompt(effect_id, anchor, target_z_index, false)
+
+func _spawn_fixed_prompt(effect_id: int, anchor: Vector2, target_z_index: int, timed: bool = true) -> CombatEffectPlayer:
     var player := CombatEffectPlayer.new()
     add_child(player)
     player.z_index = target_z_index + 1
@@ -124,11 +141,12 @@ func _spawn_fixed_prompt(effect_id: int, anchor: Vector2, target_z_index: int) -
         return null
     # 8818和8822都是单帧提示, 生命周期由原版逻辑更新次数控制, 不参与通用8 FPS推进.
     player.pause()
-    _fixed_prompts.append({
-        "player": player,
-        "remaining_updates": ORIGINAL_FIXED_PROMPT_UPDATES,
-        "elapsed_seconds": 0.0,
-    })
+    if timed:
+        _fixed_prompts.append({
+            "player": player,
+            "remaining_updates": ORIGINAL_FIXED_PROMPT_UPDATES,
+            "elapsed_seconds": 0.0,
+        })
     effect_spawned.emit(effect_id, player)
     return player
 
@@ -175,14 +193,14 @@ func _spawn_hit_effect(effect_id: int, anchor: Vector2, target_z_index: int) -> 
     effect_spawned.emit(effect_id, player)
     return player
 
-func start_status(token: String, status_id: int, target_player: FramePlayer, anchor_callable: Callable) -> bool:
+func start_status(token: String, status_id: int, target_player: FramePlayer, anchor_callable: Callable, effect_id_override := 0) -> bool:
     var presentation = STATUS_PRESENTATION.get(status_id, null)
     if not (presentation is Dictionary):
         return false
     return _start_persistent(
         _status_key(token, status_id),
         token,
-        int((presentation as Dictionary)["effect_id"]),
+        effect_id_override if effect_id_override > 0 else int((presentation as Dictionary)["effect_id"]),
         target_player,
         anchor_callable,
         int((presentation as Dictionary)["anchor_mode"]),
@@ -359,6 +377,8 @@ func _start_persistent(
         # 复用FramePlayer的60Hz序列播放, 不另建原版14ms定时器.
         player.speed = POISON_RENDER_FRAMES_PER_SECOND
         player.frame_entered.connect(_on_poison_frame_entered.bind(player))
+    elif effect_id == EFFECT_DEEP_POISON:
+        player.speed = DEEP_POISON_RENDER_FRAMES_PER_SECOND
     effect_spawned.emit(effect_id, player)
 
     _persistent_by_key[key] = {

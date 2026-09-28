@@ -2,49 +2,58 @@
 class_name MakeArmorRuntime
 extends RefCounted
 
+var previews := MakeArmorPreviews.new()
+
 const Proto := preload("res://proto/sa.pb.gd")
-const DEFAULT_OUTPUT_PATH := "res://config/item.equipment.yaml"
-const DEFAULT_ACCESSORY_OUTPUT_PATH := "res://../server/config/item.accessory.yaml"
-const ID_MIN := Proto.AssetIDRange.AssetIDRange_Item_Equipment_Start
-const ID_MAX := Proto.AssetIDRange.AssetIDRange_Item_Equipment_Weapon_Start - 1
+const ID_MIN := Proto.AssetID.AssetIDRange_Item_Equipment_Start
+const ID_MAX := Proto.AssetID.AssetIDRange_Item_Equipment_Weapon_Start - 1
 const TEXT_FIELDS := ["name", "secretname", "effectstring"]
 const INTEGER_FIELDS := [
-    "cost", "level", "neprof", "otdmags", "otdefcs", "nsuit",
+    "idTier", "cost", "level", "neprof", "otdmags", "otdefcs", "setId",
     "attacknum_min", "attacknum_max", "attack_min", "attack_max", "defence_min", "defence_max",
     "quick_min", "quick_max", "hp_min", "hp_max", "mp_min", "mp_max", "luck_min", "luck_max",
     "charm_min", "charm_max", "avoid_min", "avoid_max", "attrib", "attribvalue", "magicid", "magicusemp",
     "poison_min", "poison_max", "paralysis_min", "paralysis_max", "sleep_min", "sleep_max",
     "stone_min", "stone_max", "drunk_min", "drunk_max", "confusion_min", "confusion_max",
     "critical_min", "critical_max",
+    "counter_modifier_min", "counter_modifier_max",
+    "damage_bonus_percent_min", "damage_bonus_percent_max",
+    "crit_damage_bonus_percent_min", "crit_damage_bonus_percent_max",
 ]
 const NON_NEGATIVE_FIELDS := [
-    "cost", "level", "neprof", "nsuit", "attacknum_min", "attacknum_max",
+    "idTier", "cost", "level", "neprof", "setId", "attacknum_min", "attacknum_max",
     "attrib", "attribvalue", "magicid", "magicusemp",
 ]
 const RANGE_FIELDS := [
     "attacknum", "attack", "defence", "quick", "hp", "mp", "luck", "charm", "avoid",
     "poison", "paralysis", "sleep", "stone", "drunk", "confusion", "critical",
+    "counter_modifier", "damage_bonus_percent", "crit_damage_bonus_percent",
 ]
-const HEADER := "# 装备配置, 由 Godot make_armor 导出.\n# 仅包含已发布记录, 请在装备插件中编辑并重新导出.\n"
-const ACCESSORY_HEADER := "# 首饰配置, 由 Godot make_armor 导出.\n# 仅包含已发布首饰, accessory_type 使用协议 AccessoryType.\n"
-
-# 原版 ID 只供追溯. 现代 ID 使用协议中装备段的非武器部分, 不占用武器插件的区间.
+# 原版 ID 只供追溯. 普通防具按目录类型使用协议子区间, 首饰继续按 AccessoryType 子区间;
+# 宠装和参考资料没有运行协议区间, 不能配置导出 ID.
 static func modern_id_error(value, record: Dictionary = {}) -> String:
     if value == null:
         return ""
     if value is not int:
-        return "现代装备 ID 必须填写整数或留空."
+        return "装备 ID 必须填写整数或留空."
     if int(value) < ID_MIN or int(value) > ID_MAX:
-        return "现代装备 ID 必须位于 %d-%d." % [ID_MIN, ID_MAX]
+        return "装备 ID 必须位于 %d-%d." % [ID_MIN, ID_MAX]
+    if record.is_empty():
+        return "" if MakeArmorSchema.matches_equipment_id(int(value)) else "装备 ID 不属于任一普通防具子区间."
     if MakeArmorCatalog.is_accessory_record(record):
         var accessory_type := int(record.get("accessoryType", 0))
         if not AccessoryRules.is_valid(accessory_type):
-            return "请先确认首饰类型, 再填写该类型的现代装备 ID."
+            return "请先确认首饰类型, 再填写该类型的装备 ID."
         if not AccessoryRules.matches_id(accessory_type, int(value)):
             var bounds := AccessoryRules.id_range(accessory_type)
             return "%s ID 必须位于 %d-%d." % [AccessoryRules.type_name(accessory_type), bounds.x, bounds.y]
-    elif int(value) >= Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_Start and int(value) <= Proto.AssetIDRange.AssetIDRange_Item_Equipment_Accessory_End:
-        return "首饰 ID 区间仅供首饰记录使用."
+    else:
+        var armor_type := MakeArmorSchema.type_for_category(MakeArmorCatalog.value_text(record.get("values", {}).get("分类")))
+        var bounds := MakeArmorSchema.id_range(armor_type)
+        if bounds == Vector2i.ZERO:
+            return "%s没有可用的协议 ID 区间." % MakeArmorSchema.type_label(armor_type)
+        if not MakeArmorSchema.matches_id(armor_type, int(value)):
+            return "%s ID 必须位于 %d-%d." % [MakeArmorSchema.type_label(armor_type), bounds.x, bounds.y]
     return ""
 
 # 发布要求最终图集已存在. 未打包 PNG 仍可编辑和保存为未发布资料, 不导出预览路径.
@@ -60,13 +69,13 @@ func get_publish_blockers(catalog: MakeArmorCatalog, record: Dictionary) -> Pack
     elif MakeArmorCatalog.is_accessory_record(record) and not AccessoryRules.is_valid(int(record.get("accessoryType", 0))):
         blockers.append("请确认首饰类型: 耳环, 护身符, 戒指, 乐器, 手环或项链.")
     if modern_id == null:
-        blockers.append("请填写现代装备 ID.")
+        blockers.append("请填写装备 ID.")
     elif not id_error.is_empty():
         blockers.append(id_error)
     else:
         var owner := catalog.get_modern_id_owner(int(modern_id))
         if not owner.is_empty() and owner != str(record["key"]):
-            blockers.append("现代装备 ID %d 已被 %s 使用." % [int(modern_id), owner])
+            blockers.append("装备 ID %d 已被 %s 使用." % [int(modern_id), owner])
     var values: Dictionary = record["values"]
     if MakeArmorCatalog.value_text(values.get("name")).strip_edges().is_empty():
         blockers.append("请填写装备名称.")
@@ -85,7 +94,6 @@ func get_publish_blockers(catalog: MakeArmorCatalog, record: Dictionary) -> Pack
             blockers.append("帧 %s 尚未打包到 assets/item, 请打包并更新图集引用后发布." % frame_id)
     if not blockers.is_empty():
         return blockers
-    var previews := MakeArmorPreviews.new()
     if previews.get_texture(catalog, frame_id) == null:
         blockers.append(previews.last_error)
     return blockers
@@ -99,48 +107,59 @@ func validate_published(catalog: MakeArmorCatalog) -> PackedStringArray:
             errors.append("%s: %s" % [str(record["key"]), blocker])
     return errors
 
-# 编辑器和 CLI 共用同一份确定性输出, 按现代 ID 排序, 草稿和原版追溯字段留在目录中.
-func render(catalog: MakeArmorCatalog, accessory := false) -> Dictionary:
+# 编辑器和 CLI 共用同一份确定性输出, 按 ID 排序, 草稿和原版追溯字段留在目录中.
+func render(catalog: MakeArmorCatalog, armor_type: String, target := MakeArmorSchema.TARGET_SERVER) -> Dictionary:
     if catalog == null:
         return {"error": "装备目录尚未加载."}
+    if armor_type not in MakeArmorSchema.RUNTIME_TYPE_ORDER:
+        return {"error": "装备运行配置类型无效: %s" % armor_type}
+    if target not in [MakeArmorSchema.TARGET_CLIENT, MakeArmorSchema.TARGET_SERVER]:
+        return {"error": "装备运行配置导出目标无效: %s" % target}
     var errors := validate_published(catalog)
     if not errors.is_empty():
         return {"error": "已发布装备校验失败:\n" + "\n".join(errors)}
     var records: Array[Dictionary] = []
     for record in catalog.get_records():
-        if str(record.get("status", "draft")) == "published" and MakeArmorCatalog.is_accessory_record(record) == accessory:
+        if str(record.get("status", "draft")) == "published" and catalog.get_record_type(record) == armor_type:
             records.append(record)
     records.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
         return int(left["modernId"]) < int(right["modernId"])
     )
     var entries: Dictionary = {}
-    var group := "accessory" if accessory else "equipment"
-    var header := ACCESSORY_HEADER if accessory else HEADER
+    var accessory := armor_type == "accessory"
+    var group := MakeArmorSchema.runtime_group(armor_type)
+    var header := "# %s配置, 由 Godot make_armor 导出.\n# 仅包含已发布记录, 请在装备插件中编辑并重新导出.\n" % MakeArmorSchema.type_label(armor_type)
     var lines := PackedStringArray([header.trim_suffix("\n"), "items:"])
     lines.append("  %s:%s" % [group, " {}" if records.is_empty() else ""])
     for record in records:
         var modern_id := int(record["modernId"])
         var values: Dictionary = record["values"]
+        var record_type := catalog.get_record_type(record)
         var frame_id := MakeArmorCatalog.value_text(values["帧ID"])
         var entry: Dictionary = {}
         for field in TEXT_FIELDS:
             var text_value := MakeArmorCatalog.value_text(values.get(field))
-            if not text_value.is_empty():
+            if not text_value.is_empty() and _field_for_target(catalog, record_type, field, target):
                 entry[field] = text_value
-        entry["atlas"] = str(catalog.data["frames"][frame_id]["atlas"])
-        entry["sprite"] = int(frame_id)
-        if accessory:
+        if _field_for_target(catalog, record_type, "atlas", target):
+            entry["atlas"] = str(catalog.data["frames"][frame_id]["atlas"])
+        if _field_for_target(catalog, record_type, "sprite", target):
+            entry["sprite"] = int(frame_id)
+        if accessory and _field_for_target(catalog, record_type, "accessory_type", target):
             entry["accessory_type"] = int(record["accessoryType"])
+        entry["idTier"] = int(record.get("idTier", 0))
         for field in INTEGER_FIELDS:
+            if field == "idTier":
+                continue
             var numeric_value := int(values.get(field, 0))
-            if numeric_value != 0:
+            if numeric_value != 0 and _field_for_target(catalog, record_type, field, target):
                 entry[field] = numeric_value
         entries[str(modern_id)] = entry
-        lines.append("    %d:" % modern_id)
+        lines.append("    %d:%s" % [modern_id, " {}" if entry.is_empty() else ""])
         for field in entry:
             lines.append("      %s: %s" % [field, JSON.stringify(entry[field])])
     var text := "\n".join(lines) + "\n"
-    var parsed := parse(text, accessory)
+    var parsed := parse(text, armor_type, true)
     var expected := {"items": {group: entries}}
     if parsed.has("error"):
         return parsed
@@ -148,7 +167,9 @@ func render(catalog: MakeArmorCatalog, accessory := false) -> Dictionary:
         return {"error": "装备导出数据重解析不一致, 已取消导出."}
     return {"text": text, "data": expected, "published": records.size()}
 
-func parse(text: String, accessory := false) -> Dictionary:
+func parse(text: String, armor_type: String, allow_partial := false) -> Dictionary:
+    if armor_type not in MakeArmorSchema.RUNTIME_TYPE_ORDER:
+        return {"error": "装备运行配置类型无效: %s" % armor_type}
     var parsed = YAML.parse(text)
     if parsed.has_error():
         return {"error": "装备运行 YAML 解析失败: %s" % parsed.get_error()}
@@ -156,7 +177,8 @@ func parse(text: String, accessory := false) -> Dictionary:
     if root is not Dictionary or root.size() != 1 or root.get("items") is not Dictionary:
         return {"error": "装备运行配置必须包含 items 对象."}
     var items: Dictionary = root["items"]
-    var group := "accessory" if accessory else "equipment"
+    var accessory := armor_type == "accessory"
+    var group := MakeArmorSchema.runtime_group(armor_type)
     if items.size() != 1 or items.get(group) is not Dictionary:
         return {"error": "装备运行配置必须使用 items.%s 分组." % group}
     var seen_ids: Dictionary = {}
@@ -169,16 +191,30 @@ func parse(text: String, accessory := false) -> Dictionary:
         if entry is not Dictionary:
             return {"error": "装备运行配置条目必须是对象."}
         var metadata := {"sheet": "首饰", "accessoryType": entry.get("accessory_type")} if accessory else {}
-        if accessory and not MakeArmorCatalog.accessory_type_error(metadata).is_empty():
+        var partial_accessory: bool = accessory and allow_partial and not entry.has("accessory_type")
+        if accessory and not partial_accessory and not MakeArmorCatalog.accessory_type_error(metadata).is_empty():
             return {"error": "首饰运行配置必须包含有效的 accessory_type."}
-        if not modern_id_error(modern_id, metadata).is_empty() or seen_ids.has(modern_id):
+        var invalid_id := false
+        if accessory:
+            invalid_id = (modern_id < ID_MIN or modern_id > ID_MAX) if partial_accessory else not modern_id_error(modern_id, metadata).is_empty()
+        else:
+            invalid_id = not MakeArmorSchema.matches_id(armor_type, modern_id)
+        if invalid_id or seen_ids.has(modern_id):
             return {"error": "装备运行配置 ID 越界、重复或与类型不符: %s" % str(raw_id)}
-        if entry.get("name") is not String or str(entry["name"]).strip_edges().is_empty():
+        if not allow_partial and (entry.get("name") is not String or str(entry["name"]).strip_edges().is_empty()):
             return {"error": "装备运行配置名称不能为空."}
-        if entry.get("sprite") is not int or int(entry["sprite"]) <= 0:
+        if entry.has("name") and (entry["name"] is not String or str(entry["name"]).strip_edges().is_empty()):
+            return {"error": "装备运行配置名称不能为空."}
+        if not allow_partial and (entry.get("sprite") is not int or int(entry["sprite"]) <= 0):
             return {"error": "装备运行配置 sprite 必须为正整数."}
-        if entry.get("atlas") is not String or not MakeArmorCatalog.is_valid_atlas(str(entry["atlas"])):
+        if entry.has("sprite") and (entry["sprite"] is not int or int(entry["sprite"]) <= 0):
+            return {"error": "装备运行配置 sprite 必须为正整数."}
+        if not allow_partial and (entry.get("atlas") is not String or not MakeArmorCatalog.is_valid_atlas(str(entry["atlas"]))):
             return {"error": "装备运行配置必须引用 item/ 下的图集."}
+        if entry.has("atlas") and (entry["atlas"] is not String or not MakeArmorCatalog.is_valid_atlas(str(entry["atlas"]))):
+            return {"error": "装备运行配置必须引用 item/ 下的图集."}
+        if not allow_partial and (entry.get("idTier") is not int or int(entry["idTier"]) < 0 or int(entry["idTier"]) > 99):
+            return {"error": "装备运行配置 idTier 必须是0-99的整数."}
         for field in entry:
             if field in TEXT_FIELDS:
                 if entry[field] is not String:
@@ -193,6 +229,9 @@ func parse(text: String, accessory := false) -> Dictionary:
             return {"error": "\n".join(errors)}
         seen_ids[modern_id] = true
     return {"data": root}
+
+func _field_for_target(catalog: MakeArmorCatalog, armor_type: String, field: String, target: String) -> bool:
+    return MakeArmorSchema.field_target_matches(catalog.get_field_target(armor_type, field), target)
 
 func _value_errors(values: Dictionary) -> PackedStringArray:
     var errors := PackedStringArray()
@@ -215,8 +254,8 @@ func _value_errors(values: Dictionary) -> PackedStringArray:
             errors.append("字段 %s 的最小值不能大于最大值." % prefix)
     if int(numbers["neprof"]) > Proto.CharacterProfession.CharacterProfession_Hunter:
         errors.append("职业限制 neprof 不属于当前协议枚举.")
-    if int(numbers["attrib"]) > 4 or int(numbers["attribvalue"]) > 10:
-        errors.append("运行配置要求 attrib 为 0-4, attribvalue 为 0-10, 请核对原版属性值.")
+    if int(numbers["attrib"]) > 4 or int(numbers["attribvalue"]) > Proto.Constants.Constants_Elemental_Total_Point:
+        errors.append("运行配置要求 attrib 为 0-4, attribvalue 为原版 0-100 百分比值.")
     if int(numbers["attrib"]) == 0 and int(numbers["attribvalue"]) != 0:
         errors.append("没有元素类型时, 属性值必须为 0.")
     if int(numbers["magicid"]) == 0 and int(numbers["magicusemp"]) != 0:

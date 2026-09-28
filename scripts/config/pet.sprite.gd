@@ -95,16 +95,16 @@ func load() -> void:
                 or direction_key == ATTACK_IMPACT_SOUND_ID_LIST_KEY:
                 continue
 
-            var direction := int(Constants.DIRECTION_BY_KEY.get(direction_key, GPB.AssetDirection.AssetDirection_Unknow))
-            assert(direction != GPB.AssetDirection.AssetDirection_Unknow, "宠物动画配置方向未知: sprite:%d direction:%s" % [sprite_id, direction_key])
+            var direction := int(Constants.DIRECTION_BY_KEY.get(direction_key, GPB.AssetDirection.AssetDirection_Unspecified))
+            assert(direction != GPB.AssetDirection.AssetDirection_Unspecified, "宠物动画配置方向未知: sprite:%d direction:%s" % [sprite_id, direction_key])
             var raw_direction_data = raw_sprite_dict[raw_direction_key]
             assert(raw_direction_data is Dictionary, "宠物动画配置方向须为对象: sprite:%d direction:%s" % [sprite_id, direction_key])
 
             var direction_data := raw_direction_data as Dictionary
             for raw_action_key in direction_data.keys():
                 var action_key := str(raw_action_key)
-                var action := int(Constants.PET_ACTION_BY_KEY.get(action_key, GPB.PetAction.PetAction_Unknow))
-                assert(action != GPB.PetAction.PetAction_Unknow, "宠物动画配置动作未知: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
+                var action := int(Constants.PET_ACTION_BY_KEY.get(action_key, GPB.PetAction.PetAction_Unspecified))
+                assert(action != GPB.PetAction.PetAction_Unspecified, "宠物动画配置动作未知: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
                 var raw_frame_ids = direction_data[raw_action_key]
                 assert(raw_frame_ids is Array, "宠物动画配置动作须为帧号数组: sprite:%d direction:%s action:%s" % [sprite_id, direction_key, action_key])
 

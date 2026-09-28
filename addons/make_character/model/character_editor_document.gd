@@ -5,8 +5,8 @@ extends RefCounted
 signal data_changed(document_kind: int, entry_id: int)
 signal history_changed
 
-const DEFAULT_CHARACTER_PATH := "res://../server/config/character.yaml"
-const DEFAULT_SPRITE_PATH := "res://../server/config/character.sprite.yaml"
+const DEFAULT_CHARACTER_PATH := "res://config.raw/character.yaml"
+const DEFAULT_SPRITE_PATH := "res://config.raw/character.sprite.yaml"
 const MAX_HISTORY_SIZE := 200
 const TEST_STATUS_UNTESTED := 0
 const TEST_STATUS_PASSED := 1

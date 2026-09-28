@@ -9,6 +9,8 @@ const ConfigPetSpriteScript := preload("res://scripts/config/pet.sprite.gd")
 const ConfigRewardScript := preload("res://scripts/config/reward.gd")
 const ConfigTaskScript := preload("res://scripts/config/task.gd")
 const ConfigEnemyGroupScript := preload("res://scripts/config/enemy.group.gd")
+const ConfigGrowthAttributeScript := preload("res://scripts/config/growth.attribute.gd")
+const ConfigStoreScript := preload("res://scripts/config/store.gd")
 
 # ConfigManager 是项目运行期的全局配置入口.
 # project.godot 会把它注册为 GCfgMgr Autoload, 让主场景运行前先完成配置初始化.
@@ -39,6 +41,8 @@ var item: ConfigItemScript
 var reward: ConfigRewardScript
 var task: ConfigTaskScript
 var enemy_group: ConfigEnemyGroupScript
+var growth_attribute: ConfigGrowthAttributeScript
+var store: ConfigStoreScript
 
 # 共享配置总入口, 保留旧 wrapper 的访问形态, 方便业务脚本通过 GCfgMgr.config_manager 明确拿到自身.
 var config_manager: ConfigManager:
@@ -51,6 +55,12 @@ var pet_config: ConfigPet:
     get:
         _ensure_initialized()
         return pet
+
+# 共享成长属性入口, 宠物档案和敌人成员均以ID查询同一配置.
+var growth_attribute_config: ConfigGrowthAttributeScript:
+    get:
+        _ensure_initialized()
+        return growth_attribute
 
 # 角色配置表入口, 给角色播放缓存和测试页按 ID 查询角色配置.
 var character_config: ConfigCharacter:
@@ -69,6 +79,12 @@ var item_config: ConfigItemScript:
     get:
         _ensure_initialized()
         return item
+
+# 商店商品配置入口, 商店 UI 按分组和商品 ID 查询商品与定价.
+var store_config: ConfigStoreScript:
+    get:
+        _ensure_initialized()
+        return store
 
 # 石器情报配置入口, UI 可读取已按 PATH 层级组装完成的只读主题树.
 var information_config: ConfigInformationScript:
@@ -104,6 +120,8 @@ func _init() -> void:
     reward = ConfigRewardScript.new()
     task = ConfigTaskScript.new()
     enemy_group = ConfigEnemyGroupScript.new()
+    growth_attribute = ConfigGrowthAttributeScript.new()
+    store = ConfigStoreScript.new()
 
 # Autoload 节点进入场景树时, 先把自身登记为共享配置实例.
 # 这样初始化过程中 ConfigPet/ConfigCharacter 再调用 ConfigManager.get_shared() 时, 会拿到同一个 GCfgMgr 节点.
@@ -136,7 +154,7 @@ func _ensure_initialized() -> void:
     _is_initializing = true
 
     # 第一阶段集中扫描 assets.
-    # 宠物、角色、通用精灵和道具资源都在这里统一加载, 避免分散到各配置 load() 中隐式读取目录.
+    # 宠物、角色、静态 NPC、通用精灵和道具资源都在这里统一加载, 避免分散到各配置 load() 中隐式读取目录.
     assets.load()
 
     # 第二阶段读取配置源文件并建立各自的基础缓存.
@@ -145,6 +163,7 @@ func _ensure_initialized() -> void:
     pet_sprite.load()
     character_sprite.load()
     common_sprite.load()
+    growth_attribute.load()
     pet.load()
     character.load()
     experience.load()
@@ -153,6 +172,7 @@ func _ensure_initialized() -> void:
     reward.load()
     task.load()
     enemy_group.load()
+    store.load()
 
     # 第三阶段做校验.
     # 这里资源索引和所有配置都已经完成 load, 可以做跨配置和配置到资源的检查.
@@ -160,14 +180,16 @@ func _ensure_initialized() -> void:
     pet_sprite.check()
     character_sprite.check()
     common_sprite.check(assets)
-    pet.check(skill, pet_sprite)
+    growth_attribute.check()
+    pet.check(skill, pet_sprite, growth_attribute)
     character.check(character_sprite, pet)
     experience.check()
     information.check()
-    item.check(assets)
+    item.check(assets, reward)
     reward.check(item, pet)
-    enemy_group.check(pet)
-    task.check(reward, item, pet, enemy_group)
+    enemy_group.check(pet, character, growth_attribute, item)
+    task.check(reward, item, pet, character, enemy_group, assets)
+    store.check(item, skill)
 
     # 第四阶段做组装.
     # 这里适合生成派生缓存或跨配置引用, 例如宠物和角色会挂载同 ID 帧表引用.
@@ -175,7 +197,8 @@ func _ensure_initialized() -> void:
     pet_sprite.assemble()
     character_sprite.assemble()
     common_sprite.assemble(assets)
-    pet.assemble(pet_sprite)
+    growth_attribute.assemble()
+    pet.assemble(pet_sprite, growth_attribute)
     character.assemble(character_sprite, pet, assets)
     experience.assemble()
     information.assemble()
@@ -183,6 +206,7 @@ func _ensure_initialized() -> void:
     reward.assemble()
     task.assemble()
     enemy_group.assemble()
+    store.assemble()
 
     _is_initialized = true
     _is_initializing = false

@@ -6,16 +6,16 @@
 
 插件已在 `project.godot` 中默认启用, 注册顺序位于 `make_pet` 之后. 打开 Godot 编辑器后, 点击顶部主屏幕中的 `角色`.
 
-插件直接读取和保存以下 server 权威文件:
+插件直接读取和保存以下唯一 RAW 编辑源:
 
-- `../server/config/character.yaml`
-- `../server/config/character.sprite.yaml`
+- `../../config.raw/character.yaml`
+- `../../config.raw/character.sprite.yaml`
 
-插件不读取或保存 `sa.desktop/config` 中的运行时副本, 也不自动执行 `cp.config.from.server.sh`.
+`保存RAW`不修改运行配置. `同步C/S`在 RAW 已保存且完整校验通过后, 事务更新 `sa.desktop/config` 和 `server/config` 中的4个运行文件; 任一目标失败都会回滚.
 
 ## 编辑范围
 
-角色页按原文件顺序列出全部角色. 可搜索、按测试状态筛选, 或切换上一项、下一项和下一未测试项. 选中角色后可编辑 `isRole`、`description`、`color`、5种武器的sprite引用, 以及每条既有骑宠记录的 `petId` 和 `spriteId`.
+角色页按原文件顺序列出全部角色. 可搜索、按测试状态筛选, 或切换上一项、下一项和下一未测试项. 选中角色后可编辑 `isRole`、`description`、`color`、5种武器的sprite引用, 以及每条既有骑宠记录的 `petId` 和 `spriteId`. `mounts` 字段必须显式存在, 允许包含0-N条记录; 配置某个 `petId` 表示该角色具备对应骑乘能力, `mounts: []` 表示没有骑乘能力.
 
 全部精灵页独立列出 `character.sprite.yaml` 中的所有条目. 未被引用的精灵仍可编辑, 但没有资源上下文时不能播放预览.
 
@@ -23,7 +23,7 @@
 
 - 角色 ID、名称和sprite ID只读.
 - 不新增、删除或重排角色和sprite条目.
-- 不新增、删除或重排角色已有的骑宠行.
+- 不新增、删除或重排角色已有的骑宠行; 行数由RAW配置决定, 不要求固定数量.
 - 骑宠 `petId` 只能从当前角色实际存在且唯一匹配的骑宠资源中选择.
 - 角色本体和骑宠 `spriteId` 下拉列表只提供在目标图集中包含全部生效帧的兼容sprite.
 - 当前已存在但不兼容的引用会继续显示并标记, 保存时严格阻止, 不会静默改写.
@@ -57,12 +57,14 @@ Attack时间线标记动作声音和表现命中事件, Throw时间线标记投�
 
 ## 保存与恢复
 
-角色和sprite的改动通过一个全局保存动作提交:
+角色和sprite的改动通过一个全局 `保存RAW` 动作提交:
 
 1. 严格校验完整双表、字段结构、引用、资源、全部生效帧、FPS、声音和事件边界.
 2. 无损渲染到临时文件并重新解析, 核对结构语义.
-3. 再次检查两个原文件指纹, 阻止覆盖编辑器打开后发生的外部修改.
-4. 事务替换实际发生变化的文件; 后续文件失败时回滚已经提交的文件.
+3. 再次检查两个 RAW 文件指纹, 阻止覆盖编辑器打开后发生的外部修改.
+4. 事务替换实际发生变化的 RAW 文件; 后续文件失败时回滚已经提交的文件.
+
+`同步C/S`要求 RAW 没有未保存修改, 并重新执行完整校验. 同步前记录4个运行目标指纹, 防止覆盖编辑器打开后产生的外部修改; 客户端和服务端各两份文件以单次事务提交.
 
 保存成功或重新加载后撤销历史会清空. 编辑期间使用 `Ctrl+Z` 撤销, 使用 `Ctrl+Y` 或 `Ctrl+Shift+Z` 重做.
 
@@ -76,4 +78,4 @@ Godot_v4.6.3-stable_win64_console.exe --headless --path . res://tests/test_make_
 Godot_v4.6.3-stable_win64_console.exe --headless --path . --editor --quit-after 15
 ```
 
-`test_make_character_core` 覆盖无损 YAML、固定结构、三态测试状态、撤销/重做、引用索引、兼容sprite筛选和完整资源校验. `test_make_character_save_transaction` 覆盖显式双文件保存、外部冲突阻止和提交失败回滚.
+`test_make_character_core` 覆盖共享主题、RAW默认路径、无损 YAML、固定结构、三态测试状态、撤销/重做、引用索引、兼容sprite筛选和完整资源校验. `test_make_character_save_transaction` 覆盖RAW双文件保存、C/S四文件同步、外部冲突阻止和提交失败回滚.

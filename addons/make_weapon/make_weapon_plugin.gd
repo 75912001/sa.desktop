@@ -29,10 +29,7 @@ func _make_visible(visible: bool) -> void:
 func _get_plugin_name() -> String:
     return "武器"
 
-func _get_plugin_icon() -> Texture2D:
-    return EditorInterface.get_editor_theme().get_icon("Script", "EditorIcons")
-
 func _get_unsaved_status(_for_scene: String) -> String:
     if main_screen != null and main_screen.has_unsaved_changes():
-        return "武器编辑器中的item.weapon.catalog.yaml有未保存修改."
+        return "武器编辑器中的8个config.raw/道具.武器.xxx.yaml存在未保存修改."
     return ""

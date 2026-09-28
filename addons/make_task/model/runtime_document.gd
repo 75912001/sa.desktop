@@ -7,6 +7,11 @@ const ITEM_ID_MIN := 3_000_000
 const ITEM_ID_MAX := 3_999_999
 const PET_ID_MIN := 4_000_000
 const PET_ID_MAX := 4_999_999
+const VISUAL_TYPES := ["static", "pet", "character", "characterMount"]
+const DIRECTIONS := ["up", "upright", "right", "downright", "down", "downleft", "left", "upleft"]
+const PET_ACTIONS := ["attack", "faint", "hurt", "defense", "stand", "walk"]
+const CHARACTER_ACTIONS := ["attack", "wave", "faint", "hurt", "defense", "sad", "angry", "sit", "stand", "throw", "nod", "walk", "happy"]
+const CHARACTER_WEAPONS := ["unarmed", "axe", "bow", "spear", "stick"]
 
 var root_key := ""
 var file_path := ""
@@ -230,12 +235,12 @@ static func new_task(task_id: int) -> Dictionary:
     return {
         "id": task_id, "name": "新任务", "description": "请填写任务说明.",
         "isMain": false, "repeatable": false, "sort": task_id,
-        "npc": {}, "navigation": {}, "dialogue": {"offer": ""},
+        "npc": {}, "dialogue": {"offer": ""},
         "acceptConditions": [], "steps": [new_step(1)],
     }
 
 static func new_reward(reward_id: int) -> Dictionary:
-    return {"id": reward_id, "name": "新奖励包", "items": [{"itemId": 3490000, "quantity": 1}], "pets": []}
+    return {"id": reward_id, "name": "新奖励包", "mode": "all", "items": [{"itemId": 3490000, "quantity": 1}], "pets": []}
 
 func _set_serialized_entry(entry_id: int, replacement: Dictionary) -> Error:
     var fragment := _stringify_entry(replacement)
@@ -341,14 +346,18 @@ func _validate(root: Dictionary, key: String) -> String:
                 for condition in conditions:
                     if condition["kind"] in ["taskCompleted", "taskRewardsClaimed"] and (condition["taskId"] == task["id"] or not ids.has(condition["taskId"])):
                         return "任务%d引用了自身或不存在的前置任务%d." % [int(task["id"]), int(condition["taskId"])]
+                    if condition["kind"] == "anyTaskRewardsClaimed":
+                        for required_task_id in condition["taskIds"]:
+                            if required_task_id == task["id"] or not ids.has(required_task_id):
+                                return "任务%d引用了自身或不存在的任一前置任务%d." % [int(task["id"]), int(required_task_id)]
     return ""
 
 func _validate_task(task: Dictionary) -> String:
-    var error := _unexpected_field(task, ["id", "name", "description", "isMain", "repeatable", "sort", "npc", "navigation", "dialogue", "acceptConditions", "steps"])
+    var error := _unexpected_field(task, ["id", "name", "description", "isMain", "repeatable", "completionRequiresRewardsClaimed", "sort", "npc", "dialogue", "acceptConditions", "steps"])
     if not error.is_empty():
         return error
-    if not _non_empty_string(task.get("description")) or task.get("isMain", false) is not bool or task.get("repeatable", false) is not bool:
-        return "description不能为空, isMain和repeatable必须是布尔值."
+    if not _non_empty_string(task.get("description")) or task.get("isMain", false) is not bool or task.get("repeatable", false) is not bool or task.get("completionRequiresRewardsClaimed", false) is not bool:
+        return "description不能为空, isMain、repeatable和completionRequiresRewardsClaimed必须是布尔值."
     var sort_value = task.get("sort", 0)
     if sort_value is not int or int(sort_value) < -2_147_483_648 or int(sort_value) > 2_147_483_647:
         return "sort必须在int32范围内."
@@ -367,23 +376,39 @@ func _validate_task(task: Dictionary) -> String:
         var step := raw_step as Dictionary
         if step.get("id") is not int or step.get("id") != index + 1:
             return "步骤ID必须从1连续递增."
-        error = _unexpected_field(step, ["id", "name", "description", "startConditions", "completionConditions", "completionMode", "challenge", "consumeItems", "consumePets", "dialogue", "rewardId"])
+        error = _unexpected_field(step, ["id", "name", "description", "npc", "navigation", "startConditions", "completionConditions", "completionMode", "challenge", "consumeItems", "consumePets", "dialogue", "rewardId", "rewardReissue", "interactions"])
         if not error.is_empty():
             return "步骤%d: %s" % [index + 1, error]
         if not _non_empty_string(step.get("name")) or not _non_empty_string(step.get("description")):
             return "步骤名称和说明不能为空."
+        if step.has("npc"):
+            error = _validate_npc(step["npc"], true)
+            if not error.is_empty():
+                return "步骤%d npc: %s" % [index + 1, error]
+        error = _validate_navigation(step.get("navigation", {}))
+        if not error.is_empty():
+            return "步骤%d navigation: %s" % [index + 1, error]
         var mode = step.get("completionMode", "automatic")
-        if mode not in ["automatic", "submit"]:
-            return "completionMode仅支持automatic或submit."
+        if mode not in ["automatic", "submit", "persistent"]:
+            return "completionMode仅支持automatic、submit或persistent."
         if not _non_negative_id(step.get("rewardId")):
             return "rewardId必须显式配置为非负整数."
+        if step.has("rewardReissue"):
+            var reissue = step["rewardReissue"]
+            if reissue is not Dictionary:
+                return "rewardReissue必须是对象."
+            error = _unexpected_field(reissue, ["whenItemAbsent"])
+            if not error.is_empty():
+                return "rewardReissue: " + error
+            if not _positive_id(reissue.get("whenItemAbsent")) or int(step["rewardId"]) == 0:
+                return "rewardReissue.whenItemAbsent和rewardId必须大于0."
         error = _validate_conditions(step.get("startConditions", []), false)
         if not error.is_empty():
             return "步骤%d startConditions: %s" % [index + 1, error]
         error = _validate_conditions(step.get("completionConditions"), mode == "automatic")
         if not error.is_empty():
             return "步骤%d completionConditions: %s" % [index + 1, error]
-        if (step["completionConditions"] as Array).is_empty():
+        if mode != "persistent" and (step["completionConditions"] as Array).is_empty():
             return "步骤完成条件不能为空."
         var items = step.get("consumeItems", [])
         error = _validate_items(items, false)
@@ -395,6 +420,14 @@ func _validate_task(task: Dictionary) -> String:
             return "consumePets: " + error
         if (not (items as Array).is_empty() or not (pets as Array).is_empty()) and mode != "submit":
             return "配置扣除内容时必须使用submit."
+        error = _validate_interactions(step.get("interactions", []))
+        if not error.is_empty():
+            return "步骤%d interactions: %s" % [index + 1, error]
+        if mode == "persistent":
+            if index != (task["steps"] as Array).size() - 1 or not (step["completionConditions"] as Array).is_empty() or not (items as Array).is_empty() or not (pets as Array).is_empty() or int(step["rewardId"]) != 0 or step.has("challenge") or (step.get("interactions", []) as Array).is_empty():
+                return "persistent只能用于无完成条件、挑战、消耗和奖励且包含交互的最后一步."
+        elif not (step.get("interactions", []) as Array).is_empty():
+            return "只有persistent步骤可以配置interactions."
         error = _validate_dialogue(step.get("dialogue", {}), ["active", "ready", "completed"])
         if not error.is_empty():
             return "步骤%d dialogue: %s" % [index + 1, error]
@@ -409,22 +442,38 @@ func _validate_task_presentation(task: Dictionary) -> String:
     if npc is not Dictionary:
         return "npc必须是对象."
     if not (npc as Dictionary).is_empty():
-        var error := _unexpected_field(npc, ["name", "frameId"])
+        var error := _validate_npc(npc, true)
         if not error.is_empty():
             return "npc: " + error
-        if not _non_empty_string(npc.get("name")) or not _positive_id(npc.get("frameId")):
-            return "npc必须配置名称和正整数frameId."
-    var navigation = task.get("navigation", {})
-    if navigation is not Dictionary:
-        return "navigation必须是对象."
-    if not (navigation as Dictionary).is_empty():
-        var error := _unexpected_field(navigation, ["mapId", "label"])
-        if not error.is_empty():
-            return "navigation: " + error
-        if not _positive_id(navigation.get("mapId")) or not _non_empty_string(navigation.get("label")):
-            return "navigation必须配置正整数mapId和按钮文字."
     var dialogue_error := _validate_dialogue(task.get("dialogue", {}), ["offer"])
     return "dialogue: " + dialogue_error if not dialogue_error.is_empty() else ""
+
+func _validate_npc(raw_npc, allow_all_types: bool) -> String:
+    if raw_npc is not Dictionary:
+        return "必须是对象."
+    var npc := raw_npc as Dictionary
+    var error := _unexpected_field(npc, ["name", "visual"])
+    if not error.is_empty():
+        return error
+    if not _non_empty_string(npc.get("name")):
+        return "必须配置名称."
+    error = _validate_visual(npc.get("visual"), allow_all_types)
+    return "visual: " + error if not error.is_empty() else ""
+
+func _validate_navigation(raw_navigation) -> String:
+    if raw_navigation is not Dictionary:
+        return "必须是对象."
+    var navigation := raw_navigation as Dictionary
+    if navigation.is_empty():
+        return ""
+    var error := _unexpected_field(navigation, ["mapId", "x", "y", "label"])
+    if not error.is_empty():
+        return error
+    if not _positive_id(navigation.get("mapId")) or not _non_empty_string(navigation.get("label")):
+        return "必须配置正整数mapId和按钮文字."
+    if navigation.has("x") != navigation.has("y") or (navigation.has("x") and (not _non_negative_id(navigation["x"]) or not _non_negative_id(navigation["y"]))):
+        return "入场坐标x和y必须同时配置为非负整数."
+    return ""
 
 func _validate_dialogue(raw_dialogue, allowed_fields: Array) -> String:
     if raw_dialogue is not Dictionary:
@@ -442,19 +491,32 @@ func _validate_challenge(step: Dictionary) -> String:
     if step["challenge"] is not Dictionary:
         return "必须是对象."
     var challenge := step["challenge"] as Dictionary
-    var error := _unexpected_field(challenge, ["enemyGroupId", "npcPetIds", "battleBgmIndex"])
+    var error := _unexpected_field(challenge, ["enemyGroupId", "npcs", "battleBgmIndex", "showTaskButton"])
     if not error.is_empty():
         return error
+    if challenge.has("showTaskButton") and challenge["showTaskButton"] is not bool:
+        return "showTaskButton必须是布尔值."
     if not _positive_id(challenge.get("enemyGroupId")) or not _non_negative_id(challenge.get("battleBgmIndex")):
         return "必须指定正整数enemyGroupId和非负整数battleBgmIndex."
-    var pet_ids = challenge.get("npcPetIds")
-    if pet_ids is not Array or (pet_ids as Array).is_empty():
-        return "npcPetIds必须是非空宠物ID数组."
-    var seen_ids: Dictionary = {}
-    for pet_id in pet_ids:
-        if pet_id is not int or pet_id < 4_000_000 or pet_id > 4_999_999 or seen_ids.has(pet_id):
-            return "npcPetIds中的宠物ID无效或重复."
-        seen_ids[pet_id] = true
+    var npcs = challenge.get("npcs")
+    if npcs is not Array or (npcs as Array).is_empty():
+        return "npcs必须是非空NPC数组."
+    var seen_appearances: Dictionary = {}
+    for raw_npc in npcs:
+        if raw_npc is not Dictionary:
+            return "npcs条目必须是对象."
+        var npc := raw_npc as Dictionary
+        error = _unexpected_field(npc, ["name", "visual"])
+        if not error.is_empty() or not _non_empty_string(npc.get("name")):
+            return "npcs条目必须只配置非空name和visual."
+        error = _validate_visual(npc.get("visual"), false)
+        if not error.is_empty():
+            return "npcs.visual: " + error
+        var visual := npc["visual"] as Dictionary
+        var appearance_key := "pet:%d" % int(visual["petId"]) if visual["type"] == "pet" else "character:%d:%s" % [int(visual["characterId"]), str(visual["weapon"])]
+        if seen_appearances.has(appearance_key):
+            return "npcs中的形象重复."
+        seen_appearances[appearance_key] = true
     if step.get("completionMode", "automatic") != "automatic":
         return "挑战步骤必须使用automatic."
     for condition in step["completionConditions"]:
@@ -462,17 +524,126 @@ func _validate_challenge(step: Dictionary) -> String:
             return ""
     return "挑战敌群必须匹配当前步骤的battleVictory条件."
 
+func _validate_visual(raw_visual, allow_all_types: bool) -> String:
+    if raw_visual is not Dictionary:
+        return "必须是对象."
+    var visual := raw_visual as Dictionary
+    var visual_type = visual.get("type")
+    if visual_type is not String or visual_type not in VISUAL_TYPES:
+        return "type仅支持static、pet、character或characterMount."
+    if not allow_all_types and visual_type not in ["pet", "character"]:
+        return "挑战NPC只支持pet或character类型."
+    var allowed_fields := ["type"]
+    match visual_type:
+        "static":
+            allowed_fields.append("frameId")
+            if not _positive_id(visual.get("frameId")):
+                return "static必须配置正整数frameId."
+        "pet":
+            allowed_fields.append_array(["petId", "action", "direction"])
+            var pet_id = visual.get("petId")
+            if pet_id is not int or int(pet_id) < PET_ID_MIN or int(pet_id) > PET_ID_MAX:
+                return "petId超出宠物ID范围."
+            if visual.get("action") not in PET_ACTIONS or visual.get("direction") not in DIRECTIONS:
+                return "宠物动作或方向无效."
+        "character":
+            allowed_fields.append_array(["characterId", "weapon", "action", "direction"])
+            var character_id = visual.get("characterId")
+            if character_id is not int or int(character_id) < 1_000_000 or int(character_id) > 1_999_999:
+                return "characterId超出角色ID范围."
+            if visual.get("weapon") not in CHARACTER_WEAPONS or visual.get("action") not in CHARACTER_ACTIONS or visual.get("direction") not in DIRECTIONS:
+                return "角色武器、动作或方向无效."
+        "characterMount":
+            allowed_fields.append_array(["characterId", "petId", "action", "direction"])
+            var character_id = visual.get("characterId")
+            var pet_id = visual.get("petId")
+            if character_id is not int or int(character_id) < 1_000_000 or int(character_id) > 1_999_999:
+                return "characterId超出角色ID范围."
+            if not _pet_id(pet_id) or visual.get("action") not in CHARACTER_ACTIONS or visual.get("direction") not in DIRECTIONS:
+                return "骑乘宠物、角色动作或方向无效."
+    var error := _unexpected_field(visual, allowed_fields)
+    return error
+
+func _validate_interactions(raw_interactions) -> String:
+    if raw_interactions is not Array:
+        return "必须是数组."
+    var ids: Dictionary = {}
+    for raw_interaction in raw_interactions:
+        if raw_interaction is not Dictionary:
+            return "交互必须是对象."
+        var interaction := raw_interaction as Dictionary
+        var error := _unexpected_field(interaction, ["id", "label", "state", "unavailableMessage", "requirementsByRebirth"])
+        if not error.is_empty():
+            return error
+        if interaction.get("id") != "characterRebirth" or ids.has(interaction["id"]):
+            return "交互ID必须是唯一的characterRebirth."
+        ids[interaction["id"]] = true
+        if not _non_empty_string(interaction.get("label")) or interaction.get("state") != "unavailable" or not _non_empty_string(interaction.get("unavailableMessage")):
+            return "characterRebirth必须配置按钮文字、unavailable状态和提示文案."
+        var requirements = interaction.get("requirementsByRebirth")
+        if requirements is not Array or (requirements as Array).is_empty():
+            return "requirementsByRebirth必须是非空数组."
+        var rebirth_counts: Dictionary = {}
+        for raw_requirement in requirements:
+            if raw_requirement is not Dictionary:
+                return "转生需求必须是对象."
+            var requirement := raw_requirement as Dictionary
+            error = _unexpected_field(requirement, ["rebirthCount", "pets"])
+            if not error.is_empty():
+                return error
+            var rebirth_count = requirement.get("rebirthCount")
+            if rebirth_count is not int or int(rebirth_count) < 0 or int(rebirth_count) > 4 or rebirth_counts.has(rebirth_count):
+                return "rebirthCount必须是0至4且不能重复."
+            rebirth_counts[rebirth_count] = true
+            error = _validate_pets(requirement.get("pets", []), false)
+            if not error.is_empty() or (requirement.get("pets", []) as Array).is_empty():
+                return "转生宠物需求不能为空且必须合法."
+        if rebirth_counts.size() != 5:
+            return "requirementsByRebirth必须完整覆盖0至4转."
+    return ""
+
 func _validate_reward(reward: Dictionary) -> String:
-    var error := _unexpected_field(reward, ["id", "name", "items", "pets"])
+    var error := _unexpected_field(reward, ["id", "name", "mode", "items", "pets", "candidates"])
     if not error.is_empty():
         return error
-    error = _validate_items(reward.get("items", []), false)
+    var mode := str(reward.get("mode", ""))
+    if mode == "all":
+        if reward.has("candidates"):
+            return "全部发放奖励包不能配置candidates."
+        return _validate_reward_contents(reward.get("items", []), reward.get("pets", []))
+    if mode != "randomOne":
+        return "奖励包mode必须是all或randomOne."
+    if not (reward.get("items", []) as Array).is_empty() or not (reward.get("pets", []) as Array).is_empty():
+        return "randomOne奖励包不能配置根级items或pets."
+    var candidates = reward.get("candidates", [])
+    if candidates is not Array or (candidates as Array).is_empty():
+        return "randomOne奖励包必须配置非空candidates."
+    var total_weight := 0
+    for raw_candidate in candidates:
+        if raw_candidate is not Dictionary:
+            return "随机奖励候选必须是对象."
+        var candidate := raw_candidate as Dictionary
+        error = _unexpected_field(candidate, ["weight", "items", "pets"])
+        if not error.is_empty():
+            return error
+        if not _positive_quantity(candidate.get("weight")):
+            return "随机奖励候选weight必须是正整数."
+        if total_weight > 9223372036854775807 - int(candidate["weight"]):
+            return "随机奖励候选总权重溢出."
+        total_weight += int(candidate["weight"])
+        error = _validate_reward_contents(candidate.get("items", []), candidate.get("pets", []))
+        if not error.is_empty():
+            return error
+    return ""
+
+func _validate_reward_contents(raw_items, raw_pets) -> String:
+    var error := _validate_items(raw_items, false)
     if not error.is_empty():
         return error
-    error = _validate_pets(reward.get("pets", []), true)
+    error = _validate_pets(raw_pets, true)
     if not error.is_empty():
         return error
-    if (reward.get("items", []) as Array).is_empty() and (reward.get("pets", []) as Array).is_empty():
+    if (raw_items as Array).is_empty() and (raw_pets as Array).is_empty():
         return "奖励内容不能为空."
     return ""
 
@@ -542,6 +713,17 @@ func _validate_conditions(raw_conditions, allow_battle: bool) -> String:
                 allowed.append("taskId")
                 if not _positive_id(condition.get("taskId")):
                     return "%s.taskId必须为正整数." % str(condition.get("kind"))
+            "anyTaskRewardsClaimed":
+                allowed.append("taskIds")
+                if condition.get("taskIds") is not Array or (condition["taskIds"] as Array).is_empty():
+                    return "anyTaskRewardsClaimed.taskIds必须是非空数组."
+                var task_ids: Dictionary = {}
+                for task_id in condition["taskIds"]:
+                    if not _positive_id(task_id):
+                        return "anyTaskRewardsClaimed.taskIds必须只包含正整数."
+                    if task_ids.has(task_id):
+                        return "anyTaskRewardsClaimed.taskIds不能重复."
+                    task_ids[task_id] = true
             "battleVictory":
                 allowed.append("enemyGroupId")
                 if not allow_battle or not _positive_id(condition.get("enemyGroupId")):

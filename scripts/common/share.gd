@@ -51,19 +51,19 @@ static func _bool_value(value) -> bool:
 	return false
 
 static func is_pet_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Pet_Start and id <= Proto.AssetIDRange.AssetIDRange_Pet_End
+	return id >= Proto.AssetID.AssetIDRange_Pet_Start and id <= Proto.AssetID.AssetIDRange_Pet_End
 
 static func is_skill_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Skill_Start and id <= Proto.AssetIDRange.AssetIDRange_Skill_End
+	return id >= Proto.AssetID.AssetIDRange_Skill_Start and id <= Proto.AssetID.AssetIDRange_Skill_End
 
 static func is_character_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Character_Start and id <= Proto.AssetIDRange.AssetIDRange_Character_End
+	return id >= Proto.AssetID.AssetIDRange_Character_Start and id <= Proto.AssetID.AssetIDRange_Character_End
 
 static func is_item_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Item_Item_Start and id <= Proto.AssetIDRange.AssetIDRange_Item_Item_End
+	return id >= Proto.AssetID.AssetIDRange_Item_Start and id < Proto.AssetID.AssetIDRange_Item_Equipment_Start
 
 static func is_equipment_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Item_Equipment_Start and id <= Proto.AssetIDRange.AssetIDRange_Item_Equipment_End
+	return id >= Proto.AssetID.AssetIDRange_Item_Equipment_Start and id <= Proto.AssetID.AssetIDRange_Item_Equipment_End
 
 static func is_item_asset_id(id: int) -> bool:
-	return id >= Proto.AssetIDRange.AssetIDRange_Item_Start and id <= Proto.AssetIDRange.AssetIDRange_Item_End
+	return id >= Proto.AssetID.AssetIDRange_Item_Start and id <= Proto.AssetID.AssetIDRange_Item_End

@@ -3,6 +3,9 @@ class_name MakeCharacterEditor
 extends Control
 
 const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
+const CHARACTER_THEME := preload("res://addons/make_character/make_character_theme.gd")
+const SHARED_THEME := preload("res://addons/shared/stone_editor_theme.gd")
+const EXPORT_STATE := preload("res://addons/shared/stone_editor_export_state.gd")
 
 const FILTER_ALL := 0
 const FILTER_CHARACTER_UNTESTED := 1
@@ -46,6 +49,7 @@ var current_sprite_id := -1
 var current_context_key := ""
 
 var save_button: Button
+var sync_button: Button
 var reload_button: Button
 var undo_button: Button
 var redo_button: Button
@@ -79,6 +83,7 @@ var reload_dialog: ConfirmationDialog
 var shared_status_dialog: ConfirmationDialog
 var action_audio_player: AudioStreamPlayer
 var impact_audio_player: AudioStreamPlayer
+var summary_label: Label
 
 var _visible_entries: Array[Dictionary] = []
 var _tree_item_by_key: Dictionary = {}
@@ -87,11 +92,14 @@ var _compatible_sprite_ids_by_table: Dictionary = {}
 var _pending_status_change: Dictionary = {}
 var _building_details := false
 var _building_preview := false
+var _ui_scale := 1.0
+var _runtime_export_state_cache: Dictionary = {}
 
 func _ready() -> void:
     size_flags_horizontal = Control.SIZE_EXPAND_FILL
     size_flags_vertical = Control.SIZE_EXPAND_FILL
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _ui_scale = CHARACTER_THEME.apply(self)
     _build_interface()
     document.data_changed.connect(_on_document_data_changed)
     document.history_changed.connect(_refresh_history_buttons)
@@ -100,6 +108,9 @@ func _ready() -> void:
 func activate_editor() -> void:
     if not loaded:
         call_deferred("_initial_load")
+    else:
+        _runtime_export_state_cache.clear()
+        _refresh_action_buttons()
 
 func shutdown_editor() -> void:
     action_audio_player.stop()
@@ -115,19 +126,38 @@ func save_external_data() -> Error:
 func save() -> Error:
     if not loaded:
         return ERR_UNCONFIGURED
-    _set_status("正在严格校验并保存两份服务端角色配置...", false)
+    _set_status("正在严格校验并保存两份角色RAW配置...", false)
     var save_error := save_transaction.save(document, asset_catalog)
     if save_error != OK:
         _show_error("保存失败", save_transaction.last_error)
         _set_status("保存失败: %s" % save_transaction.last_error, true)
         return save_error
-    var message := "character.yaml和character.sprite.yaml已保存."
+    var message := "config.raw中的character.yaml和character.sprite.yaml已保存. 运行配置尚未同步."
     if not save_transaction.last_warnings.is_empty():
         message += " 警告: %s" % " ".join(save_transaction.last_warnings)
     _set_status(message, false)
     _populate_entry_tree()
     _refresh_selection()
     _refresh_history_buttons()
+    _runtime_export_state_cache.clear()
+    _refresh_summary()
+    _refresh_action_buttons()
+    return OK
+
+func sync_runtime() -> Error:
+    if not loaded:
+        return ERR_UNCONFIGURED
+    _set_status("正在校验并同步角色C/S运行配置...", false)
+    var sync_error := save_transaction.sync_runtime(document, asset_catalog)
+    if sync_error != OK:
+        _show_error("同步C/S失败", save_transaction.last_error)
+        _set_status("同步失败: %s" % save_transaction.last_error, true)
+        _runtime_export_state_cache.clear()
+        _refresh_action_buttons()
+        return sync_error
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    _set_status("client/server中的角色与精灵运行配置已安全同步.", false)
     return OK
 
 func _initial_load() -> void:
@@ -136,13 +166,17 @@ func _initial_load() -> void:
     _reload_now()
 
 func _reload_now() -> void:
-    _set_status("正在加载服务端角色配置...", false)
+    loaded = false
+    _runtime_export_state_cache.clear()
+    _refresh_action_buttons()
+    _set_status("正在加载角色RAW配置...", false)
     var load_error := document.load_default_files()
     if load_error != OK:
         _show_error("加载失败", document.last_error)
         _set_status("加载失败: %s" % document.last_error, true)
         return
     loaded = true
+    save_transaction.capture_runtime_targets()
     if not assets_loaded:
         _set_status("正在扫描角色本体和骑宠PNG及tpsheet资源...", false)
         asset_catalog.load_character_assets()
@@ -159,8 +193,11 @@ func _reload_now() -> void:
             int(_visible_entries[0]["id"])
         )
     _refresh_history_buttons()
+    _runtime_export_state_cache.clear()
+    _refresh_summary()
+    _refresh_action_buttons()
     _set_status(
-        "已加载%d个角色和%d个精灵. 所有修改仅在点击保存或按Ctrl+S后写回服务端原文件." % [
+        "已加载%d个角色和%d个精灵. 修改必须先保存RAW, 再按需同步C/S." % [
             (document.get_character_entries()["ordered_ids"] as Array).size(),
             (document.get_sprite_entries()["ordered_ids"] as Array).size(),
         ],
@@ -168,28 +205,51 @@ func _reload_now() -> void:
     )
 
 func _build_interface() -> void:
+    var background := PanelContainer.new()
+    background.name = "CharacterBackground"
+    background.theme_type_variation = &"CharacterRootPanel"
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    background.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    add_child(background)
+
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.add_theme_constant_override("separation", 6)
-    add_child(root)
+    root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    root.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    background.add_child(root)
 
+    var toolbar_panel := PanelContainer.new()
+    toolbar_panel.name = "CharacterToolbarPanel"
+    toolbar_panel.theme_type_variation = &"CharacterToolbarPanel"
+    root.add_child(toolbar_panel)
     var toolbar := HBoxContainer.new()
-    root.add_child(toolbar)
-    save_button = _add_button(toolbar, "保存", save)
-    save_button.tooltip_text = (
-        "事务保存server/config/character.yaml和character.sprite.yaml (Ctrl+S)"
-    )
+    toolbar.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    toolbar_panel.add_child(toolbar)
+    var title := Label.new()
+    title.name = "EditorTitle"
+    title.text = "角色编辑器"
+    title.theme_type_variation = &"CharacterTitleLabel"
+    toolbar.add_child(title)
+    summary_label = Label.new()
+    summary_label.name = "CatalogSummary"
+    summary_label.theme_type_variation = &"CharacterSummaryLabel"
+    summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    toolbar.add_child(summary_label)
+    save_button = _add_button(toolbar, "RAW尚未加载", save)
+    save_button.name = "SaveRawButton"
+    sync_button = _add_button(toolbar, "C/S尚未加载", sync_runtime)
+    sync_button.name = "SyncRuntimeButton"
     reload_button = _add_button(toolbar, "重新加载", _request_reload)
+    reload_button.name = "ReloadButton"
     undo_button = _add_button(toolbar, "撤销", _undo)
     redo_button = _add_button(toolbar, "重做", _redo)
     toolbar.add_child(VSeparator.new())
     _add_button(toolbar, "上一个", func(): _navigate(-1))
     _add_button(toolbar, "下一个", func(): _navigate(1))
     _add_button(toolbar, "下一个未测试", _navigate_next_untested)
-    status_label = Label.new()
-    status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    toolbar.add_child(status_label)
+    _refresh_action_buttons()
 
     var split := HSplitContainer.new()
     split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -204,8 +264,13 @@ func _build_interface() -> void:
     view_tabs.add_tab("全部精灵")
     view_tabs.tab_changed.connect(_on_view_tab_changed)
     browser.add_child(view_tabs)
+    var filter_panel := PanelContainer.new()
+    filter_panel.name = "CharacterFilterPanel"
+    filter_panel.theme_type_variation = &"CharacterFilterPanel"
+    browser.add_child(filter_panel)
     var search_row := HBoxContainer.new()
-    browser.add_child(search_row)
+    search_row.add_theme_constant_override("separation", roundi(6 * _ui_scale))
+    filter_panel.add_child(search_row)
     search_edit = LineEdit.new()
     search_edit.placeholder_text = "搜索角色/精灵ID、名称、颜色或引用上下文"
     search_edit.clear_button_enabled = true
@@ -235,6 +300,7 @@ func _build_interface() -> void:
         entry_tree.set_column_expand(column, false)
         entry_tree.set_column_custom_minimum_width(column, 66)
     entry_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    entry_tree.theme_type_variation = &"CharacterListTree"
     entry_tree.item_selected.connect(_on_tree_item_selected)
     browser.add_child(entry_tree)
 
@@ -247,13 +313,22 @@ func _build_interface() -> void:
     _build_preview_tab()
     _build_raw_yaml_tab()
 
+    var status_panel := PanelContainer.new()
+    status_panel.name = "CharacterStatusPanel"
+    status_panel.theme_type_variation = &"CharacterStatusPanel"
+    root.add_child(status_panel)
+    status_label = Label.new()
+    status_label.theme_type_variation = &"CharacterStatusLabel"
+    status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    status_panel.add_child(status_label)
+
     error_dialog = AcceptDialog.new()
     error_dialog.min_size = Vector2i(820, 460)
     add_child(error_dialog)
     reload_dialog = ConfirmationDialog.new()
     reload_dialog.title = "放弃未保存修改"
     reload_dialog.dialog_text = (
-        "重新加载会丢弃两份配置的全部未保存修改和撤销记录. 是否继续?"
+        "重新加载会丢弃两份RAW配置的全部未保存修改和撤销记录. 是否继续?"
     )
     reload_dialog.confirmed.connect(_reload_now)
     add_child(reload_dialog)
@@ -328,6 +403,7 @@ func _build_preview_tab() -> void:
     selection_row.add_child(fps_spin)
 
     preview_panel = Panel.new()
+    preview_panel.theme_type_variation = &"CharacterPreviewPanel"
     preview_panel.custom_minimum_size.y = 340
     preview_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     preview_panel.clip_contents = true
@@ -984,7 +1060,7 @@ func _create_test_status_option(
     var option := OptionButton.new()
     option.custom_minimum_size.x = 112
     option.tooltip_text = (
-        "0=未测试, 1=通过, 2=未通过. 状态随全局保存一起写回服务端原文件."
+        "0=未测试, 1=通过, 2=未通过. 状态随保存RAW写回唯一编辑源."
     )
     for status in range(
         MakeCharacterEditorDocument.TEST_STATUS_UNTESTED,
@@ -1572,6 +1648,70 @@ func _on_document_data_changed(document_kind: int, _entry_id: int) -> void:
         return
     _populate_entry_tree()
     _refresh_selection()
+    _runtime_export_state_cache.clear()
+    _refresh_summary()
+    _refresh_action_buttons()
+
+func _refresh_summary() -> void:
+    if summary_label == null:
+        return
+    if not loaded:
+        summary_label.text = "尚未加载"
+        return
+    summary_label.text = "%d个角色 · %d个精灵%s" % [
+        (document.get_character_entries()["ordered_ids"] as Array).size(),
+        (document.get_sprite_entries()["ordered_ids"] as Array).size(),
+        " · 有未保存修改" if document.is_dirty() else "",
+    ]
+
+func _refresh_action_buttons() -> void:
+    if save_button == null or sync_button == null:
+        return
+    SHARED_THEME.apply_save_export_buttons(
+        save_button,
+        sync_button,
+        loaded,
+        document.is_dirty() if loaded else false,
+        _inspect_runtime_export_state() if loaded and not document.is_dirty() else EXPORT_STATE.blocked(),
+        _raw_path_details(),
+        _runtime_path_details()
+    )
+    if reload_button != null:
+        reload_button.tooltip_text = "重新加载RAW:\n" + _raw_path_details()
+
+func _inspect_runtime_export_state() -> Dictionary:
+    if not loaded or document.is_dirty():
+        return EXPORT_STATE.blocked()
+    if not _runtime_export_state_cache.is_empty():
+        return _runtime_export_state_cache
+    if document.has_external_change():
+        _runtime_export_state_cache = EXPORT_STATE.invalid("角色RAW已被外部修改, 请重新加载后再操作.")
+        return _runtime_export_state_cache
+    var validation := MakeCharacterValidator.new().validate(document, asset_catalog)
+    var errors := validation.get("errors", []) as Array[String]
+    if not errors.is_empty():
+        _runtime_export_state_cache = EXPORT_STATE.invalid("\n".join(errors))
+        return _runtime_export_state_cache
+    var rendered := save_transaction.render_runtime_outputs(document)
+    if rendered.has("error"):
+        _runtime_export_state_cache = EXPORT_STATE.invalid(str(rendered["error"]))
+        return _runtime_export_state_cache
+    var outputs: Array[Dictionary] = []
+    outputs.assign(rendered["outputs"])
+    _runtime_export_state_cache = EXPORT_STATE.inspect_yaml_outputs(outputs)
+    return _runtime_export_state_cache
+
+func _raw_path_details() -> String:
+    return "• %s\n• %s" % [
+        ProjectSettings.globalize_path(MakeCharacterEditorDocument.DEFAULT_CHARACTER_PATH).simplify_path(),
+        ProjectSettings.globalize_path(MakeCharacterEditorDocument.DEFAULT_SPRITE_PATH).simplify_path(),
+    ]
+
+func _runtime_path_details() -> String:
+    var paths: Array[String] = []
+    for path in save_transaction.runtime_paths():
+        paths.append(ProjectSettings.globalize_path(path).simplify_path())
+    return "C:\n• %s\n• %s\nS:\n• %s\n• %s" % paths
 
 func _refresh_history_buttons() -> void:
     undo_button.disabled = not document.can_undo()
@@ -1702,7 +1842,9 @@ func _select_option_by_id(option: OptionButton, item_id: int) -> void:
 
 func _set_status(message: String, is_error: bool) -> void:
     status_label.text = message
-    status_label.modulate = Color(1.0, 0.45, 0.4) if is_error else Color.WHITE
+    status_label.add_theme_color_override(
+        "font_color", CHARACTER_THEME.message_color(self, is_error)
+    )
 
 func _show_error(title: String, message: String) -> void:
     error_dialog.title = title
@@ -1712,7 +1854,7 @@ func _show_error(title: String, message: String) -> void:
 func _add_section_title(parent: VBoxContainer, text: String) -> void:
     var label := Label.new()
     label.text = text
-    label.add_theme_font_size_override("font_size", 20)
+    label.theme_type_variation = &"CharacterSectionTitle"
     parent.add_child(label)
 
 func _new_label(text: String) -> Label:

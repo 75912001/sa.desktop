@@ -11,8 +11,10 @@ signal warehouse_deposit_requested(pet_uuid: int)
 signal warehouse_withdraw_requested(pet_uuid: int)
 signal pet_nick_set_requested(pet_uuid: int, nick: String)
 signal pet_skill_set_requested(pet_uuid: int, slot_index: int, skill_id: int)
+signal item_processing_requested(mode: int, pet_uuid: int, equipment_uuid: int, material_list: Array)
 signal pet_exp_item_selected(pet_uuid: int, item_id: int)
 signal character_exp_item_selected(item_id: int)
+signal character_reward_item_selected(item_id: int)
 signal pet_loyalty_item_selected(pet_uuid: int, item_id: int)
 signal character_attribute_add_requested(attribute_type: int)
 signal character_attribute_reset_requested(character_attribute: Dictionary, available_point: int)
@@ -22,6 +24,7 @@ signal mail_read_requested(mail_uuid: int)
 signal mail_delete_requested(mail_uuid: int)
 signal mail_page_changed(page_index: int)
 signal map_enter_requested(map_id: int)
+signal task_map_enter_requested(map_id: int, task_id: int, step_id: int)
 signal team_enabled_toggled(enabled: bool)
 signal team_join_requested(target_aid: int, target_character_uuid: int)
 signal team_leave_requested
@@ -38,6 +41,7 @@ const PetStatusListItemScene := preload("res://scenes/pet.status.list.item.tscn"
 const MailListItemScene := preload("res://scenes/mail.list.item.tscn")
 const CharacterMapCatalog := preload("res://scripts/map/training.map.catalog.gd")
 const CharacterTaskPanelScript := preload("res://scripts/tray/setting/task.panel.gd")
+const PetSynthesisSequenceScript := preload("res://scripts/animation/pet.synthesis.sequence.player.gd")
 
 const ASSET_TYPE_CHARACTER := 0
 const ASSET_TYPE_PET := 1
@@ -60,6 +64,12 @@ const DEFAULT_PREDICTION_LEVEL := 140
 const PET_WAREHOUSE_DEPOSIT_MENU_ID := 100
 const PET_SKILL_MENU_DESCRIPTION_ID := 1
 const PET_SKILL_MENU_FORGET_ID := 2
+const PET_SKILL_MENU_PROCESSING_ID := 3
+const PET_PROCESSING_SKILL_ID := 8100200
+const PROCESSING_MODE_SYNTHESIS := 0
+const PROCESSING_MODE_SKILL_ATTACH := 1
+const PROCESSING_MODE_ELEMENT_ATTACH := 2
+const PROCESSING_MODE_LABELS := ["合成", "附技能", "附元素"]
 const PET_NICK_MAX_LENGTH := int(GPB.Constants.Constants_Character_Name_Max_Length)
 const PET_MAX_LOYALTY := 100
 const PET_SKILL_SLOT_COUNT := 7
@@ -74,31 +84,40 @@ const CHARACTER_ITEM_DETAIL_MIN_HEIGHT := 138
 const CHARACTER_ITEM_DETAIL_OFFSET := Vector2i(8, 0)
 const CHARACTER_ITEM_HIGHLIGHT_COLOR := Color("#48FF72")
 const CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION := 0.45
+const CHARACTER_ITEM_COUNT_COLOR := Color.WHITE
 const CHARACTER_EQUIPMENT_SLOTS := {
     100: [GPB.EquipmentType.EquipmentType_Weapon, "CharacterEquipmentSlotR2C1", "武器"],
     101: [GPB.EquipmentType.EquipmentType_Accessory1, "CharacterEquipmentSlotR1C1", "首饰位1"],
     102: [GPB.EquipmentType.EquipmentType_Accessory2, "CharacterEquipmentSlotR1C3", "首饰位2"],
+    103: [GPB.EquipmentType.EquipmentType_Chest, "CharacterEquipmentSlotR2C2", "铠甲"],
+    104: [GPB.EquipmentType.EquipmentType_Helmet, "CharacterEquipmentSlotR1C2", "头盔"],
+    105: [GPB.EquipmentType.EquipmentType_Shield, "CharacterEquipmentSlotR2C3", "盾牌"],
+    106: [GPB.EquipmentType.EquipmentType_Belt, "CharacterEquipmentSlotR3C2", "腰带"],
+    107: [GPB.EquipmentType.EquipmentType_Boots, "CharacterEquipmentSlotR3C3", "靴子"],
 }
 const CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG := 1
 const CHARACTER_EQUIPMENT_DRAG_SOURCE_EQUIPPED := 2
 const CHARACTER_EQUIPMENT_DRAG_OPACITY := 0.65
 const CHARACTER_EQUIPMENT_DRAG_DATA_TYPE := "character_equipment"
-const CHARACTER_EQUIPMENT_MODIFIER_LABEL_BY_KEY := {
-    GPB.EquipmentRecordBase.EquipmentRecordBase_AttackModifier: "攻击",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_DefenceModifier: "防御",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_QuickModifier: "敏捷",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_MaxHPModifier: "生命",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_MaxMPModifier: "魔法",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_LuckModifier: "运气",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_CharmModifier: "魅力",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_AvoidModifier: "闪避",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_PoisonResistanceModifier: "抗毒",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_ParalysisResistanceModifier: "抗麻痹",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_SleepResistanceModifier: "抗睡眠",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_StoneResistanceModifier: "抗石化",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_DrunkResistanceModifier: "抗酒醉",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_ConfusionResistanceModifier: "抗混乱",
-    GPB.EquipmentRecordBase.EquipmentRecordBase_CriticalModifier: "暴击",
+const CHARACTER_EQUIPMENT_ATTRIBUTE_LABEL_BY_KEY := {
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Attack: "攻击",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Defence: "防御",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Quick: "敏捷",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_MaxHP: "生命",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_MaxMP: "魔法",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Luck: "运气",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Charm: "魅力",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Avoid: "闪避",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_PoisonResistance: "抗毒",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_ParalysisResistance: "抗麻痹",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_SleepResistance: "抗睡眠",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_StoneResistance: "抗石化",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_DrunkResistance: "抗酒醉",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_ConfusionResistance: "抗混乱",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Critical: "暴击",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_Counter: "反击",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_DamageBonusPercent: "伤害加成",
+    GPB.EquipmentRecordAttribute.EquipmentRecordAttribute_CritDamageBonusPercent: "暴击伤害加成",
 }
 const CHARACTER_ATTRIBUTE_RESET_MIN_ALLOCATED_POINT := 20
 const CHARACTER_ATTRIBUTE_RESET_MAX_TOTAL_POINT := 1000
@@ -108,7 +127,7 @@ const EMPTY_CHAT_TEXT := "系统: 可使用下方 GM 命令模板."
 const EMPTY_COMBAT_LOG_TEXT := "暂无战况."
 const GM_COMMAND_TEMPLATES := [
     "gm item add 3000001 1",
-    "gm pet add 4000277 5",
+    "gm pet add 4000277 5 140",
     "gm mail add 系统测试|这是一封系统测试邮件",
 ]
 const CATALOG_PET_ACTION_LABEL_BY_ENUM := {
@@ -180,9 +199,37 @@ var _skill_confirm_dialog: ConfirmationDialog
 var _skill_confirm_pet_uuid := 0
 var _skill_confirm_slot_index := -1
 var _skill_confirm_skill_id := 0
+var _synthesis_online := false
+var _synthesis_in_combat := false
+var _synthesis_gateway_pending := false
+var _synthesis_active := false
+var _synthesis_running := false
+var _synthesis_mode := PROCESSING_MODE_SYNTHESIS
+var _synthesis_pet_uuid := 0
+var _synthesis_pet_id := 0
+var _synthesis_equipment_uuid := 0
+var _synthesis_material_ids: Array[int] = []
+var _synthesis_material_count_by_id: Dictionary = {}
+var _synthesis_response = null
+var _synthesis_error_message := ""
+var _synthesis_controls: VBoxContainer
+var _synthesis_mode_buttons: Array[Button] = []
+var _synthesis_bag_column: VBoxContainer
+var _synthesis_action_row: HBoxContainer
+var _synthesis_material_scroll: ScrollContainer
+var _synthesis_material_list: VBoxContainer
+var _synthesis_summary_label: Label
+var _synthesis_status_label: Label
+var _synthesis_start_button: Button
+var _synthesis_cancel_button: Button
+var _synthesis_slot_highlights: Array[Panel] = []
+var _synthesis_sequence: PetSynthesisSequencePlayer
+var _synthesis_result_dialog: AcceptDialog
+var _synthesis_result_icon: TextureRect
+var _synthesis_result_text: RichTextLabel
 var _preview_player: FramePlayer
 var _preview_asset_id := 0
-var _preview_direction := GPB.AssetDirection.AssetDirection_Unknow
+var _preview_direction := GPB.AssetDirection.AssetDirection_Unspecified
 var _chat_message_list: Array[String] = []
 var _combat_log_text := ""
 var _catalog_family_names: Array[String] = []
@@ -211,7 +258,9 @@ var _character_attribute_reset_available_point_label: Label
 var _character_attribute_reset_value_label_by_key: Dictionary = {}
 var _character_attribute_reset_combat_value_label_by_key: Dictionary = {}
 var _character_item_bag_icons: Array[TextureRect] = []
+var _character_item_bag_count_labels: Array[Label] = []
 var _character_item_bag_item_ids: Array[int] = []
+var _character_item_bag_item_counts: Array[int] = []
 var _character_item_bag_equipment_uuids: Array[int] = []
 var _character_item_bag_equipment_records: Array = []
 var _character_item_bag_has_capacity_for_equipment := false
@@ -263,7 +312,7 @@ var _map_in_combat := false
 var _map_own_team_member := false
 var _map_pending_id := 0
 var _current_map_id := 0
-var _current_map_group_list: Array = []
+var _current_map_team_list: Array = []
 var _expanded_current_map_team_by_identity: Dictionary = {}
 var _task_operation_state: Dictionary = {}
 var _task_error_message := ""
@@ -345,6 +394,7 @@ var gm_template_fill_buttons: Array[Button] = []
 @onready var catalog_element_icon_row: ElementIconRow = %CatalogElementIconRow
 @onready var catalog_pet_action_selector: OptionButton = %CatalogPetActionSelector
 @onready var catalog_grade_selector: OptionButton = %CatalogGradeSelector
+@onready var catalog_level_input: SpinBox = %CatalogLevelInput
 @onready var catalog_pet_add_button: Button = %CatalogPetAddButton
 @onready var catalog_panel_reference_panel: PanelContainer = %CatalogPanelReferencePanel
 @onready var catalog_level1_hp_average: Label = %CatalogLevel1HPAverage
@@ -450,6 +500,8 @@ func _ready() -> void:
     _configure_character_attribute_add_buttons()
     _configure_character_equipment_grid()
     _configure_character_item_bag_grid()
+    _build_synthesis_controls()
+    _build_synthesis_result_dialog()
     _build_character_item_detail_window()
     get_window().focus_exited.connect(_hide_character_item_detail)
     _build_character_attribute_reset_dialog()
@@ -539,7 +591,8 @@ func _configure_character_equipment_grid() -> void:
         icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
         _character_equipment_icons[slot_index] = icon
 
-# 随身物品没有稳定槽位编号, 按装备 UUID 升序将背包装备依次填入固定位置, 空余位置保留原版背景板.
+# 随身物品没有稳定槽位编号. 可堆叠道具按 ID、装备按 UUID 升序填入固定位置,
+# 保证同一份权威背包快照始终得到稳定布局, 空余位置保留原版背景板.
 func _configure_character_item_bag_grid() -> void:
     var slot_count := int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount)
     assert(slot_count > 0 and slot_count % CHARACTER_ITEM_BAG_COLUMNS == 0, "角色随身物品容量无法按固定列数完整排列.")
@@ -549,9 +602,13 @@ func _configure_character_item_bag_grid() -> void:
     assert(slot_texture.get_size().is_equal_approx(CHARACTER_ITEM_SLOT_SIZE), "角色随身物品背景板必须保持原始 51x38 尺寸.")
     character_item_bag_grid.columns = CHARACTER_ITEM_BAG_COLUMNS
     _character_item_bag_icons.clear()
+    _character_item_bag_count_labels.clear()
     _character_item_bag_item_ids.clear()
     _character_item_bag_item_ids.resize(slot_count)
     _character_item_bag_item_ids.fill(0)
+    _character_item_bag_item_counts.clear()
+    _character_item_bag_item_counts.resize(slot_count)
+    _character_item_bag_item_counts.fill(0)
     _character_item_bag_equipment_uuids.clear()
     _character_item_bag_equipment_uuids.resize(slot_count)
     _character_item_bag_equipment_uuids.fill(0)
@@ -592,6 +649,29 @@ func _configure_character_item_bag_grid() -> void:
         icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
         _character_item_bag_icons.append(icon)
 
+        # 数量覆盖在图标右下角, 黑色描边确保浅色素材图标上仍然清晰可读.
+        var count_label := Label.new()
+        count_label.name = "ItemCount"
+        count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+        count_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+        count_label.add_theme_font_size_override("font_size", 12)
+        count_label.add_theme_color_override("font_color", CHARACTER_ITEM_COUNT_COLOR)
+        count_label.add_theme_color_override("font_outline_color", Color.BLACK)
+        count_label.add_theme_constant_override("outline_size", 3)
+        slot.add_child(count_label)
+        count_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _character_item_bag_count_labels.append(count_label)
+
+        var synthesis_highlight := Panel.new()
+        synthesis_highlight.name = "SynthesisSelection"
+        synthesis_highlight.visible = false
+        synthesis_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        synthesis_highlight.add_theme_stylebox_override("panel", _synthesis_material_highlight_style())
+        slot.add_child(synthesis_highlight)
+        synthesis_highlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _synthesis_slot_highlights.append(synthesis_highlight)
+
     _character_item_highlight = Panel.new()
     _character_item_highlight.name = "CharacterItemHighlight"
     _character_item_highlight.visible = false
@@ -604,12 +684,488 @@ func _configure_character_item_bag_grid() -> void:
     _character_item_highlight.add_theme_stylebox_override("panel", highlight_style)
     add_child(_character_item_highlight)
 
+# 加工控制区与角色属性列占用同一位置. 左栏只放模式、摘要和待加工列表并延伸到底部;
+# 右栏依次放背包、状态和操作按钮, 两栏互不争抢纵向空间.
+func _build_synthesis_controls() -> void:
+    _synthesis_controls = VBoxContainer.new()
+    _synthesis_controls.name = "PetSynthesisControls"
+    _synthesis_controls.custom_minimum_size = Vector2(190.0, 190.0)
+    _synthesis_controls.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _synthesis_controls.visible = false
+    _synthesis_controls.add_theme_constant_override("separation", 4)
+    character_lower_row.add_child(_synthesis_controls)
+    character_lower_row.move_child(_synthesis_controls, character_stats_column.get_index() + 1)
+
+    var mode_row := HBoxContainer.new()
+    mode_row.name = "ProcessingModeRow"
+    mode_row.add_theme_constant_override("separation", 2)
+    _synthesis_controls.add_child(mode_row)
+    for mode in range(PROCESSING_MODE_LABELS.size()):
+        var mode_button := Button.new()
+        mode_button.name = "ProcessingModeButton%d" % mode
+        mode_button.text = PROCESSING_MODE_LABELS[mode]
+        mode_button.toggle_mode = true
+        mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        mode_button.pressed.connect(_on_synthesis_mode_pressed.bind(mode))
+        mode_row.add_child(mode_button)
+        _synthesis_mode_buttons.append(mode_button)
+
+    _synthesis_summary_label = Label.new()
+    _synthesis_summary_label.add_theme_font_size_override("font_size", 11)
+    _synthesis_controls.add_child(_synthesis_summary_label)
+
+    _synthesis_material_scroll = ScrollContainer.new()
+    _synthesis_material_scroll.name = "ProcessingMaterialScroll"
+    _synthesis_material_scroll.custom_minimum_size = Vector2(0.0, 120.0)
+    _synthesis_material_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _synthesis_controls.add_child(_synthesis_material_scroll)
+    _synthesis_material_list = VBoxContainer.new()
+    _synthesis_material_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _synthesis_material_scroll.add_child(_synthesis_material_list)
+
+    _synthesis_bag_column = VBoxContainer.new()
+    _synthesis_bag_column.name = "ProcessingBagColumn"
+    _synthesis_bag_column.add_theme_constant_override("separation", 4)
+    _synthesis_bag_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    character_lower_row.add_child(_synthesis_bag_column)
+    character_item_bag_grid.reparent(_synthesis_bag_column)
+
+    _synthesis_status_label = Label.new()
+    _synthesis_status_label.name = "ProcessingStatusLabel"
+    _synthesis_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _synthesis_status_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _synthesis_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    _synthesis_status_label.clip_text = true
+    _synthesis_status_label.add_theme_font_size_override("font_size", 11)
+    _synthesis_bag_column.add_child(_synthesis_status_label)
+
+    _synthesis_action_row = HBoxContainer.new()
+    _synthesis_action_row.name = "ProcessingActionRow"
+    _synthesis_action_row.visible = false
+    _synthesis_action_row.alignment = BoxContainer.ALIGNMENT_END
+    _synthesis_action_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _synthesis_bag_column.add_child(_synthesis_action_row)
+
+    _synthesis_cancel_button = Button.new()
+    _synthesis_cancel_button.text = "取消"
+    _synthesis_cancel_button.pressed.connect(_exit_synthesis_mode)
+    _synthesis_action_row.add_child(_synthesis_cancel_button)
+    _synthesis_start_button = Button.new()
+    _synthesis_start_button.text = "开始加工"
+    _synthesis_start_button.custom_minimum_size.x = 112.0
+    _synthesis_start_button.pressed.connect(_on_synthesis_start_pressed)
+    _synthesis_action_row.add_child(_synthesis_start_button)
+
+    _synthesis_sequence = PetSynthesisSequenceScript.new()
+    _synthesis_sequence.name = "PetSynthesisSequence"
+    _synthesis_sequence.visible = false
+    detail_panel.add_child(_synthesis_sequence)
+    _synthesis_sequence.request_ready.connect(_on_synthesis_request_ready)
+    _synthesis_sequence.return_finished.connect(_on_synthesis_return_finished)
+
+func _build_synthesis_result_dialog() -> void:
+    _synthesis_result_dialog = AcceptDialog.new()
+    _synthesis_result_dialog.name = "PetSynthesisResultDialog"
+    _synthesis_result_dialog.title = "加工结果"
+    _synthesis_result_dialog.ok_button_text = "确定"
+    _synthesis_result_dialog.min_size = Vector2i(380, 210)
+    _synthesis_result_dialog.get_label().hide()
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 10)
+    _synthesis_result_dialog.add_child(row)
+    _synthesis_result_icon = TextureRect.new()
+    _synthesis_result_icon.custom_minimum_size = Vector2(72.0, 72.0)
+    _synthesis_result_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _synthesis_result_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    _synthesis_result_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    row.add_child(_synthesis_result_icon)
+    _synthesis_result_text = RichTextLabel.new()
+    _synthesis_result_text.bbcode_enabled = false
+    _synthesis_result_text.fit_content = true
+    _synthesis_result_text.custom_minimum_size = Vector2(270.0, 140.0)
+    _synthesis_result_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(_synthesis_result_text)
+    add_child(_synthesis_result_dialog)
+
+func set_item_synthesis_state(online: bool, in_combat: bool, pending: bool) -> void:
+    _synthesis_online = online
+    _synthesis_in_combat = in_combat
+    _synthesis_gateway_pending = pending
+    _refresh_synthesis_controls()
+
+func is_item_synthesis_active() -> bool:
+    return _synthesis_active
+
+# 完整背包通知可能先于加工响应到达. 活动模式只替换档案引用和格位内容,
+# 不重建整个人宠页, 因而不会提前停止等待中的Stand或清除结果关联.
+func refresh_item_synthesis_character_record(character_record) -> void:
+    if not _synthesis_active:
+        return
+    _character_record = character_record
+    _show_character_item_bag()
+    _refresh_synthesis_slot_highlights()
+    _refresh_synthesis_controls()
+
+func complete_item_synthesis(response) -> void:
+    complete_item_processing(PROCESSING_MODE_SYNTHESIS, response)
+
+func complete_item_processing(mode: int, response) -> void:
+    if not _synthesis_active or not _synthesis_running:
+        return
+    if mode != _synthesis_mode:
+        fail_item_processing(_synthesis_mode, "加工响应模式与当前操作不一致.")
+        return
+    _synthesis_response = response
+    _synthesis_error_message = ""
+    _synthesis_sequence.finish_with_response()
+
+func fail_item_synthesis(message: String) -> void:
+    fail_item_processing(PROCESSING_MODE_SYNTHESIS, message)
+
+func fail_item_processing(mode: int, message: String) -> void:
+    if not _synthesis_active or not _synthesis_running:
+        return
+    if mode != _synthesis_mode:
+        message = "加工响应模式与当前操作不一致."
+    _synthesis_response = null
+    _synthesis_error_message = message
+    _synthesis_sequence.finish_with_response()
+
+func _enter_synthesis_mode() -> void:
+    if _synthesis_active or not _is_current_skill_menu_target_valid():
+        return
+    var data := _asset_data_by_key[_skill_menu_pet_uuid] as Dictionary
+    if int(data.get("asset_type", -1)) != ASSET_TYPE_PET:
+        return
+    var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
+    if entry == null or not entry.processing or _skill_menu_current_skill_id != PET_PROCESSING_SKILL_ID:
+        return
+    _synthesis_active = true
+    _synthesis_running = false
+    _synthesis_mode = PROCESSING_MODE_SYNTHESIS
+    _synthesis_pet_uuid = int(data["uuid"])
+    _synthesis_pet_id = int(data["pet_id"])
+    _synthesis_equipment_uuid = 0
+    _synthesis_material_ids.clear()
+    _synthesis_material_count_by_id.clear()
+    _synthesis_response = null
+    _synthesis_error_message = ""
+    growth_matrix_panel.visible = false
+    growth_grid.visible = false
+    exp_row.visible = false
+    character_equipment_grid.visible = false
+    character_lower_row.visible = true
+    character_lower_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    character_stats_column.visible = false
+    character_item_bag_grid.visible = true
+    _synthesis_controls.visible = true
+    _synthesis_action_row.visible = true
+    _show_character_item_bag()
+    _set_synthesis_navigation_locked(true)
+    _refresh_synthesis_slot_highlights()
+    _refresh_synthesis_material_rows()
+    _refresh_synthesis_controls()
+
+func _exit_synthesis_mode() -> void:
+    if not _synthesis_active or _synthesis_running:
+        return
+    _synthesis_active = false
+    _synthesis_pet_uuid = 0
+    _synthesis_pet_id = 0
+    _synthesis_equipment_uuid = 0
+    _synthesis_material_ids.clear()
+    _synthesis_material_count_by_id.clear()
+    _synthesis_controls.visible = false
+    _synthesis_action_row.visible = false
+    character_lower_row.size_flags_vertical = Control.SIZE_FILL
+    character_stats_column.visible = true
+    _set_synthesis_navigation_locked(false)
+    _synthesis_sequence.visible = false
+    if _preview_player != null:
+        _preview_player.visible = true
+    _refresh_synthesis_slot_highlights()
+    var data = _asset_data_by_key.get(_selected_asset_key)
+    if data is Dictionary:
+        # 当前选择可能因档案刷新回到角色条目, 必须复用统一类型分发恢复详情.
+        _show_detail(data as Dictionary)
+
+func _on_synthesis_item_slot_input(event: InputEvent, slot_index: int) -> void:
+    if _synthesis_running or event is not InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+        return
+    if slot_index < 0 or slot_index >= _character_item_bag_item_ids.size():
+        return
+    var equipment_uuid := int(_character_item_bag_equipment_uuids[slot_index])
+    if _synthesis_mode != PROCESSING_MODE_SYNTHESIS and equipment_uuid > 0:
+        _synthesis_equipment_uuid = 0 if _synthesis_equipment_uuid == equipment_uuid else equipment_uuid
+        _refresh_synthesis_slot_highlights()
+        _refresh_synthesis_controls()
+        get_viewport().set_input_as_handled()
+        return
+    if _synthesis_mode != PROCESSING_MODE_SYNTHESIS and _synthesis_equipment_uuid <= 0:
+        _refresh_synthesis_controls()
+        return
+    var item_id := int(_character_item_bag_item_ids[slot_index])
+    if item_id < GPB.AssetID.AssetIDRange_Item_Material_Start or item_id > GPB.AssetID.AssetIDRange_Item_Material_End:
+        return
+    if _synthesis_material_count_by_id.has(item_id):
+        _remove_synthesis_material(item_id)
+    elif _synthesis_material_ids.size() < 8:
+        _synthesis_material_ids.append(item_id)
+        _synthesis_material_count_by_id[item_id] = 1
+    _refresh_synthesis_slot_highlights()
+    _refresh_synthesis_material_rows()
+    _refresh_synthesis_controls()
+    get_viewport().set_input_as_handled()
+
+func _on_synthesis_mode_pressed(mode: int) -> void:
+    if _synthesis_running or mode < PROCESSING_MODE_SYNTHESIS or mode > PROCESSING_MODE_ELEMENT_ATTACH:
+        return
+    if _synthesis_mode != mode:
+        _synthesis_mode = mode
+        _synthesis_equipment_uuid = 0
+        _synthesis_material_ids.clear()
+        _synthesis_material_count_by_id.clear()
+        _refresh_synthesis_material_rows()
+        _refresh_synthesis_slot_highlights()
+    _refresh_synthesis_controls()
+
+func _remove_synthesis_material(item_id: int) -> void:
+    _synthesis_material_count_by_id.erase(item_id)
+    _synthesis_material_ids.erase(item_id)
+
+func _refresh_synthesis_material_rows() -> void:
+    for child in _synthesis_material_list.get_children():
+        child.queue_free()
+    for item_id in _synthesis_material_ids:
+        var slot_index := _character_item_bag_item_ids.find(item_id)
+        var held_count := 0 if slot_index < 0 else int(_character_item_bag_item_counts[slot_index])
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+        var row := HBoxContainer.new()
+        _synthesis_material_list.add_child(row)
+        var label := Label.new()
+        label.text = str(item_id) if entry == null else entry.name
+        label.tooltip_text = label.text
+        label.clip_text = true
+        label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(label)
+        var count_input := SpinBox.new()
+        count_input.min_value = 1
+        count_input.max_value = mini(held_count, 999)
+        count_input.step = 1
+        count_input.custom_minimum_size.x = 62.0
+        count_input.set_value_no_signal(float(clampi(int(_synthesis_material_count_by_id[item_id]), 1, maxi(1, int(count_input.max_value)))))
+        count_input.value_changed.connect(_on_synthesis_material_count_changed.bind(item_id))
+        row.add_child(count_input)
+        var remove_button := Button.new()
+        remove_button.text = "×"
+        remove_button.pressed.connect(_on_synthesis_material_remove_pressed.bind(item_id))
+        row.add_child(remove_button)
+    _set_synthesis_material_controls_locked(_synthesis_running)
+
+func _set_synthesis_material_controls_locked(locked: bool) -> void:
+    for row in _synthesis_material_list.get_children():
+        for control in row.get_children():
+            if control is SpinBox:
+                (control as SpinBox).editable = not locked
+            elif control is Button:
+                (control as Button).disabled = locked
+
+func _set_synthesis_navigation_locked(locked: bool) -> void:
+    asset_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE if locked else Control.MOUSE_FILTER_STOP
+    for raw_asset_key in _item_by_asset_key.keys():
+        var item := _item_by_asset_key[raw_asset_key] as PetStatusListItem
+        var data := _asset_data_by_key.get(raw_asset_key, {}) as Dictionary
+        item.disabled = locked or not bool(data.get("valid", false))
+        if item.is_node_ready():
+            item.rename_button.disabled = locked or item.disabled
+            item.status_button.disabled = locked or item.disabled
+
+func _on_synthesis_material_count_changed(value: float, item_id: int) -> void:
+    if not _synthesis_material_count_by_id.has(item_id):
+        return
+    _synthesis_material_count_by_id[item_id] = int(value)
+    _refresh_synthesis_controls()
+
+func _on_synthesis_material_remove_pressed(item_id: int) -> void:
+    if _synthesis_running:
+        return
+    _remove_synthesis_material(item_id)
+    _refresh_synthesis_slot_highlights()
+    _refresh_synthesis_material_rows()
+    _refresh_synthesis_controls()
+
+func _refresh_synthesis_slot_highlights() -> void:
+    for slot_index in range(_synthesis_slot_highlights.size()):
+        var highlight := _synthesis_slot_highlights[slot_index]
+        var is_target := _synthesis_equipment_uuid > 0 and int(_character_item_bag_equipment_uuids[slot_index]) == _synthesis_equipment_uuid
+        var is_material := _synthesis_material_count_by_id.has(int(_character_item_bag_item_ids[slot_index]))
+        highlight.visible = _synthesis_active and (is_target or is_material)
+        highlight.add_theme_stylebox_override("panel", _synthesis_target_highlight_style() if is_target else _synthesis_material_highlight_style())
+
+func _synthesis_material_highlight_style() -> StyleBoxFlat:
+    return _style_box(Color("#26A8FF33"), Color("#61D6FF"), 2, 2)
+
+func _synthesis_target_highlight_style() -> StyleBoxFlat:
+    return _style_box(Color("#E4A23A33"), GOLD_COLOR, 2, 2)
+
+func _refresh_synthesis_controls() -> void:
+    if _synthesis_controls == null or not _synthesis_active:
+        return
+    var total_count := 0
+    var quantities_valid := true
+    for item_id in _synthesis_material_ids:
+        var slot_index := _character_item_bag_item_ids.find(item_id)
+        var held_count := 0 if slot_index < 0 else int(_character_item_bag_item_counts[slot_index])
+        var selected_count := int(_synthesis_material_count_by_id.get(item_id, 0))
+        total_count += selected_count
+        quantities_valid = quantities_valid and selected_count >= 1 and selected_count <= mini(held_count, 999)
+    var target_name := ""
+    var target_valid := _synthesis_mode == PROCESSING_MODE_SYNTHESIS
+    if _synthesis_equipment_uuid > 0:
+        var target_index := _character_item_bag_equipment_uuids.find(_synthesis_equipment_uuid)
+        var target_record = null if target_index < 0 else _character_item_bag_equipment_records[target_index]
+        var target_entry: ConfigItem.Entry = null if target_record == null else GCfgMgr.item_config.get_by_id(int(target_record.get_asset_id()))
+        target_valid = target_record != null and target_entry != null and target_entry.is_equipment()
+        target_name = (
+            str(_synthesis_equipment_uuid)
+            if target_entry == null
+            else target_entry.get_instance_display_name(target_record)
+        )
+    _synthesis_summary_label.text = (
+        "已选 %d/8 种, 共 %d 个" % [_synthesis_material_ids.size(), total_count]
+        if _synthesis_mode == PROCESSING_MODE_SYNTHESIS
+        else "目标: %s | 素材 %d/8 种" % ["未选择" if target_name.is_empty() else target_name, _synthesis_material_ids.size()]
+    )
+    var ready_status := "点击右侧素材选择投入." if _synthesis_mode == PROCESSING_MODE_SYNTHESIS else "先选目标装备, 再选择素材."
+    var status := ready_status
+    if not _synthesis_online:
+        status = "角色尚未上线."
+    elif _synthesis_in_combat:
+        status = "战斗状态不可加工."
+    elif not _character_item_bag_has_capacity_for_equipment:
+        status = "背包至少需要一个空位."
+    elif _synthesis_gateway_pending or _synthesis_running:
+        status = "加工处理中..."
+    elif _synthesis_mode != PROCESSING_MODE_SYNTHESIS and _synthesis_equipment_uuid <= 0:
+        status = "请先选择背包中的目标装备."
+    elif not target_valid:
+        status = "目标装备已不在背包中."
+    elif _synthesis_material_ids.is_empty():
+        status = "请选择 1-8 种素材."
+    elif not quantities_valid:
+        status = "素材数量超出当前持有量或999."
+    _synthesis_status_label.text = status
+    _synthesis_status_label.tooltip_text = status
+    _synthesis_status_label.add_theme_color_override("font_color", ERROR_COLOR if status != ready_status else SECONDARY_TEXT_COLOR)
+    for mode in range(_synthesis_mode_buttons.size()):
+        _synthesis_mode_buttons[mode].set_pressed_no_signal(mode == _synthesis_mode)
+        _synthesis_mode_buttons[mode].disabled = _synthesis_running or _synthesis_gateway_pending
+    _synthesis_start_button.disabled = (
+        not _synthesis_online
+        or _synthesis_in_combat
+        or not _character_item_bag_has_capacity_for_equipment
+        or _synthesis_gateway_pending
+        or _synthesis_running
+        or not target_valid
+        or _synthesis_material_ids.is_empty()
+        or _synthesis_material_ids.size() > 8
+        or not quantities_valid
+    )
+    _synthesis_cancel_button.disabled = _synthesis_running
+
+func _on_synthesis_start_pressed() -> void:
+    _refresh_synthesis_controls()
+    if _synthesis_start_button.disabled:
+        return
+    var material_anchors: Array[Vector2] = []
+    if _synthesis_mode != PROCESSING_MODE_SYNTHESIS:
+        var target_index := _character_item_bag_equipment_uuids.find(_synthesis_equipment_uuid)
+        if target_index < 0:
+            return
+        var target_slot := character_item_bag_grid.get_child(target_index) as Control
+        material_anchors.append(_synthesis_sequence.to_local(target_slot.global_position + target_slot.size * 0.5))
+    for item_id in _synthesis_material_ids:
+        var slot_index := _character_item_bag_item_ids.find(item_id)
+        if slot_index < 0:
+            return
+        var slot := character_item_bag_grid.get_child(slot_index) as Control
+        material_anchors.append(_synthesis_sequence.to_local(slot.global_position + slot.size * 0.5))
+    var home_anchor := _synthesis_sequence.to_local(preview_area.global_position + _preview_anchor(preview_area.size))
+    _synthesis_running = true
+    _synthesis_response = null
+    _synthesis_error_message = ""
+    if _preview_player != null:
+        _preview_player.visible = false
+    _synthesis_sequence.visible = true
+    _set_synthesis_material_controls_locked(true)
+    _refresh_synthesis_controls()
+    if not _synthesis_sequence.play_sequence(_synthesis_pet_id, home_anchor, material_anchors):
+        _synthesis_running = false
+        _synthesis_error_message = "无法启动宠物加工动画."
+        _set_synthesis_material_controls_locked(false)
+        _refresh_synthesis_controls()
+
+func _on_synthesis_request_ready(pet_id: int) -> void:
+    if not _synthesis_active or not _synthesis_running or pet_id != _synthesis_pet_id:
+        return
+    var material_list: Array[Dictionary] = []
+    for item_id in _synthesis_material_ids:
+        material_list.append({"id": item_id, "count": int(_synthesis_material_count_by_id[item_id])})
+    item_processing_requested.emit(_synthesis_mode, _synthesis_pet_uuid, _synthesis_equipment_uuid, material_list)
+
+func _on_synthesis_return_finished(pet_id: int) -> void:
+    if not _synthesis_active or pet_id != _synthesis_pet_id:
+        return
+    _synthesis_running = false
+    var response = _synthesis_response
+    var error_message := _synthesis_error_message
+    _exit_synthesis_mode()
+    _show_synthesis_result(response, error_message)
+
+func _show_synthesis_result(response, error_message: String) -> void:
+    _synthesis_result_icon.texture = null
+    if not error_message.is_empty():
+        _synthesis_result_text.text = error_message
+        _synthesis_result_dialog.popup_centered()
+        return
+    if response == null:
+        return
+    if bool(response.get_matched()):
+        var equipment = response.get_result_equipment()
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipment.get_asset_id()))
+        if entry != null:
+            _synthesis_result_icon.texture = entry.get_texture()
+            _synthesis_result_text.text = "%s\nUUID: %d\n%s" % [
+                entry.get_instance_display_name(equipment),
+                int(equipment.get_uuid()),
+                _build_character_equipment_detail_description(entry, equipment),
+            ]
+    elif response is GPB.ItemSynthesisRes:
+        var returned_material = response.get_returned_material()
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(returned_material.get_asset_id()))
+        if entry != null:
+            _synthesis_result_icon.texture = entry.get_texture()
+            _synthesis_result_text.text = "配方未匹配, 返还 %s x%d." % [entry.name, int(returned_material.get_count())]
+    else:
+        var equipment = response.get_result_equipment()
+        var entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(int(equipment.get_asset_id()))
+        if entry != null:
+            _synthesis_result_icon.texture = entry.get_texture()
+            _synthesis_result_text.text = "配方未匹配, 装备未改变.\n%s\nUUID: %d\n%s" % [
+                entry.get_instance_display_name(equipment),
+                int(equipment.get_uuid()),
+                _build_character_equipment_detail_description(entry, equipment),
+            ]
+    _synthesis_result_dialog.popup_centered()
+
 func _get_character_equipment_drag_data(
     _at_position: Vector2,
     source_control: Control,
     drag_source: int,
     source_slot_index: int
 ) -> Variant:
+    if _synthesis_active:
+        return null
     var equipment_uuid := 0
     var texture: Texture2D
     if drag_source == CHARACTER_EQUIPMENT_DRAG_SOURCE_BAG:
@@ -666,10 +1222,10 @@ func _can_drop_character_equipment_data(_at_position: Vector2, data: Variant, ta
         if entry == null:
             return false
         var target_type := int(CHARACTER_EQUIPMENT_SLOTS[target_slot_index][0])
-        if target_type == GPB.EquipmentType.EquipmentType_Weapon:
-            return entry.is_weapon()
-        if not entry.is_accessory():
+        if not entry.matches_equipment_type(target_type):
             return false
+        if not entry.is_accessory():
+            return true
         for other_slot_index in CHARACTER_EQUIPMENT_SLOTS:
             if other_slot_index == target_slot_index or not AccessoryRules.is_slot(int(CHARACTER_EQUIPMENT_SLOTS[other_slot_index][0])):
                 continue
@@ -711,7 +1267,7 @@ func _automatic_character_equipment_slot(equipment_record) -> int:
     var empty_accessory_slot := -1
     for slot_index in CHARACTER_EQUIPMENT_SLOTS:
         var equipment_type := int(CHARACTER_EQUIPMENT_SLOTS[slot_index][0])
-        if entry.is_weapon() and equipment_type == GPB.EquipmentType.EquipmentType_Weapon:
+        if not entry.is_accessory() and entry.matches_equipment_type(equipment_type):
             return slot_index
         if not entry.is_accessory() or not AccessoryRules.is_slot(equipment_type):
             continue
@@ -728,9 +1284,19 @@ func _automatic_character_equipment_slot(equipment_record) -> int:
     return empty_accessory_slot if empty_accessory_slot >= 0 else first_accessory_slot
 
 func _on_character_equipment_gui_input(event: InputEvent, source_slot_index: int) -> void:
+    if _synthesis_active:
+        _on_synthesis_item_slot_input(event, source_slot_index)
+        return
     if event is not InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT or not event.double_click:
         return
     var equipped_source := CHARACTER_EQUIPMENT_SLOTS.has(source_slot_index)
+    if not equipped_source and source_slot_index >= 0 and source_slot_index < _character_item_bag_item_ids.size():
+        var item_id := int(_character_item_bag_item_ids[source_slot_index])
+        var item_entry: ConfigItem.Entry = GCfgMgr.item_config.get_by_id(item_id)
+        if item_entry != null and item_entry.is_reward_item():
+            character_reward_item_selected.emit(item_id)
+            get_viewport().set_input_as_handled()
+            return
     var source_record = _character_equipment_records.get(source_slot_index) if equipped_source else _character_item_bag_equipment_records[source_slot_index]
     if source_record == null:
         return
@@ -911,7 +1477,7 @@ func _build_character_item_detail_window() -> void:
     _character_item_detail_description.add_theme_color_override("default_color", SECONDARY_TEXT_COLOR)
     content.add_child(_character_item_detail_description)
 
-# 装备悬停只响应 Godot 已完成窗口遮挡和控件命中的 GUI 事件, 不读取系统全局鼠标位置.
+# 道具悬停只响应 Godot 已完成窗口遮挡和控件命中的 GUI 事件, 不读取系统全局鼠标位置.
 func _on_character_item_slot_mouse_entered(slot_index: int) -> void:
     if asset_tabs.current_tab != ASSET_PET_TAB_INDEX or not is_visible_in_tree() or not character_item_bag_grid.is_visible_in_tree():
         return
@@ -921,18 +1487,21 @@ func _on_character_item_slot_mouse_entered(slot_index: int) -> void:
 
     var slot := _character_equipment_controls.get(slot_index) as TextureRect
     var equipment_record = _character_equipment_records.get(slot_index)
+    var item_id := int(equipment_record.get_asset_id()) if equipment_record != null else 0
+    var item_count := 0
     if slot_index >= 0 and slot_index < _character_item_bag_equipment_records.size():
         slot = character_item_bag_grid.get_child(slot_index) as TextureRect
         equipment_record = _character_item_bag_equipment_records[slot_index]
+        item_id = _character_item_bag_item_ids[slot_index]
+        item_count = _character_item_bag_item_counts[slot_index]
     elif slot == null:
         return
-    if not slot.is_visible_in_tree() or equipment_record == null or slot_index == _character_item_hovered_slot_index:
+    if not slot.is_visible_in_tree() or item_id <= 0 or slot_index == _character_item_hovered_slot_index:
         return
 
-    var item_id := int(equipment_record.get_asset_id())
     var item_entry := GCfgMgr.item_config.get_by_id(item_id)
     if item_entry == null:
-        push_error("角色悬停装备配置不存在: slot:%d item:%d" % [slot_index, item_id])
+        push_error("角色悬停道具配置不存在: slot:%d item:%d" % [slot_index, item_id])
         _hide_character_item_detail()
         return
 
@@ -945,7 +1514,7 @@ func _on_character_item_slot_mouse_entered(slot_index: int) -> void:
     _character_item_highlight_tween = create_tween().set_loops()
     _character_item_highlight_tween.tween_property(_character_item_highlight, "modulate:a", 0.25, CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     _character_item_highlight_tween.tween_property(_character_item_highlight, "modulate:a", 1.0, CHARACTER_ITEM_HIGHLIGHT_FLASH_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-    _show_character_item_detail(item_entry, equipment_record, slot)
+    _show_character_item_detail(item_entry, equipment_record, slot, item_count)
 
 func _on_character_item_slot_mouse_exited(slot_index: int) -> void:
     if slot_index == _character_item_hovered_slot_index:
@@ -968,10 +1537,14 @@ func _refresh_character_item_detail_for_current_hover() -> void:
             _on_character_item_slot_mouse_entered(slot_index)
             return
 
-func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record, slot: TextureRect) -> void:
+func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record, slot: TextureRect, item_count: int = 0) -> void:
     _character_item_detail_texture.texture = item_entry.get_texture()
-    _character_item_detail_name.text = item_entry.get_display_name()
-    _character_item_detail_description.text = _build_character_equipment_detail_description(item_entry, equipment_record)
+    _character_item_detail_name.text = item_entry.get_instance_display_name(equipment_record)
+    _character_item_detail_description.text = (
+        _build_character_equipment_detail_description(item_entry, equipment_record)
+        if equipment_record != null
+        else _build_character_stackable_item_detail_description(item_entry, item_count)
+    )
     _character_item_detail_description.custom_minimum_size.y = 0.0
     _character_item_detail_description.size = Vector2(CHARACTER_ITEM_DETAIL_CONTENT_WIDTH, 1.0)
     var description_height := maxf(20.0, ceilf(_character_item_detail_description.get_content_height()))
@@ -998,64 +1571,128 @@ func _show_character_item_detail(item_entry: ConfigItem.Entry, equipment_record,
     )
     _character_item_detail_window.show()
 
+func _build_character_stackable_item_detail_description(item_entry: ConfigItem.Entry, item_count: int) -> String:
+    var lines: Array[String] = []
+    var effect_text := item_entry.effect_string.strip_edges()
+    if not effect_text.is_empty():
+        lines.append(effect_text)
+    lines.append("数量: %d" % item_count)
+    return "\n".join(lines)
+
 func _build_character_equipment_detail_description(item_entry: ConfigItem.Entry, equipment_record) -> String:
     var lines: Array[String] = []
     if item_entry.is_accessory():
         lines.append("首饰类型: " + AccessoryRules.type_name(item_entry.accessory_type))
+    if item_entry.is_weapon():
+        lines.append("武器等级 %d" % item_entry.id_tier)
     if item_entry.level > 0:
         lines.append("需要等级 %d" % item_entry.level)
     if item_entry.profession > GPB.CharacterProfession.CharacterProfession_None:
         lines.append("职业限制 %s" % _character_profession_label(item_entry.profession))
 
     var record_base_map: Dictionary = equipment_record.get_record_base_map()
-    for modifier_key in GRecord.EQUIPMENT_FIXED_MODIFIER_KEYS:
-        var modifier_range := item_entry.get_modifier_range(modifier_key)
-        if modifier_range == Vector2i.ZERO:
+    var record_modifier_map: Dictionary = equipment_record.get_record_modifier_map()
+    var skill_modifier_map := GRecord.equipment_skill_resistance_modifiers(equipment_record)
+    for attribute_key in GRecord.EQUIPMENT_ATTRIBUTE_KEYS:
+        var attribute_range := item_entry.get_modifier_range(attribute_key)
+        var base_value := int(record_base_map.get(attribute_key, 0))
+        var modifier_value := int(record_modifier_map.get(attribute_key, 0))
+        var skill_modifier_value := int(skill_modifier_map.get(attribute_key, 0))
+        if attribute_range == Vector2i.ZERO and base_value == 0 and modifier_value == 0 and skill_modifier_value == 0:
             continue
-        var modifier_value := int(record_base_map.get(modifier_key, 0))
-        lines.append("%s %s [%d,%d]" % [
-            str(CHARACTER_EQUIPMENT_MODIFIER_LABEL_BY_KEY[modifier_key]),
-            _format_signed_modifier(modifier_value),
-            modifier_range.x,
-            modifier_range.y,
-        ])
+        if item_entry.is_weapon():
+            var weapon_attribute_text := item_entry.format_weapon_instance_attribute(
+                attribute_key,
+                base_value + modifier_value + skill_modifier_value
+            )
+            if not weapon_attribute_text.is_empty():
+                lines.append(weapon_attribute_text)
+            else:
+                lines.append("%s %s [%d,%d]" % [
+                    str(CHARACTER_EQUIPMENT_ATTRIBUTE_LABEL_BY_KEY[attribute_key]),
+                    _format_signed_modifier(base_value + modifier_value + skill_modifier_value),
+                    attribute_range.x,
+                    attribute_range.y,
+                ])
+        else:
+            lines.append("%s %s [%d,%d]" % [
+                str(CHARACTER_EQUIPMENT_ATTRIBUTE_LABEL_BY_KEY[attribute_key]),
+                _format_signed_modifier(base_value + modifier_value + skill_modifier_value),
+                attribute_range.x,
+                attribute_range.y,
+            ])
+        if modifier_value != 0 or skill_modifier_value != 0:
+            var source_parts: Array[String] = [
+                "基础 %s" % (
+                    item_entry.format_weapon_instance_value(attribute_key, base_value)
+                    if item_entry.is_weapon()
+                    else _format_signed_modifier(base_value)
+                )
+            ]
+            if modifier_value != 0:
+                source_parts.append("附加修正 %s" % (
+                    item_entry.format_weapon_instance_value(attribute_key, modifier_value)
+                    if item_entry.is_weapon()
+                    else _format_signed_modifier(modifier_value)
+                ))
+            if skill_modifier_value != 0:
+                source_parts.append("技能修正 %s" % (
+                    item_entry.format_weapon_instance_value(attribute_key, skill_modifier_value)
+                    if item_entry.is_weapon()
+                    else _format_signed_modifier(skill_modifier_value)
+                ))
+            lines.append("  " + ", ".join(source_parts))
 
     if item_entry.attack_number_min > 0 or item_entry.attack_number_max > 0:
-        if item_entry.attack_number_min == item_entry.attack_number_max:
+        if item_entry.is_weapon():
+            var attack_count_text := item_entry.get_weapon_instance_attack_count_description()
+            if not attack_count_text.is_empty():
+                lines.append(attack_count_text)
+        elif item_entry.attack_number_min == item_entry.attack_number_max:
             lines.append("攻击次数 x%d" % item_entry.attack_number_min)
         else:
             lines.append("攻击次数 x[%d,%d]" % [item_entry.attack_number_min, item_entry.attack_number_max])
-    if item_entry.attribute_value > 0:
-        lines.append("%s属性 +%d" % [_character_element_label(item_entry.attribute), item_entry.attribute_value])
+    if equipment_record.has_element_attribute():
+        var element_attribute = equipment_record.get_element_attribute()
+        if item_entry.is_weapon():
+            lines.append("[%s] %d" % [
+                ConfigItem.element_label(int(element_attribute.get_element())),
+                int(element_attribute.get_value()),
+            ])
+        else:
+            lines.append("%s属性 +%d" % [
+                _character_element_label(int(element_attribute.get_element())),
+                int(element_attribute.get_value()),
+            ])
     if item_entry.other_damage != 0:
         lines.append("额外伤害 %s" % _format_signed_modifier(item_entry.other_damage))
     if item_entry.other_defense != 0:
         lines.append("额外防御 %s" % _format_signed_modifier(item_entry.other_defense))
-    if item_entry.suit_code > 0:
-        lines.append("套装编号 %d" % item_entry.suit_code)
+    if item_entry.set_id > 0:
+        lines.append("套装编号 %d" % item_entry.set_id)
 
-    var special_effect := _extract_character_weapon_special_effect(item_entry.effect_string)
-    if item_entry.magic_id > 0:
+    # effectstring 只保存结构化配置无法生成的补充说明, 固定作为独立末行展示.
+    var supplemental_description := item_entry.effect_string.strip_edges()
+    var special_effect := ""
+    if item_entry.granted_skill_id > 0:
+        var skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(item_entry.granted_skill_id)
+        var skill_text := skill_entry.show() if skill_entry != null else str(item_entry.granted_skill_id)
         if special_effect.is_empty():
-            special_effect = "附带魔法 ID %d" % item_entry.magic_id
+            special_effect = "授予技能 %s" % skill_text
         else:
-            special_effect = "%s (魔法ID %d)" % [special_effect, item_entry.magic_id]
-        if item_entry.magic_use_mp > 0:
-            special_effect = "%s, 消耗MP %d" % [special_effect, item_entry.magic_use_mp]
+            special_effect = "%s (授予技能 %s)" % [special_effect, skill_text]
+        if skill_entry != null and skill_entry.mp_cost > 0:
+            special_effect = "%s, 消耗MP %d" % [special_effect, skill_entry.mp_cost]
     if not special_effect.is_empty():
         lines.append(special_effect)
+    var additional_skill_id := int(equipment_record.get_additional_skill_id())
+    if additional_skill_id > 0:
+        var additional_skill_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(int(additional_skill_id))
+        var additional_skill_text := additional_skill_entry.show() if additional_skill_entry != null else str(additional_skill_id)
+        lines.append("附加技能 %s" % additional_skill_text)
+    if not supplemental_description.is_empty():
+        lines.append(supplemental_description)
     return "\n".join(lines) if not lines.is_empty() else "无额外说明"
-
-func _extract_character_weapon_special_effect(effect_string: String) -> String:
-    var effect_parts := effect_string.replace("\t", "  ").split("  ", false)
-    if effect_parts.size() <= 1:
-        return ""
-    var special_parts: Array[String] = []
-    for part_index in range(1, effect_parts.size()):
-        var part := str(effect_parts[part_index]).strip_edges()
-        if not part.is_empty():
-            special_parts.append(part)
-    return " ".join(special_parts)
 
 func _format_signed_modifier(value: int) -> String:
     return "+%d" % value if value > 0 else str(value)
@@ -1124,7 +1761,9 @@ func _show_character_item_bag() -> void:
     assert(_character_item_bag_icons.size() == int(GPB.CharacterLimit.CharacterLimit_MaxItemBagCount), "角色随身物品图标层数量与协议容量不一致.")
     for slot_index in range(_character_item_bag_icons.size()):
         _character_item_bag_icons[slot_index].texture = null
+        _character_item_bag_count_labels[slot_index].text = ""
         _character_item_bag_item_ids[slot_index] = 0
+        _character_item_bag_item_counts[slot_index] = 0
         _character_item_bag_equipment_uuids[slot_index] = 0
         _character_item_bag_equipment_records[slot_index] = null
     _character_item_bag_has_capacity_for_equipment = false
@@ -1133,17 +1772,42 @@ func _show_character_item_bag() -> void:
         return
 
     var item_bag = _character_record.get_item_bag()
-    var equipment_record_map: Dictionary = _character_record.get_item_bag().get_equipment_record_map()
-    _character_item_bag_has_capacity_for_equipment = item_bag.get_item_count_map().size() + equipment_record_map.size() < _character_item_bag_icons.size()
-    if equipment_record_map.size() > _character_item_bag_icons.size():
-        push_error("角色背包装备数量超过协议容量: actual:%d max:%d" % [equipment_record_map.size(), _character_item_bag_icons.size()])
+    var item_count_map: Dictionary = item_bag.get_item_count_map()
+    var equipment_record_map: Dictionary = item_bag.get_equipment_record_map()
+    var occupied_slot_count := item_count_map.size() + equipment_record_map.size()
+    _character_item_bag_has_capacity_for_equipment = occupied_slot_count < _character_item_bag_icons.size()
+    if occupied_slot_count > _character_item_bag_icons.size():
+        push_error("角色背包物品数量超过协议容量: actual:%d max:%d" % [occupied_slot_count, _character_item_bag_icons.size()])
+
+    var item_id_list: Array[int] = []
+    for raw_item_id in item_count_map.keys():
+        item_id_list.append(int(raw_item_id))
+    item_id_list.sort()
+
+    var slot_index := 0
+    for item_id in item_id_list:
+        if slot_index >= _character_item_bag_icons.size():
+            break
+        var item_count := int(item_count_map.get(item_id, 0))
+        var item_entry := GCfgMgr.item_config.get_by_id(item_id)
+        if item_count <= 0 or item_entry == null or item_entry.is_equipment():
+            push_error("角色背包可堆叠道具记录非法: item:%d count:%d" % [item_id, item_count])
+            continue
+        var item_texture := item_entry.get_texture()
+        if item_texture == null and item_entry.sprite != 0:
+            push_error("角色背包可堆叠道具没有可显示纹理: item:%d" % item_id)
+            continue
+        _character_item_bag_icons[slot_index].texture = item_texture
+        _character_item_bag_count_labels[slot_index].text = str(item_count)
+        _character_item_bag_item_ids[slot_index] = item_id
+        _character_item_bag_item_counts[slot_index] = item_count
+        slot_index += 1
 
     var equipment_uuid_list: Array[int] = []
     for raw_equipment_uuid in equipment_record_map.keys():
         equipment_uuid_list.append(int(raw_equipment_uuid))
     equipment_uuid_list.sort()
 
-    var slot_index := 0
     for equipment_uuid in equipment_uuid_list:
         if slot_index >= _character_item_bag_icons.size():
             break
@@ -1184,7 +1848,7 @@ func _show_character_equipment() -> void:
         if item_entry == null or int(equipped.get_uuid()) <= 0:
             push_error("角色已装备记录无效: item:%d uuid:%d" % [item_id, int(equipped.get_uuid())])
             continue
-        if (equipment_type == GPB.EquipmentType.EquipmentType_Weapon and not item_entry.is_weapon()) or (AccessoryRules.is_slot(equipment_type) and not item_entry.is_accessory()):
+        if not item_entry.matches_equipment_type(equipment_type):
             push_error("角色装备与穿戴部位不匹配: item:%d slot:%d" % [item_id, equipment_type])
             continue
         var item_texture := item_entry.get_texture()
@@ -1334,7 +1998,7 @@ func _build_task_page() -> void:
     task_page.task_submit_requested.connect(task_submit_requested.emit)
     task_page.task_reward_claim_requested.connect(task_reward_claim_requested.emit)
     task_page.task_challenge_requested.connect(task_challenge_requested.emit)
-    task_page.map_enter_requested.connect(map_enter_requested.emit)
+    task_page.task_map_enter_requested.connect(task_map_enter_requested.emit)
     asset_tabs.add_child(task_page)
     asset_tabs.move_child(task_page, ASSET_TASK_TAB_INDEX)
     task_page.set_view_active(false)
@@ -1755,6 +2419,9 @@ func _configure_gm_controls() -> void:
     for grade in range(int(GPB.PetGrade.PetGrade_Common), int(GPB.PetGrade.PetGrade_Max)):
         catalog_grade_selector.add_item(_grade_label(grade).trim_prefix("品阶·"), grade)
     catalog_grade_selector.select(0)
+    catalog_level_input.min_value = float(GPB.Constants.Constants_Level_Min)
+    catalog_level_input.max_value = float(GPB.Constants.Constants_Level_Max)
+    catalog_level_input.set_value_no_signal(float(GPB.Constants.Constants_Level_Min))
     catalog_pet_add_button.disabled = true
 
     item_selector.clear()
@@ -1770,9 +2437,9 @@ func _configure_gm_controls() -> void:
     item_quantity_input.set_value_no_signal(1.0)
 
 func _configure_map_controls() -> void:
-    _test_map_entries = CharacterMapCatalog.get_test_entries()
-    _training_map_entries = CharacterMapCatalog.get_entries()
-    _task_map_entries = CharacterMapCatalog.get_task_entries()
+    _test_map_entries = CharacterMapCatalog.get_new_entries()
+    _training_map_entries = []
+    _task_map_entries = []
     _map_item_panel_by_id.clear()
     _map_enter_button_by_id.clear()
     for child in test_map_list.get_children():
@@ -1785,7 +2452,7 @@ func _configure_map_controls() -> void:
         task_map_list.remove_child(child)
         child.queue_free()
 
-    test_map_family_button.text = "▶ 测试地图"
+    test_map_family_button.text = "▶ 已发布新地图"
     test_map_family_button.disabled = _test_map_entries.is_empty()
     _apply_catalog_family_button_theme(test_map_family_button)
     test_map_family_button.pressed.connect(_toggle_test_map_family)
@@ -1793,6 +2460,7 @@ func _configure_map_controls() -> void:
         _create_map_item(int(entry["map_id"]), str(entry["display_name"]), test_map_list, "Test")
 
     training_map_family_button.text = "▶ 练级"
+    training_map_family_button.visible = false
     training_map_family_button.disabled = _training_map_entries.is_empty()
     _apply_catalog_family_button_theme(training_map_family_button)
     training_map_family_button.pressed.connect(_toggle_training_map_family)
@@ -1800,6 +2468,7 @@ func _configure_map_controls() -> void:
         _create_map_item(int(entry["map_id"]), str(entry["display_name"]), training_map_list, "Training")
 
     task_map_family_button.text = "▶ 任务地图"
+    task_map_family_button.visible = false
     task_map_family_button.disabled = _task_map_entries.is_empty()
     _apply_catalog_family_button_theme(task_map_family_button)
     task_map_family_button.pressed.connect(_toggle_task_map_family)
@@ -1853,7 +2522,7 @@ func _toggle_test_map_family() -> void:
     _test_map_family_expanded = not _test_map_family_expanded
     test_map_children.visible = _test_map_family_expanded
     test_map_family_button.set_pressed_no_signal(_test_map_family_expanded)
-    test_map_family_button.text = "%s 测试地图" % ("▼" if _test_map_family_expanded else "▶")
+    test_map_family_button.text = "%s 已发布新地图" % ("▼" if _test_map_family_expanded else "▶")
 
 func _toggle_training_map_family() -> void:
     _training_map_family_expanded = not _training_map_family_expanded
@@ -1885,7 +2554,7 @@ func set_map_state(state: Dictionary) -> void:
     _map_own_team_member = bool(state.get("own_team_member", false))
     _map_pending_id = int(state.get("pending_map_id", 0))
     _current_map_id = next_map_id
-    _current_map_group_list = (state.get("group_list", []) as Array).duplicate()
+    _current_map_team_list = (state.get("team_list", []) as Array).duplicate()
     _prune_current_map_expanded_teams()
     _refresh_map_controls()
     _refresh_current_map_roster()
@@ -1919,44 +2588,44 @@ func _refresh_current_map_roster() -> void:
         _show_current_map_empty("当前未进入测试、练级或任务地图")
         return
     current_map_title.text = "当前地图: %s" % map_name
-    if _current_map_group_list.is_empty():
+    if _current_map_team_list.is_empty():
         _show_current_map_empty("当前地图暂无其他角色或队伍")
         return
 
-    var rendered_group_count := 0
-    for group_index in range(_current_map_group_list.size()):
-        var group = _current_map_group_list[group_index]
-        if group == null:
-            push_warning("当前地图列表包含空分组.")
+    var rendered_team_count := 0
+    for team_index in range(_current_map_team_list.size()):
+        var team = _current_map_team_list[team_index]
+        if team == null:
+            push_warning("当前地图列表包含空队伍.")
             continue
-        var character_list := group.get_character_list() as Array
+        var character_list := team.get_character_list() as Array
         if character_list.is_empty():
             push_warning("当前地图列表包含无角色分组.")
             continue
-        rendered_group_count += 1
+        rendered_team_count += 1
         if character_list.size() == 1:
             var solo_info = character_list[0]
             current_map_roster.add_child(
                 _create_current_map_info_panel(
                     _current_map_character_text(solo_info, true, true),
                     false,
-                    "CurrentMapSolo%d" % group_index,
+                    "CurrentMapSolo%d" % team_index,
                     solo_info,
                     bool(solo_info.get_in_combat()),
                     1,
-                    "CurrentMapSoloJoinButton%d" % group_index,
+                    "CurrentMapSoloJoinButton%d" % team_index,
                 )
             )
             continue
-        _create_current_map_team_rows(group_index, character_list)
+        _create_current_map_team_rows(team_index, character_list)
 
-    if rendered_group_count == 0:
+    if rendered_team_count == 0:
         _show_current_map_empty("当前地图暂无其他角色或队伍")
         return
     current_map_empty.visible = false
     current_map_roster_scroll.visible = true
 
-func _create_current_map_team_rows(group_index: int, character_list: Array) -> void:
+func _create_current_map_team_rows(team_index: int, character_list: Array) -> void:
     var leader_info = character_list[0]
     var team_identity := _map_character_info_identity(leader_info)
     if team_identity.is_empty():
@@ -1965,13 +2634,13 @@ func _create_current_map_team_rows(group_index: int, character_list: Array) -> v
     var expanded := bool(_expanded_current_map_team_by_identity.get(team_identity, false))
     var team_in_combat := _current_map_team_in_combat(character_list)
     var row := HBoxContainer.new()
-    row.name = "CurrentMapTeamRow%d" % group_index
+    row.name = "CurrentMapTeamRow%d" % team_index
     row.custom_minimum_size = Vector2(0.0, 32.0)
     row.add_theme_constant_override("separation", 4)
     current_map_roster.add_child(row)
 
     var team_button := Button.new()
-    team_button.name = "CurrentMapTeamButton%d" % group_index
+    team_button.name = "CurrentMapTeamButton%d" % team_index
     team_button.custom_minimum_size = Vector2(0.0, 32.0)
     team_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     team_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1989,7 +2658,7 @@ func _create_current_map_team_rows(group_index: int, character_list: Array) -> v
             leader_info,
             team_in_combat,
             character_list.size(),
-            "CurrentMapTeamJoinButton%d" % group_index,
+            "CurrentMapTeamJoinButton%d" % team_index,
         )
     )
     if not expanded:
@@ -1999,11 +2668,11 @@ func _create_current_map_team_rows(group_index: int, character_list: Array) -> v
             _create_current_map_info_panel(
                 _current_map_character_text(character_list[member_index], false, false),
                 true,
-                "CurrentMapMember%d_%d" % [group_index, member_index],
+                "CurrentMapMember%d_%d" % [team_index, member_index],
                 null,
                 false,
                 1,
-                "CurrentMapMemberJoinButton%d_%d" % [group_index, member_index],
+                "CurrentMapMemberJoinButton%d_%d" % [team_index, member_index],
             )
         )
 
@@ -2018,10 +2687,10 @@ func _toggle_current_map_team(team_identity: String) -> void:
 
 func _prune_current_map_expanded_teams() -> void:
     var surviving_team_identity_set: Dictionary = {}
-    for group in _current_map_group_list:
-        if group == null:
+    for team in _current_map_team_list:
+        if team == null:
             continue
-        var character_list := group.get_character_list() as Array
+        var character_list := team.get_character_list() as Array
         if character_list.size() > 1:
             var identity := _map_character_info_identity(character_list[0])
             if not identity.is_empty():
@@ -2342,7 +3011,7 @@ func _select_catalog_pet(pet_id: int) -> void:
     catalog_pet_skill_label.text = _catalog_skill_names(entry.skill_slots)
     _show_catalog_pet_preview(pet_id)
 
-func _show_catalog_panel_reference(reference: ConfigPet.PanelReferenceEntry) -> void:
+func _show_catalog_panel_reference(reference: ConfigGrowthAttribute.PanelReferenceEntry) -> void:
     assert(reference != null, "图鉴宠物缺少 panelReference.")
     catalog_level1_hp_average.text = _format_panel_average(reference.level1_common_average.hp, reference.level1_mythic_average.hp)
     catalog_level1_attack_average.text = _format_panel_average(reference.level1_common_average.attack, reference.level1_mythic_average.attack)
@@ -2547,10 +3216,12 @@ func _build_character_data(character_record) -> Dictionary:
         return _invalid_character_data("配置不存在")
 
     var entry: ConfigCharacter.Entry = GCfgMgr.character_config.get_by_id(character_id)
-    var vitality := int(base_record.get_vitality())
-    var strength := int(base_record.get_strength())
-    var toughness := int(base_record.get_toughness())
-    var dexterity := int(base_record.get_dexterity())
+    var attribute = base_record.get_attribute()
+    var base_elemental = base_record.get_elemental()
+    var vitality := int(attribute.get_vitality()) if attribute != null else 0
+    var strength := int(attribute.get_strength()) if attribute != null else 0
+    var toughness := int(attribute.get_toughness()) if attribute != null else 0
+    var dexterity := int(attribute.get_dexterity()) if attribute != null else 0
     var exp := int(base_record.get_exp())
     var level := GCfgMgr.experience.get_level(exp)
     var level_min_exp := GCfgMgr.experience.get_level_min_exp(level)
@@ -2574,10 +3245,10 @@ func _build_character_data(character_record) -> Dictionary:
     var defense := maxi(1, int(float(toughness) + float(strength) * 0.1 + float(vitality) * 0.1 + float(dexterity) * 0.05))
     var agility := maxi(1, dexterity)
     var charm := int(base_record.get_charm())
-    var earth := int(base_record.get_earth())
-    var water := int(base_record.get_water())
-    var fire := int(base_record.get_fire())
-    var wind := int(base_record.get_wind())
+    var earth := int(base_elemental.get_earth()) if base_elemental != null else 0
+    var water := int(base_elemental.get_water()) if base_elemental != null else 0
+    var fire := int(base_elemental.get_fire()) if base_elemental != null else 0
+    var wind := int(base_elemental.get_wind()) if base_elemental != null else 0
     var weapon_type: int = GPB.CharacterWeaponType.CharacterWeaponType_Unarmed
     if _character_effective_attribute != null and int(_character_effective_attribute.get_character_uuid()) == character_uuid:
         var effective_elemental = _character_effective_attribute.get_elemental()
@@ -3041,7 +3712,10 @@ func _on_catalog_pet_add_button_pressed() -> void:
     var grade := catalog_grade_selector.get_selected_id()
     if grade < int(GPB.PetGrade.PetGrade_Common) or grade >= int(GPB.PetGrade.PetGrade_Max):
         return
-    chat_message_send_requested.emit("gm pet add %d %d" % [_selected_catalog_pet_id, grade])
+    var level := roundi(catalog_level_input.value)
+    if level < int(GPB.Constants.Constants_Level_Min) or level > int(GPB.Constants.Constants_Level_Max):
+        return
+    chat_message_send_requested.emit("gm pet add %d %d %d" % [_selected_catalog_pet_id, grade, level])
 
 func _refresh_chat_history() -> void:
     if chat_history == null:
@@ -3130,6 +3804,14 @@ func _build_pet_data(pet_record, source_label: String) -> Dictionary:
         return _invalid_pet_data("配置不存在", pet_uuid)
 
     var entry := GCfgMgr.pet_config.get_by_id(pet_id)
+    var growth_attribute_id := int(pet_record.get_growth_attribute_id())
+    if growth_attribute_id <= 0:
+        push_error("宠物档案缺少成长属性引用: uuid:%d pet:%d" % [pet_uuid, pet_id])
+        return _invalid_pet_data("成长属性引用缺失", pet_uuid)
+    var growth_attribute = GCfgMgr.growth_attribute.get_by_id(growth_attribute_id)
+    if growth_attribute == null:
+        push_error("宠物档案引用不存在的成长属性: uuid:%d pet:%d growthAttribute:%d" % [pet_uuid, pet_id, growth_attribute_id])
+        return _invalid_pet_data("成长属性配置不存在", pet_uuid)
     var exp := int(pet_record.get_exp())
     var level := GCfgMgr.experience.get_level(exp)
     var level_min_exp := GCfgMgr.experience.get_level_min_exp(level)
@@ -3150,9 +3832,9 @@ func _build_pet_data(pet_record, source_label: String) -> Dictionary:
 
     # 字段 21-24 在改名前保存的是真实 1 级快照. 旧档案没有字段 25 时只在展示数据中补成 1 级, 不修改本地协议对象.
     if baseline_level == 0 and (baseline_hp != 0 or baseline_attack != 0 or baseline_defense != 0 or baseline_agility != 0):
-        baseline_level = int(GPB.LevelRange.LevelRange_Min)
+        baseline_level = int(GPB.Constants.Constants_Level_Min)
 
-    var has_growth_baseline := baseline_level >= int(GPB.LevelRange.LevelRange_Min) and baseline_level <= level
+    var has_growth_baseline := baseline_level >= int(GPB.Constants.Constants_Level_Min) and baseline_level <= level
     if baseline_level != 0 and not has_growth_baseline:
         push_error("宠物成长基准等级非法: uuid:%d baseline:%d current:%d" % [pet_uuid, baseline_level, level])
 
@@ -3256,10 +3938,10 @@ func _build_pet_data(pet_record, source_label: String) -> Dictionary:
         "defense_growth": defense_growth,
         "agility_growth": agility_growth,
         "total_growth": total_growth,
-        "earth": int(entry.elemental[0]),
-        "water": int(entry.elemental[1]),
-        "fire": int(entry.elemental[2]),
-        "wind": int(entry.elemental[3]),
+        "earth": int(growth_attribute.elemental[0]),
+        "water": int(growth_attribute.elemental[1]),
+        "fire": int(growth_attribute.elemental[2]),
+        "wind": int(growth_attribute.elemental[3]),
         "skills": skills,
         "tooltip": "%s · %s" % [entry.name, entry.family_name],
     }
@@ -3488,10 +4170,16 @@ func _build_character_attribute_reset_dialog() -> void:
 
     var grid := GridContainer.new()
     grid.name = "CharacterAttributeResetGrid"
-    grid.columns = 5
+    grid.columns = 7
     grid.add_theme_constant_override("h_separation", 6)
     grid.add_theme_constant_override("v_separation", 4)
     content.add_child(grid)
+    for minimum_width in [28, 48, 28, 36]:
+        grid.add_child(_new_character_attribute_reset_label("", Vector2(minimum_width, 0), TEXT_COLOR))
+    for increment in [1, 10, 100]:
+        var header_label := _new_character_attribute_reset_label("%d点" % increment, Vector2(26, 0), SECONDARY_TEXT_COLOR, HORIZONTAL_ALIGNMENT_CENTER)
+        header_label.name = "CharacterAttributeResetAdd%dHeader" % increment
+        grid.add_child(header_label)
     var normal_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_NORMAL_SPRITE_ID)
     var pressed_texture := GCfgMgr.common_sprite_config.get_static_texture_by_id(CHARACTER_ATTRIBUTE_ADD_PRESSED_SPRITE_ID)
     var row_list := [
@@ -3514,20 +4202,25 @@ func _build_character_attribute_reset_dialog() -> void:
         base_value_label.name = "CharacterAttributeReset%sValue" % key.capitalize()
         _character_attribute_reset_value_label_by_key[key] = base_value_label
         grid.add_child(base_value_label)
-        var button_slot := CenterContainer.new()
-        button_slot.custom_minimum_size = Vector2(26, 22)
-        var add_button := TextureButton.new()
-        add_button.name = "CharacterAttributeReset%sAddButton" % key.capitalize()
-        add_button.custom_minimum_size = Vector2(26, 16)
-        add_button.ignore_texture_size = true
-        add_button.focus_mode = Control.FOCUS_NONE
-        add_button.texture_normal = normal_texture
-        add_button.texture_pressed = pressed_texture
-        add_button.texture_disabled = normal_texture
-        add_button.tooltip_text = "增加 1 点属性."
-        add_button.pressed.connect(_on_character_attribute_reset_add_pressed.bind(key))
-        button_slot.add_child(add_button)
-        grid.add_child(button_slot)
+        for increment in [1, 10, 100]:
+            var button_slot := CenterContainer.new()
+            button_slot.custom_minimum_size = Vector2(26, 22)
+            var add_button := TextureButton.new()
+            add_button.name = (
+                "CharacterAttributeReset%sAddButton" % key.capitalize()
+                if increment == 1
+                else "CharacterAttributeReset%sAdd%dButton" % [key.capitalize(), increment]
+            )
+            add_button.custom_minimum_size = Vector2(26, 16)
+            add_button.ignore_texture_size = true
+            add_button.focus_mode = Control.FOCUS_NONE
+            add_button.texture_normal = normal_texture
+            add_button.texture_pressed = pressed_texture
+            add_button.texture_disabled = normal_texture
+            add_button.tooltip_text = "增加 %d 点属性." % increment
+            add_button.pressed.connect(_on_character_attribute_reset_add_pressed.bind(key, increment))
+            button_slot.add_child(add_button)
+            grid.add_child(button_slot)
 
     var hint := Label.new()
     hint.name = "CharacterAttributeResetHint"
@@ -3568,11 +4261,13 @@ func _show_character_attribute_reset_dialog() -> void:
     _refresh_character_attribute_reset_dialog()
     _character_attribute_reset_dialog.popup_centered()
 
-func _on_character_attribute_reset_add_pressed(attribute_key: String) -> void:
-    var allocated_point := _character_attribute_reset_allocated_point()
-    if not _character_attribute_reset_values.has(attribute_key) or allocated_point >= _character_attribute_reset_total_point:
+func _on_character_attribute_reset_add_pressed(attribute_key: String, increment: int) -> void:
+    if not _character_attribute_reset_values.has(attribute_key) or increment <= 0:
         return
-    _character_attribute_reset_values[attribute_key] = int(_character_attribute_reset_values[attribute_key]) + 1
+    var remaining_point := _character_attribute_reset_total_point - _character_attribute_reset_allocated_point()
+    if remaining_point <= 0:
+        return
+    _character_attribute_reset_values[attribute_key] = int(_character_attribute_reset_values[attribute_key]) + mini(increment, remaining_point)
     _refresh_character_attribute_reset_dialog()
 
 func _refresh_character_attribute_reset_dialog() -> void:
@@ -3653,7 +4348,7 @@ func _show_growth_table(data: Dictionary) -> void:
         agility_growth_value.text = UNAVAILABLE_VALUE_TEXT
 
     var current_level := int(data["level"])
-    var max_level := int(GPB.LevelRange.LevelRange_Max)
+    var max_level := int(GPB.Constants.Constants_Level_Max)
     prediction_level_input.min_value = float(current_level)
     prediction_level_input.max_value = float(max_level)
     prediction_level_input.tooltip_text = "填写预测等级, 范围 %d-%d" % [current_level, max_level]
@@ -4154,7 +4849,8 @@ func _show_skills(skills: Array[Dictionary]) -> void:
 
 func _show_skill_menu(slot_index: int, anchor_button: Button) -> void:
     if (
-        _current_collection_tab_index != ASSET_PET_TAB_INDEX
+        _synthesis_active
+        or _current_collection_tab_index != ASSET_PET_TAB_INDEX
         or slot_index < 0
         or slot_index >= PET_SKILL_SLOT_COUNT
         or not _asset_data_by_key.has(_selected_asset_key)
@@ -4171,16 +4867,20 @@ func _show_skill_menu(slot_index: int, anchor_button: Button) -> void:
     _skill_menu_current_skill_id = int(current_skill.get("id", 0))
     _skill_menu.clear()
     if _skill_menu_current_skill_id != 0:
+        var current_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
+        if current_entry != null and current_entry.processing and _skill_menu_current_skill_id == PET_PROCESSING_SKILL_ID:
+            _skill_menu.add_item("使用加工", PET_SKILL_MENU_PROCESSING_ID)
         _skill_menu.add_item("技能说明", PET_SKILL_MENU_DESCRIPTION_ID)
         _skill_menu.add_item("遗忘技能", PET_SKILL_MENU_FORGET_ID)
         _skill_menu.add_separator()
 
-    for skill_id in GCfgMgr.skill.get_ids():
+    for store_entry in GCfgMgr.store_config.get_entries_by_type(ConfigStore.STORE_TYPE_PET_SKILL):
+        var skill_id: int = store_entry.id
         var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
-        if entry == null or not entry.pet_learnable or skill_id == _skill_menu_current_skill_id:
+        if entry == null or not entry.usable_by_pet or not store_entry.is_purchasable() or skill_id == _skill_menu_current_skill_id:
             continue
         var action := "学习" if _skill_menu_current_skill_id == 0 else "替换为"
-        _skill_menu.add_item("%s %s (%d 石币)" % [action, entry.name, entry.cost], skill_id)
+        _skill_menu.add_item("%s %s (%s)" % [action, entry.name, GCfgMgr.store_config.format_costs(store_entry)], skill_id)
 
     if _skill_menu.get_item_count() == 0:
         return
@@ -4196,12 +4896,18 @@ func _on_skill_menu_id_pressed(item_id: int) -> void:
         if entry != null:
             _show_skill_description(entry.name, entry.description)
         return
+    if item_id == PET_SKILL_MENU_PROCESSING_ID:
+        var processing_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
+        if processing_entry != null and processing_entry.processing and _skill_menu_current_skill_id == PET_PROCESSING_SKILL_ID:
+            _enter_synthesis_mode()
+        return
     if item_id == PET_SKILL_MENU_FORGET_ID:
         if _skill_menu_current_skill_id != 0:
             _show_skill_confirm_dialog(0)
         return
     var entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(item_id)
-    if entry == null or not entry.pet_learnable or item_id == _skill_menu_current_skill_id:
+    var store_entry: ConfigStore.Entry = GCfgMgr.store_config.get_entry(item_id)
+    if entry == null or not entry.usable_by_pet or store_entry == null or store_entry.type != ConfigStore.STORE_TYPE_PET_SKILL or not store_entry.is_purchasable() or item_id == _skill_menu_current_skill_id:
         return
     _show_skill_confirm_dialog(item_id)
 
@@ -4225,19 +4931,20 @@ func _is_current_skill_menu_target_valid() -> bool:
 func _show_skill_confirm_dialog(skill_id: int) -> void:
     var current_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(_skill_menu_current_skill_id)
     var next_entry: ConfigSkill.Entry = GCfgMgr.skill.get_by_id(skill_id)
+    var next_store_entry: ConfigStore.Entry = GCfgMgr.store_config.get_entry(skill_id)
     if skill_id == 0:
         if current_entry == null:
             return
         _skill_confirm_dialog.title = "遗忘宠物技能"
         _skill_confirm_dialog.dialog_text = "确定遗忘“%s”吗? 遗忘免费, 已支付的石币不会返还." % current_entry.name
-    elif next_entry == null or not next_entry.pet_learnable:
+    elif next_entry == null or not next_entry.usable_by_pet or next_store_entry == null or next_store_entry.type != ConfigStore.STORE_TYPE_PET_SKILL or not next_store_entry.is_purchasable():
         return
     elif current_entry == null:
         _skill_confirm_dialog.title = "学习宠物技能"
-        _skill_confirm_dialog.dialog_text = "确定学习“%s”吗? 将消耗 %d 石币." % [next_entry.name, next_entry.cost]
+        _skill_confirm_dialog.dialog_text = "确定学习“%s”吗? 将消耗 %s." % [next_entry.name, GCfgMgr.store_config.format_costs(next_store_entry)]
     else:
         _skill_confirm_dialog.title = "替换宠物技能"
-        _skill_confirm_dialog.dialog_text = "确定将“%s”替换为“%s”吗? 将消耗 %d 石币, 原技能费用不会返还." % [current_entry.name, next_entry.name, next_entry.cost]
+        _skill_confirm_dialog.dialog_text = "确定将“%s”替换为“%s”吗? 将消耗 %s, 原技能费用不会返还." % [current_entry.name, next_entry.name, GCfgMgr.store_config.format_costs(next_store_entry)]
 
     _skill_confirm_pet_uuid = _skill_menu_pet_uuid
     _skill_confirm_slot_index = _skill_menu_slot_index
@@ -4404,7 +5111,7 @@ func _clear_preview() -> void:
         _preview_player.queue_free()
     _preview_player = null
     _preview_asset_id = 0
-    _preview_direction = GPB.AssetDirection.AssetDirection_Unknow
+    _preview_direction = GPB.AssetDirection.AssetDirection_Unspecified
 
 func _carry_status_label(status: int) -> String:
     match status:
@@ -4464,7 +5171,7 @@ func _character_rebirth_name_color(rebirth_count: int) -> Color:
 
 func _rarity_color(rarity: int) -> Color:
     match rarity:
-        GPB.PetRarity.PetRarity_Unknow:
+        GPB.PetRarity.PetRarity_Unspecified:
             return Color("#9AA0A6")
         GPB.PetRarity.PetRarity_Common:
             return Color("#F2F2F2")
@@ -4565,6 +5272,13 @@ func _apply_theme() -> void:
     item_quantity_line_edit.add_theme_color_override("selection_color", SELECTED_COLOR)
     item_quantity_line_edit.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
     item_quantity_line_edit.add_theme_stylebox_override("focus", _style_box(ALTERNATE_PANEL_COLOR, GOLD_COLOR, 1, 3, 8.0))
+    var catalog_level_line_edit := catalog_level_input.get_line_edit()
+    catalog_level_line_edit.add_theme_font_size_override("font_size", 13)
+    catalog_level_line_edit.add_theme_color_override("font_color", TEXT_COLOR)
+    catalog_level_line_edit.add_theme_color_override("caret_color", GOLD_COLOR)
+    catalog_level_line_edit.add_theme_color_override("selection_color", SELECTED_COLOR)
+    catalog_level_line_edit.add_theme_stylebox_override("normal", _style_box(ALTERNATE_PANEL_COLOR, BORDER_COLOR, 1, 3, 8.0))
+    catalog_level_line_edit.add_theme_stylebox_override("focus", _style_box(ALTERNATE_PANEL_COLOR, GOLD_COLOR, 1, 3, 8.0))
     catalog_family_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
     catalog_pets_panel.add_theme_stylebox_override("panel", _style_box(PANEL_COLOR, BORDER_COLOR, 1, 4))
     catalog_pet_preview_panel.add_theme_stylebox_override("panel", _style_box(BACKGROUND_COLOR, BORDER_COLOR, 1, 4))

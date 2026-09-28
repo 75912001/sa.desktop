@@ -8,21 +8,20 @@ import "msg.item.proto";
 // 消息范围 [0x002000, 0x002fff]
 
 enum PetAction {
-  PetAction_Unknow = 0;
+  PetAction_Unspecified = 0;
   PetAction_Attack = 1;
   PetAction_Faint = 2;
   PetAction_Hurt = 3;
   PetAction_Defense = 4;
   PetAction_Stand = 5;
   PetAction_Walk = 6;
-  PetAction_AttackShort = 7;
-  PetAction_Max = 8;
+  PetAction_Max = 7; // 动作枚举边界, 不作为业务值; 删除 AttackShort 后有效值 0-6
 }
 
 // PetRarity 表示宠物稀有度, 主要来自宠物资源配置 pet[].rarity.
 // 业务有效值为 Common 到 Mythic; Unknow 仅作为 proto3 默认值和非法/未初始化占位, Max 仅作为枚举边界占位.
 enum PetRarity {
-  PetRarity_Unknow = 0; // 未知稀有度, proto3 默认值; 正常业务配置和已创建宠物不应使用; 客户端显示色: 灰色 #9AA0A6
+  PetRarity_Unspecified = 0; // 未知稀有度, proto3 默认值; 正常业务配置和已创建宠物不应使用; 客户端显示色: 灰色 #9AA0A6
   PetRarity_Common = 1; // 普通等级, 基础宠物资源分层; 客户端显示色: 白色 #F2F2F2
   PetRarity_Rare = 2; // 稀有等级, 高于普通的宠物资源分层; 客户端显示色: 蓝色 #45A7FF
   PetRarity_Epic = 3; // 史诗等级, 高于稀有的宠物资源分层; 客户端显示色: 紫色 #B56CFF
@@ -34,7 +33,7 @@ enum PetRarity {
 // PetGrade 表示宠物品阶, 用于描述宠物养成或评级体系中的等级分层.
 // 业务有效值为 Common 到 Mythic; Unknow 仅作为 proto3 默认值和非法/未初始化占位, Max 仅作为枚举边界占位.
 enum PetGrade {
-  PetGrade_Unknow = 0; // 未知品阶, proto3 默认值; 正常业务配置和已创建宠物不应使用; 客户端显示色: 灰色 #9AA0A6
+  PetGrade_Unspecified = 0; // 未知品阶, proto3 默认值; 正常业务配置和已创建宠物不应使用; 客户端显示色: 灰色 #9AA0A6
   PetGrade_Common = 1; // 普通品阶, 基础宠物品阶分层; 客户端显示色: 白色 #F2F2F2
   PetGrade_Rare = 2; // 稀有品阶, 高于普通的宠物品阶分层; 客户端显示色: 蓝色 #45A7FF
   PetGrade_Epic = 3; // 史诗品阶, 高于稀有的宠物品阶分层; 客户端显示色: 紫色 #B56CFF
@@ -54,7 +53,7 @@ enum PetSkillLimit {
 }
 
 enum PetCarryStatus {
-  PetCarryStatus_Unknow = 0; // 未指定携带状态, 旧档案或非法默认值
+  PetCarryStatus_Unspecified = 0; // 未指定携带状态, 旧档案或非法默认值
   PetCarryStatus_Rest = 1; // 休息, 不可参与战斗; 仓库内宠物固定为该状态; 客户端状态色: 白色 #FFFFFF
   PetCarryStatus_Battle = 2; // 战斗, 角色战斗首发宠物; 单个角色最多一只; 客户端状态色: 红色 #FF4A4A
   PetCarryStatus_Wait = 3; // 等待, 战斗中可以替换上场; 客户端状态色: 蓝色 #45A7FF
@@ -87,6 +86,7 @@ message PetRecord {
   int32 growth_baseline_defense = 111; // 成长率基准防御力; 原版有符号四维可能生成0或负值
   int32 growth_baseline_agility = 112; // 成长率基准敏捷; 原版有符号速度可能生成0或负值
   uint32 growth_baseline_level = 113; // 成长率基准对应等级; 1 表示真实 1 级记录, 高等级首次获得时记录当前等级
+  uint32 growth_attribute_id = 114; // 宠物实例冻结的成长属性ID; 必须非0且引用growth.attribute.yaml, 不回退宠物默认值
 }
 
 // PetCarryStatusChange 表示服务端已持久化的一项宠物携带状态变更.
@@ -105,12 +105,6 @@ message PetCarryStatusSetReq {
 message PetCarryStatusSetRes {
   uint64 character_uuid = 1; // 已修改随身宠物状态的角色 UUID
   repeated PetCarryStatusChange change_list = 2; // 本次原子操作实际修改的状态列表, 包含被替换的战斗或骑乘宠物
-}
-
-//0x002002#gateway->client#角色随身宠物变化-通知
-message CharacterPetChangedNotify {
-  uint64 character_uuid = 1; // 宠物所属角色 UUID
-  repeated PetRecord pet_record_list = 2; // 每项为变化后的完整随身宠物记录
 }
 
 //0x002003#client->gateway#将随身宠物存入仓库-请求
@@ -156,7 +150,7 @@ message PetSkillSetReq {
   uint64 character_uuid = 1; // 宠物所属角色 UUID, 必须属于当前账号且在线
   uint64 pet_uuid = 2; // 需要修改技能槽的随身宠物 UUID
   uint32 slot_index = 3; // 技能槽下标, 合法范围为0-6
-  uint32 skill_id = 4; // 目标技能 ID; 0表示免费遗忘, 非0表示按skill.yaml.cost学习或替换
+  uint32 skill_id = 4; // 技能商品 ID, 直接对应技能 ID; 0表示免费遗忘
 }
 
 //0x00200A#gateway->client#学习替换或遗忘随身宠物技能-回复
@@ -165,6 +159,12 @@ message PetSkillSetRes {
   uint64 pet_uuid = 2; // 已修改技能槽的随身宠物 UUID
   uint32 slot_index = 3; // 已修改的技能槽下标
   uint32 skill_id = 4; // 已写入的最终技能 ID; 0表示该槽已清空
-  uint64 cost = 5; // 本次实际扣除的石币; 遗忘为0
-  ItemElement affected_item = 6; // 石币的最终权威数量
+  repeated ItemCostResult cost_result_list = 5; // 各资源的实际消耗和最终余额
+}
+
+// 角色随身宠物变化: pet_record_list 为新增/变化的完整随身宠物记录(按uuid合并),
+// removed_pet_uuid_list 为本次被移出随身列表的宠物 UUID(消耗/离队等), 客户端须删除.
+message CharacterPetChanged {
+  repeated PetRecord pet_record_list = 1; // 新增或变化的完整随身宠物记录
+  repeated uint64 removed_pet_uuid_list = 2; // 本次移除的随身宠物 UUID
 }

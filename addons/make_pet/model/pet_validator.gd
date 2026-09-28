@@ -3,16 +3,17 @@ class_name MakePetValidator
 extends RefCounted
 
 const OriginalAudioCatalog := preload("res://scripts/audio/original.audio.catalog.gd")
+const SkillCatalogDocument := preload("res://addons/make_skill/model/skill_catalog_document.gd")
+const SkillRuntimeDocument := preload("res://addons/make_skill/model/skill_runtime_document.gd")
 
 const DIRECTIONS := [
     "down", "downleft", "left", "upleft", "up", "upright", "right", "downright",
 ]
 const ACTIONS := ["attack", "faint", "hurt", "defense", "stand", "walk"]
 const PET_REQUIRED_KEYS := [
-    "id", "name", "sprite", "enemyId", "rarity", "bestiary", "elemental", "attribute",
-    "growth", "panelReference", "skill",
+    "id", "name", "sprite", "enemyId", "rarity", "growthAttributeId", "skill",
 ]
-const PET_OPTIONAL_KEYS := ["creationMode", "testStatus"]
+const PET_OPTIONAL_KEYS := ["creationMode", "testStatus", "bestiary"]
 const ATTRIBUTE_REQUIRED_KEYS := [
     "poisonResist", "paralysisResist", "sleepResist", "stoneResist", "drunkResist",
     "confusionResist", "critical", "counter", "rate", "get",
@@ -22,6 +23,7 @@ const GROWTH_KEYS := [
     "initNum", "lvupPointSource", "baseVital", "baseStr", "baseTough", "baseDex",
 ]
 const ELEMENT_KEYS: Array[String] = ["earth", "water", "fire", "wind"]
+const ELEMENTAL_TOTAL := 100
 const SPRITE_REQUIRED_KEYS := [
     "id", "framesPerSecondByAction",
     "attackImpactFrameNumberList", "attackImpactSoundIdList",
@@ -34,39 +36,80 @@ const IMPACT_SOUND_IDS := OriginalAudioCatalog.PET_ATTACK_IMPACT_SOUND_IDS
 const MAX_INT32 := 2147483647
 
 static func load_skill_ids(path: String) -> Dictionary:
-    if not FileAccess.file_exists(path):
-        return {"error": "技能配置不存在: %s" % path}
-    var result = YAML.parse(FileAccess.get_file_as_string(path))
-    if result.has_error():
-        return {"error": "技能配置YAML解析失败: %s" % result.get_error()}
-    var root = result.get_data()
-    if root is not Dictionary or (root as Dictionary).get("skill") is not Array:
-        return {"error": "技能配置缺少skill数组: %s" % path}
+    var catalog := SkillCatalogDocument.new()
+    var load_error := catalog.load_file(path)
+    if load_error != OK:
+        return {"error": catalog.last_error}
+    var runtime := SkillRuntimeDocument.new()
+    load_error = runtime.load_file(path)
+    if load_error != OK:
+        return {"error": runtime.last_error}
+
+    # 宠物编辑器读取唯一RAW编辑源, 但只允许选择会进入正式运行配置的宠物技能.
+    var selectable_ids: Dictionary = {}
+    for raw_entity in catalog.get_skill_entities():
+        var entity := raw_entity as Dictionary
+        if str(entity.get("implementationStatus", "")) != "published":
+            continue
+        if "pet" not in (entity.get("usableBy", []) as Array):
+            continue
+        var modern_id = entity.get("modernId")
+        if modern_id is not int:
+            return {"error": "已发布宠物技能缺少整数现代ID: %s" % str(entity.get("key", ""))}
+        selectable_ids[int(modern_id)] = true
+
     var ids: Dictionary = {}
     var ordered_ids: Array[int] = []
     var entry_by_id: Dictionary = {}
-    for raw_skill in (root as Dictionary)["skill"]:
-        if raw_skill is not Dictionary or (raw_skill as Dictionary).get("id") is not int:
-            return {"error": "技能配置包含缺少整数id的条目: %s" % path}
-        var skill_id := int((raw_skill as Dictionary)["id"])
-        if ids.has(skill_id):
-            return {"error": "技能配置ID重复: %d" % skill_id}
-        var skill_name = (raw_skill as Dictionary).get("name")
-        if skill_name is not String or str(skill_name).strip_edges().is_empty():
-            return {"error": "技能配置缺少非空名称: %d" % skill_id}
+    for skill_id in runtime.get_ids():
+        if not selectable_ids.has(skill_id):
+            continue
+        var skill := runtime.get_entry(skill_id)
         ids[skill_id] = true
         ordered_ids.append(skill_id)
-        entry_by_id[skill_id] = raw_skill
+        entry_by_id[skill_id] = skill
+    for raw_skill_id in selectable_ids:
+        var skill_id := int(raw_skill_id)
+        if not ids.has(skill_id):
+            return {"error": "已发布宠物技能缺少运行参数: %d" % skill_id}
     return {
         "ids": ids,
         "ordered_ids": ordered_ids,
         "entry_by_id": entry_by_id,
     }
 
+static func load_growth_attribute_ids(path: String) -> Dictionary:
+    if not FileAccess.file_exists(path):
+        return {"error": "成长属性RAW不存在: %s" % path}
+    var parsed = YAML.parse(FileAccess.get_file_as_string(path))
+    if parsed.has_error() or parsed.get_data() is not Dictionary:
+        return {"error": "成长属性RAW无法解析: %s" % parsed.get_error()}
+    var root := parsed.get_data() as Dictionary
+    if root.get("format") != "sa-growth-attribute-catalog-v1" or root.get("growthAttributes") is not Array:
+        return {"error": "成长属性RAW格式无效."}
+    var ids: Dictionary = {}
+    var options: Array[Dictionary] = []
+    for raw_entry in root["growthAttributes"]:
+        if raw_entry is not Dictionary:
+            return {"error": "成长属性RAW包含非对象条目."}
+        var entry := raw_entry as Dictionary
+        if entry.get("status") != "published":
+            continue
+        if entry.get("id") is not int or int(entry["id"]) <= 0 or entry.get("name") is not String:
+            return {"error": "已发布成长属性缺少有效id/name."}
+        var entry_id := int(entry["id"])
+        if ids.has(entry_id):
+            return {"error": "成长属性ID重复: %d" % entry_id}
+        ids[entry_id] = true
+        options.append({"id": entry_id, "name": str(entry["name"])})
+    options.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["id"]) < int(right["id"]))
+    return {"ids": ids, "options": options}
+
 func validate(
     document: MakePetEditorDocument,
     pet_frame_tables = null,
-    skill_ids = null
+    skill_ids = null,
+    growth_attribute_ids = null
 ) -> Dictionary:
     var errors: Array[String] = []
     var warnings: Array[String] = []
@@ -90,7 +133,7 @@ func validate(
     var failed_sprite_count := 0
     for pet_id in pet_entries["ordered_ids"]:
         var pet := pet_by_id[pet_id] as Dictionary
-        _validate_pet(pet, sprite_by_id, skill_ids, errors)
+        _validate_pet(pet, sprite_by_id, skill_ids, growth_attribute_ids, errors)
         if pet.has("sprite") and pet["sprite"] is int:
             referenced_sprite_ids[int(pet["sprite"])] = true
         var pet_test_status := MakePetEditorDocument.test_status_of(pet)
@@ -134,6 +177,7 @@ func _validate_pet(
     pet: Dictionary,
     sprite_by_id: Dictionary,
     skill_ids,
+    growth_attribute_ids,
     errors: Array[String]
 ) -> void:
     var pet_id := int(pet.get("id", 0))
@@ -144,7 +188,8 @@ func _validate_pet(
     _validate_test_status(pet, label, errors)
     _require_non_empty_string(pet, "name", label, errors)
     _require_integer(pet, "enemyId", label, errors)
-    _require_positive_integer(pet, "bestiary", label, errors)
+    if pet.has("bestiary"):
+        _require_positive_integer(pet, "bestiary", label, errors)
     if not _require_positive_integer(pet, "sprite", label, errors):
         pass
     elif not sprite_by_id.has(int(pet["sprite"])):
@@ -153,9 +198,10 @@ func _validate_pet(
         errors.append("%s rarity必须在[1,5]." % label)
     if pet.has("creationMode") and str(pet["creationMode"]) != "fusionEgg":
         errors.append("%s creationMode只能省略或为fusionEgg." % label)
-    _validate_elemental(pet.get("elemental"), label, errors)
-    _validate_attribute(pet.get("attribute"), label, errors)
-    _validate_growth_and_panel(pet, label, errors)
+    if not _require_positive_integer(pet, "growthAttributeId", label, errors):
+        pass
+    elif growth_attribute_ids is Dictionary and not (growth_attribute_ids as Dictionary).has(int(pet["growthAttributeId"])):
+        errors.append("%s引用了不存在或未发布的成长属性%d." % [label, int(pet["growthAttributeId"])])
     _validate_skill_slots(pet.get("skill"), skill_ids, label, errors)
 
 func _validate_elemental(value, label: String, errors: Array[String]) -> void:
@@ -171,14 +217,14 @@ func _validate_elemental(value, label: String, errors: Array[String]) -> void:
     for index in range(ELEMENT_KEYS.size()):
         var key: String = ELEMENT_KEYS[index]
         var point = elemental.get(key, 0)
-        if point is not int or int(point) < 0 or int(point) > 10:
-            errors.append("%s elemental.%s必须是[0,10]整数." % [label, key])
+        if point is not int or int(point) < 0 or int(point) > ELEMENTAL_TOTAL:
+            errors.append("%s elemental.%s必须是[0,%d]整数." % [label, key, ELEMENTAL_TOTAL])
             continue
         total += int(point)
         if int(point) > 0:
             active_indexes.append(index)
-    if total != 10:
-        errors.append("%s elemental总和必须为10, 当前为%d." % [label, total])
+    if total != ELEMENTAL_TOTAL:
+        errors.append("%s elemental总和必须为%d, 当前为%d." % [label, ELEMENTAL_TOTAL, total])
     if active_indexes.size() not in [1, 2]:
         errors.append("%s elemental只能包含一个或两个正值元素." % label)
     elif active_indexes.size() == 2:
@@ -241,7 +287,7 @@ func _validate_skill_slots(value, skill_ids, label: String, errors: Array[String
         if skill_id < 8000001 or skill_id > 8999999:
             errors.append("%s skill ID超出范围:%d." % [label, skill_id])
         elif skill_ids is Dictionary and not (skill_ids as Dictionary).has(skill_id):
-            errors.append("%s 引用了skill.yaml中不存在的技能:%d." % [label, skill_id])
+            errors.append("%s 引用了技能.yaml中不存在的技能:%d." % [label, skill_id])
     if not has_skill:
         errors.append("%s skill至少需要一个非0技能." % label)
 

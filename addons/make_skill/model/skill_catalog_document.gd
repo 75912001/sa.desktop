@@ -2,10 +2,11 @@
 class_name MakeSkillCatalogDocument
 extends RefCounted
 
-const DEFAULT_PATH := "res://../server/docs/skill.catalog.yaml"
+const DEFAULT_PATH := "res://config.raw/技能.yaml"
 const SUPPORTED_FORMAT := "sa-skill-catalog-v1"
 const CONFIDENCE_VALUES := ["confirmed", "inferred", "unknown"]
-const IMPLEMENTATION_VALUES := ["unimplemented", "configured", "implemented"]
+const IMPLEMENTATION_VALUES := ["draft", "pending_test", "tested", "published"]
+const LEGACY_IMPLEMENTATION_VALUES := ["unimplemented", "configured", "implemented"]
 const CURATED_FIELDS := [
     "mechanicFamily",
     "firstVersion",
@@ -13,6 +14,7 @@ const CURATED_FIELDS := [
     "versionEvidence",
     "modernId",
     "implementationStatus",
+    "usableBy",
 ]
 
 var file_path := ""
@@ -60,6 +62,22 @@ func has_external_change() -> bool:
 func get_skills() -> Array:
     return data.get("skills", []) as Array
 
+func get_document_status() -> String:
+    return str(data.get("status", "draft"))
+
+func set_document_status(status: String) -> Error:
+    if status not in ["published", "draft"]:
+        return _fail("技能目录顶层status必须是published或draft.", ERR_INVALID_PARAMETER)
+    data["status"] = status
+    last_error = ""
+    return OK
+
+func get_note() -> String:
+    return str(data.get("note", ""))
+
+func set_note(note: String) -> void:
+    data["note"] = note
+
 func get_entry(key: String) -> Dictionary:
     return _entry_by_key.get(key, {}) as Dictionary
 
@@ -96,17 +114,35 @@ func has_modern_id(skill_id: int) -> bool:
     return false
 
 func set_entity_implementation_status(entity_key: String, status: String) -> Error:
-    if status not in ["unimplemented", "implemented"]:
-        return _fail("技能状态必须是unimplemented或implemented.", ERR_INVALID_PARAMETER)
+    if status not in IMPLEMENTATION_VALUES:
+        return _fail("技能状态必须是draft、pending_test、tested或published.", ERR_INVALID_PARAMETER)
     var entity := get_skill_entity(entity_key)
     if entity.is_empty():
         return _fail("技能实体不存在: %s" % entity_key, ERR_DOES_NOT_EXIST)
+    if status == "published" and (entity.get("usableBy", []) as Array).is_empty():
+        return _fail("已发布技能必须至少勾选角色或宠物: %s" % entity_key, ERR_INVALID_DATA)
     for raw_entry in entity["entries"]:
         var error := set_curated_value(
             str((raw_entry as Dictionary)["key"]),
             "implementationStatus",
             status
         )
+        if error != OK:
+            return error
+    last_error = ""
+    return OK
+
+func set_entity_usable_by(entity_key: String, usable_by: Array[String]) -> Error:
+    for value in usable_by:
+        if value not in ["character", "pet"]:
+            return _fail("技能可用主体只能是character或pet: %s" % value, ERR_INVALID_PARAMETER)
+    var entity := get_skill_entity(entity_key)
+    if entity.is_empty():
+        return _fail("技能实体不存在: %s" % entity_key, ERR_DOES_NOT_EXIST)
+    if usable_by.is_empty() and str(entity.get("implementationStatus", "")) == "published":
+        return _fail("已发布技能必须至少勾选角色或宠物: %s" % entity_key, ERR_INVALID_DATA)
+    for raw_entry in entity["entries"]:
+        var error := set_curated_value(str((raw_entry as Dictionary)["key"]), "usableBy", usable_by)
         if error != OK:
             return error
     last_error = ""
@@ -169,7 +205,7 @@ func add_custom_skill(skill_id: int, name: String, description: String) -> Error
         "effective": true,
         "registrationStatus": "editor_created",
         "availability": [],
-        "implementationStatus": "unimplemented",
+        "implementationStatus": "draft",
         "sourceRef": "Godot技能编辑器",
         "handlerEvidence": [],
         "firstVersion": first_version,
@@ -196,23 +232,31 @@ func remove_custom_skill(key: String) -> Error:
         return _fail("技能目录条目不存在: %s" % key, ERR_DOES_NOT_EXIST)
     if str(entry.get("sourceSystem", "")) != "custom":
         return _fail("只能移除本次编辑器新增的技能.", ERR_UNAUTHORIZED)
+    return remove_skill_entity(key)
+
+func remove_skill_entity(identifier: String) -> Error:
+    var entity := get_skill_entity(identifier)
+    if entity.is_empty():
+        return _fail("技能实体不存在: %s" % identifier, ERR_DOES_NOT_EXIST)
+    var removed_keys: Dictionary = {}
+    for raw_entry in entity["entries"]:
+        removed_keys[str((raw_entry as Dictionary)["key"])] = true
     var skills := get_skills()
-    for index in range(skills.size()):
-        if str((skills[index] as Dictionary)["key"]) == key:
+    for index in range(skills.size() - 1, -1, -1):
+        if removed_keys.has(str((skills[index] as Dictionary)["key"])):
             skills.remove_at(index)
-            var has_custom_entry := false
-            for raw_entry in skills:
-                if str((raw_entry as Dictionary).get("sourceSystem", "")) == "custom":
-                    has_custom_entry = true
-                    break
-            var original_labels := original_data.get("sourceLabels", {}) as Dictionary
-            if not has_custom_entry and not original_labels.has("custom"):
-                var source_labels := data.get("sourceLabels", {}) as Dictionary
-                source_labels.erase("custom")
-            _rebuild_index()
-            last_error = ""
-            return OK
-    return _fail("技能目录条目不存在: %s" % key, ERR_DOES_NOT_EXIST)
+    var has_custom_entry := false
+    for raw_entry in skills:
+        if str((raw_entry as Dictionary).get("sourceSystem", "")) == "custom":
+            has_custom_entry = true
+            break
+    var original_labels := original_data.get("sourceLabels", {}) as Dictionary
+    if not has_custom_entry and not original_labels.has("custom"):
+        var source_labels := data.get("sourceLabels", {}) as Dictionary
+        source_labels.erase("custom")
+    _rebuild_index()
+    last_error = ""
+    return OK
 
 func get_effective_value(entry: Dictionary, field: String, default_value = null):
     var curation = entry.get("curation")
@@ -221,7 +265,16 @@ func get_effective_value(entry: Dictionary, field: String, default_value = null)
     return entry.get(field, default_value)
 
 static func visible_implementation_status(value) -> String:
-    return "implemented" if str(value) == "implemented" else "unimplemented"
+    var status := str(value)
+    match status:
+        "implemented":
+            return "published"
+        "configured":
+            return "pending_test"
+        "unimplemented":
+            return "draft"
+        _:
+            return status if status in IMPLEMENTATION_VALUES else "draft"
 
 func set_curated_value(key: String, field: String, value) -> Error:
     if field not in CURATED_FIELDS:
@@ -322,12 +375,31 @@ func render() -> Dictionary:
         return {"error": "技能目录序列化后与内存数据不一致, 已阻止保存."}
     return {"text": text}
 
+func render_catalog_section() -> Dictionary:
+    var validation_error := _validate(data)
+    if not validation_error.is_empty():
+        return {"error": validation_error}
+    var catalog_data := data.duplicate(true)
+    catalog_data.erase("runtimeSkills")
+    var result = YAML.stringify(catalog_data)
+    if result.has_error():
+        return {"error": "技能RAW目录序列化失败: %s" % result.get_error()}
+    var text := str(result.get_data())
+    if not text.ends_with("\n"):
+        text += "\n"
+    return {"text": text}
+
 func accept_saved(rendered_text: String) -> Error:
     return load_text(rendered_text, file_path)
 
 func _validate(root: Dictionary) -> String:
     if root.get("format") != SUPPORTED_FORMAT:
         return "技能目录格式不受支持: %s" % str(root.get("format", ""))
+    var status = root.get("status")
+    if status is not String or str(status) not in ["published", "draft"]:
+        return "技能目录顶层status必须是published或draft."
+    if root.get("note") is not String:
+        return "技能目录顶层note必须是字符串."
     var raw_skills = root.get("skills")
     if raw_skills is not Array or (raw_skills as Array).is_empty():
         return "技能目录缺少非空skills数组."
@@ -373,7 +445,7 @@ func _validate(root: Dictionary) -> String:
         if confidence not in CONFIDENCE_VALUES:
             return "技能目录版本可信度非法: %s.%s" % [key, confidence]
         var implementation := str(_value_from(entry, "implementationStatus", ""))
-        if implementation not in IMPLEMENTATION_VALUES:
+        if implementation not in IMPLEMENTATION_VALUES and implementation not in LEGACY_IMPLEMENTATION_VALUES:
             return "技能目录实现状态非法: %s.%s" % [key, implementation]
         var modern_id = _value_from(entry, "modernId")
         if modern_id != null and (
@@ -382,6 +454,9 @@ func _validate(root: Dictionary) -> String:
             or int(modern_id) > 9_999_999
         ):
             return "技能目录现代技能ID非法: %s.%s" % [key, str(modern_id)]
+        var original_price = entry.get("originalPrice")
+        if original_price != null and (original_price is not int or int(original_price) < 0):
+            return "技能目录原版价格必须是非负整数: %s.%s" % [key, str(original_price)]
         if str(entry.get("sourceSystem", "")) == "custom":
             if modern_id is not int:
                 return "自定义技能缺少现代技能ID: %s" % key
@@ -424,8 +499,19 @@ func _validate_curated_value(field: String, value, root: Dictionary) -> String:
             if value != null and (value is not int or int(value) < 8_000_000 or int(value) > 9_999_999):
                 return "现代技能ID必须为空或位于[8000000,9999999]."
         "implementationStatus":
-            if str(value) not in IMPLEMENTATION_VALUES:
-                return "实现状态必须是unimplemented、configured或implemented."
+            if str(value) not in IMPLEMENTATION_VALUES and str(value) not in LEGACY_IMPLEMENTATION_VALUES:
+                return "技能状态必须是draft、pending_test、tested或published."
+        "usableBy":
+            if value is not Array:
+                return "可用主体必须是数组."
+            var seen: Dictionary = {}
+            for raw_subject in value:
+                var subject := str(raw_subject)
+                if subject not in ["character", "pet"]:
+                    return "可用主体只能是character或pet."
+                if seen.has(subject):
+                    return "可用主体不能重复: %s" % subject
+                seen[subject] = true
     return ""
 
 func _rebuild_index() -> void:
@@ -443,15 +529,32 @@ func _entity_key_for_entry(entry: Dictionary) -> String:
 func _build_skill_entity(entity_key: String, entries: Array) -> Dictionary:
     var primary := _select_primary_entry(entries)
     var modern_id = get_effective_value(primary, "modernId")
-    var implementation_status := "unimplemented"
+    var implementation_status := "draft"
+    var implementation_rank := {
+        "draft": 0,
+        "pending_test": 1,
+        "tested": 2,
+        "published": 3,
+    }
     var effective := false
+    var usable_by: Array[String] = []
+    var original_prices: Array[int] = []
     for raw_entry in entries:
         var entry := raw_entry as Dictionary
         effective = effective or bool(entry.get("effective", false))
-        if visible_implementation_status(
-            get_effective_value(entry, "implementationStatus", "unimplemented")
-        ) == "implemented":
-            implementation_status = "implemented"
+        var original_price = entry.get("originalPrice")
+        if original_price is int and int(original_price) not in original_prices:
+            original_prices.append(int(original_price))
+        for raw_subject in get_effective_value(entry, "usableBy", []):
+            var subject := str(raw_subject)
+            if subject in ["character", "pet"] and subject not in usable_by:
+                usable_by.append(subject)
+        var entry_status := visible_implementation_status(
+            get_effective_value(entry, "implementationStatus", "draft")
+        )
+        if int(implementation_rank[entry_status]) > int(implementation_rank[implementation_status]):
+            implementation_status = entry_status
+    original_prices.sort()
     return {
         "key": entity_key,
         "entityKey": entity_key,
@@ -460,12 +563,14 @@ func _build_skill_entity(entity_key: String, entries: Array) -> Dictionary:
         "modernId": modern_id,
         "name": str(primary.get("name", "")),
         "description": str(primary.get("description", "")),
+        "originalPrices": original_prices,
         "mechanicFamily": str(get_effective_value(primary, "mechanicFamily", "other")),
         "firstVersion": str(get_effective_value(primary, "firstVersion", "unknown")),
         "versionConfidence": str(get_effective_value(primary, "versionConfidence", "unknown")),
         "versionEvidence": get_effective_value(primary, "versionEvidence", []),
         "implementationStatus": implementation_status,
         "sourceSystem": str(primary.get("sourceSystem", "unknown")),
+        "usableBy": usable_by,
         "effective": effective,
         "entries": entries.duplicate(),
     }

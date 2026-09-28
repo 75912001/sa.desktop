@@ -11,6 +11,8 @@ var duration_ms := 0
 var loops := false
 var elapsed_ms := 0.0
 var frame_index := 0
+var resource_atlas: Texture2D
+var resource_frames: Dictionary = {}
 
 static func create(data: SaMapDataV2, entity_data: Dictionary, entity_order: int) -> SaMapNpcVisualV2:
     assert(data != null, "v2 NPC 视觉缺少地图数据.")
@@ -51,12 +53,22 @@ func get_cell_order() -> int:
 func get_draw_command(load_texture: bool = true) -> Dictionary:
     assert(visible, "无图 v2 NPC 不能生成绘制命令: id=%d" % int(entity.get("id", 0)))
     var frame_id := get_current_frame_id()
-    var frame := map_data.atlas.get_frame(frame_id, load_texture)
-    var region := frame["region"] as Rect2
-    var draw_position := map_data.map_anchor(coordinate) + (frame["top_left_from_anchor"] as Vector2)
+    var region: Rect2
+    var draw_position: Vector2
+    var texture: Texture2D
+    if resource_atlas != null:
+        var resource_frame := resource_frames[frame_id] as TexturePackerFrame
+        region = resource_frame.region
+        draw_position = map_data.map_anchor(coordinate) - resource_frame.anchor_position
+        texture = resource_atlas if load_texture else null
+    else:
+        var frame := map_data.atlas.get_frame(frame_id, load_texture)
+        region = frame["region"] as Rect2
+        draw_position = map_data.map_anchor(coordinate) + (frame["top_left_from_anchor"] as Vector2)
+        texture = frame.get("texture") as Texture2D
     return {
         "frame_id": frame_id,
-        "texture": frame.get("texture"),
+        "texture": texture,
         "region": region,
         "rect": Rect2(draw_position, region.size),
         "cell_order": get_cell_order(),
@@ -73,6 +85,17 @@ func _load_visual() -> void:
         return
     if visual_type == "static":
         _append_frame_id(int(visual.get("frame_id", 0)))
+        visible = true
+        return
+    if visual_type == "pet" or visual_type == "character":
+        var resource := SaMapNpcResourceV2.resolve(visual)
+        assert(not resource.has("error"), "v2 NPC 动画资源无效: id=%d %s" % [int(entity.get("id", 0)), str(resource.get("error", ""))])
+        for frame_id in resource["frames"]:
+            frame_ids.append(int(frame_id))
+        duration_ms = maxi(1, roundi(float(frame_ids.size()) * 1000.0 / float(resource["fps"])))
+        loops = true
+        resource_atlas = resource["atlas"] as Texture2D
+        resource_frames = resource["frame_by_id"] as Dictionary
         visible = true
         return
     assert(visual_type == "animation_set", "v2 NPC 视觉类型不支持: %s" % visual_type)

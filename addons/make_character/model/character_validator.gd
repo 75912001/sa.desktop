@@ -201,10 +201,6 @@ func _validate_character(
     if raw_mounts is not Array:
         errors.append("%s mounts必须是数组." % label)
         return
-    if (raw_mounts as Array).size() != 12:
-        errors.append("%s mounts必须固定包含12行, 当前为%d行." % [
-            label, (raw_mounts as Array).size(),
-        ])
     var pet_ids: Dictionary = {}
     for mount_index in range((raw_mounts as Array).size()):
         var raw_mount = (raw_mounts as Array)[mount_index]

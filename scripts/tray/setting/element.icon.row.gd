@@ -20,6 +20,7 @@ const ELEMENT_FRAME_IDS := [
 const ICON_SIZE_SMALL := 0
 const ICON_SIZE_MEDIUM := 1
 const ICON_SIZE_LARGE := 2
+const ELEMENTAL_TOTAL := 100
 
 @export var show_values := true
 
@@ -38,7 +39,7 @@ func set_elemental(earth: int, water: int, fire: int, wind: int, valid: bool = t
     var icon_specs := resolve_icon_specs(values)
     if icon_specs.is_empty():
         visible = false
-        push_error("元素图标数据非法, 必须是总和为10的单属性或双属性: %s" % str(values))
+        push_error("元素图标数据非法, 必须是总和为%d的单属性或双属性: %s" % [ELEMENTAL_TOTAL, str(values)])
         return
 
     visible = true
@@ -57,12 +58,12 @@ static func resolve_icon_specs(values: Array) -> Array[Dictionary]:
     var total := 0
     for index in values.size():
         var value := int(values[index])
-        if value < 0 or value > 10:
+        if value < 0 or value > ELEMENTAL_TOTAL:
             return []
         total += value
         if value > 0:
             active_indexes.append(index)
-    if total != 10 or active_indexes.size() not in [1, 2]:
+    if total != ELEMENTAL_TOTAL or active_indexes.size() not in [1, 2]:
         return []
 
     var specs: Array[Dictionary] = []

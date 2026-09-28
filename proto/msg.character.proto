@@ -8,6 +8,7 @@ import "record.proto";
 import "equipment.proto";
 import "weapon.proto";
 import "msg.item.proto";
+import "msg.mail.proto";
 import "msg.map.proto";
 import "msg.pet.proto";
 import "msg.task.proto";
@@ -15,7 +16,7 @@ import "msg.task.proto";
 // 消息范围 [0x001000, 0x001fff]
 
 enum CharacterAction {
-  CharacterAction_Unknow = 0;
+  CharacterAction_Unspecified = 0;
   CharacterAction_Attack = 1;
   CharacterAction_Wave = 2;
   CharacterAction_Faint = 3;
@@ -32,17 +33,18 @@ enum CharacterAction {
   CharacterAction_Max = 14;
 }
 
-message ElementalPoints // todo menglc 优化-移除, 扁平化
+// ElementalPoints 使用原版百分比单位保存地水火风属性.
+message ElementalPoints
 {
-  uint32 earth = 1; // 地元素点数, 0-10
-  uint32 water = 2; // 水元素点数, 0-10
-  uint32 fire = 3; // 火元素点数, 0-10
-  uint32 wind = 4; // 风元素点数, 0-10
+  uint32 earth = 1; // 地元素百分比, 0-100
+  uint32 water = 2; // 水元素百分比, 0-100
+  uint32 fire = 3; // 火元素百分比, 0-100
+  uint32 wind = 4; // 风元素百分比, 0-100
 }
 
 // CharacterAttributePoints 保存角色四项基础属性点.
 // 创建角色时四项总和必须为20; 重置时四项与剩余可加点按重置规则校验, 权威总点数不得超过1000.
-message CharacterAttributePoints // todo menglc 优化-移除, 扁平化
+message CharacterAttributePoints
 {
   uint32 vitality = 1; // 体力点数
   uint32 strength = 2; // 腕力点数
@@ -85,25 +87,26 @@ message CharacterLuckState {
 // CharacterEffectiveAttribute 是角色基础属性叠加当前装备后的运行期派生快照, 不写入账号档案.
 message CharacterEffectiveAttribute {
   uint64 character_uuid = 1; // 角色 UUID
-  uint32 max_hp = 2; // 装备修正后的最大生命值
-  uint32 attack = 3; // 装备修正后的攻击力
-  int32 defense = 4; // 装备修正后的防御力, 原版最低为-100
-  int32 agility = 5; // 装备修正后的敏捷, 原版最低为-100
-  uint32 max_mp = 6; // 装备修正后的最大魔法值, 范围0-1000
-  uint32 effective_luck = 10; // 装备修正后的有效运气, 范围1-5
-  uint32 effective_charm = 11; // 装备修正后的有效魅力, 范围0-100
-  int32 effective_avoid = 12; // 装备修正后的有效闪避
-  int32 critical_modifier = 13; // 装备固化暴击修正合计, 保留原版配置值和量纲
-  int32 poison_resistance_modifier = 20; // 毒抗性修正合计, 保留原版配置值和量纲
-  int32 paralysis_resistance_modifier = 21; // 麻痹抗性修正合计, 保留原版配置值和量纲
-  int32 sleep_resistance_modifier = 22; // 睡眠抗性修正合计, 保留原版配置值和量纲
-  int32 stone_resistance_modifier = 23; // 石化抗性修正合计, 保留原版配置值和量纲
-  int32 drunk_resistance_modifier = 24; // 酒醉抗性修正合计, 保留原版配置值和量纲
-  int32 confusion_resistance_modifier = 25; // 混乱抗性修正合计, 保留原版配置值和量纲
-  ElementalPoints elemental = 30; // 装备元素修正后的地水火风点数, 各项限制在0-10
-  int32 other_damage_modifier = 31; // 原版额外伤害修正合计
-  int32 other_defense_modifier = 32; // 原版额外防御修正合计
-  CharacterWeaponType weapon_type = 40; // 当前实际武器类型, 未装备时为空手
+  ElementalPoints elemental = 2; // 面板-元素百分比, 各项限制在0-100
+  CharacterWeaponType weapon_type = 3; // 面板武器类型, 未装备时为空手
+  uint32 attack = 100; // 面板-攻击力
+  int32 defense = 101; // 面板-防御力, 最低为-100
+  int32 agility = 102; // 面板-敏捷, 最低为-100
+  uint32 max_hp = 103; // 面板-最大生命值
+  uint32 max_mp = 104; // 面板-最大魔法值, 范围0-1000
+  uint32 effective_luck = 105; // 面板-运气, 范围1-5
+  uint32 effective_charm = 106; // 面板-魅力, 范围0-100
+  int32 effective_avoid = 107; // 面板-闪避
+  int32 critical_modifier = 108; // 面板-暴击
+  int32 counter_modifier = 109; // 面板-反击
+  int32 damage_bonus_percent = 110; // 面板-伤害加成百分比
+  int32 crit_damage_bonus_percent = 111; // 面板-暴击伤害加成百分比
+
+  int32 paralysis_resistance_modifier = 201; // 面板-麻痹抗性
+  int32 sleep_resistance_modifier = 202; // 面板-睡眠抗性
+  int32 stone_resistance_modifier = 203; // 面板-石化抗性
+  int32 drunk_resistance_modifier = 204; // 面板-酒醉抗性
+  int32 confusion_resistance_modifier = 205; // 面板-混乱抗性
 }
 
 // CharacterBaseRecord 表示不包含道具、扩展记录和宠物集合的角色基础权威快照.
@@ -112,31 +115,22 @@ message CharacterBaseRecord {
   string nick = 2; // 角色昵称
   uint64 asset_id = 3; // 角色资源 ID
   uint64 exp = 4; // 经验值
-  uint32 earth = 5; // 角色地元素点数
-  uint32 water = 6; // 角色水元素点数
-  uint32 fire = 7; // 角色火元素点数
-  uint32 wind = 8; // 角色风元素点数
+  ElementalPoints elemental = 30; // 地水火风元素百分比; 创建时总和必须为100
   uint32 available_point = 9; // 角色可分配属性点
-  uint32 vitality = 10; // 角色体力点数
-  uint32 strength = 11; // 角色腕力点数
-  uint32 toughness = 12; // 角色耐力点数
-  uint32 dexterity = 13; // 角色速度点数
+  CharacterAttributePoints attribute = 31; // 体力腕力耐力速度点数; 此前为平铺 vitality/strength/toughness/dexterity(10-13), 收缩为嵌套后新用编号 31
   int64 last_login_timestamp_ms = 14; // 角色最后登录时间戳, 单位毫秒
   int64 last_logout_timestamp_ms = 15; // 角色最后登出时间戳, 单位毫秒
   int64 create_timestamp_ms = 16; // 角色创建时间戳, 单位毫秒
   uint64 rebirth_count = 17; // 角色转生次数
-  reserved 18;
-  reserved "scene_id";
   CharacterLuckState luck_state = 19; // 角色基础运气和 LS 日自动刷新状态
   uint32 reputation = 20; // 角色声望内部值, 100 表示显示 1.00, 最大 100000000
   uint32 duel_point = 21; // 角色决斗点(DP)
   uint32 charm = 22; // 角色魅力
-  reserved 23, 24;
 }
 
 message CharacterRecord {
   CharacterBaseRecord base = 1; // 角色基础权威数据; 完整角色 key 为 AccountRecord.aid + base.uuid
-  map<uint32, uint64> asset_count_map = 20; // 角色独立资产持有数量, key 仅允许 [3490000,3499999], value 为最终持有数量; 缺失等同于 0, 数量为 0 时不持久化
+  map<uint32, uint64> asset_count_map = 20; // 角色货币持有数量, key 为石币/银币/金币资源 ID, value 为持有数量; 数量为 0 时不持久化, 缺失等同于 0
   ItemContainerRecord item_bag = 30; // 角色随身物品背包, 最多容纳 30 种道具或装备实例
   CharacterEquipmentRecord equipment = 40; // 角色当前穿戴装备; 新角色初始化为空消息, 未穿戴部位保持未设置
   //map<uint64, RecordPrimary> record_map = 1000; // 角色临时扩展记录表
@@ -150,7 +144,7 @@ message CharacterCreateReq
   uint32 character_slot_index = 1; // 角色创建槽位索引, 从 0 开始; 该槽位已有有效角色时创建失败
   uint32 character_id = 2; // 角色资源 ID; 0 表示使用默认角色资源, 非 0 时必须是可创建玩家角色
   string character_nick = 3; // 角色昵称; 去除首尾空白后 1-12 个字符, 空字符串表示使用默认昵称
-  ElementalPoints character_elemental = 4; // 角色地水火风元素点数; 必须提交且由 online 校验合法性
+  ElementalPoints character_elemental = 4; // 角色地水火风元素百分比; 必须提交且总和为100
   CharacterAttributePoints character_attribute = 5; // 角色体力腕力耐力速度点数; 必须提交且由 online 校验合法性
 }
 
@@ -160,7 +154,7 @@ message CharacterCreateRes
   CharacterRecord character_record = 1; // 新创建的完整角色档案
 }
 
-//0x004002#client->gateway#角色上线-请求
+//0x001002#client->gateway#角色上线-请求
 message CharacterOnlineReq {
   uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号且尚未上线
 }
@@ -170,7 +164,6 @@ message CharacterOnlineRes {
   uint64 character_uuid = 1; // 已上线的角色 UUID
   CharacterLuckState luck_state = 2; // 本次登录完成LS日刷新后的权威基础运气状态
   CharacterEffectiveAttribute effective_attribute = 3; // 角色上线后的完整有效属性快照
-  repeated CharacterMapGroup map_group_list = 4; // 练级地图中的全部其他分组, 不包含当前角色所在队伍
 }
 
 //0x001004#client->gateway#角色下线-请求
@@ -183,24 +176,58 @@ message CharacterOfflineRes {
   uint64 character_uuid = 1; // 已下线的角色 UUID
 }
 
-//0x001008#gateway->client#角色基础数据变化-通知
-message CharacterBaseChangedNotify {
+//0x001011#gateway->client#角色数据变化-通知
+message CharacterNotify {
+  // 角色任一域权威档案持久化成功后的统一变化入口, 替代原分散的域通知:
+  // 服务端一次操作可能连发多条同 CMD 通知(如战斗结算同时改基础/道具/宠物),
+  // 每条只携带一个 oneof 分支; 客户端按到达顺序逐条应用, 后序即权威.
+  // character_uuid 为变化所属角色 UUID, 所有分支共用.
+  uint64 character_uuid = 1; // 变化所属角色 UUID, 所有分支共用
+
+  oneof change {
+    CharacterBaseChanged base_changed = 10;              // 基础档案+完整有效属性快照
+    CharacterItemChanged item_changed = 11;              // 道具/货币数量增量, 0 表示耗尽
+    CharacterContainerChanged container_changed = 12;    // 完整背包容器全量替换
+    CharacterSystemMailChanged system_mail_changed = 13; // 新增系统邮件
+    CharacterPetChanged pet_changed = 14;                // 随身宠物变化(增/改/删)
+    CharacterEquipmentChanged equipment_changed = 15;    // 战斗换装后的背包、穿戴和有效属性
+  }
+}
+
+// 角色基础档案变化: 基础数据或仅有效属性(换装/装备效果)变化后的权威快照.
+message CharacterBaseChanged {
   CharacterBaseRecord character_base_record = 1; // cache持久化成功后的角色基础权威快照
-  CharacterEffectiveAttribute effective_attribute = 2; // 基础数据变化后的完整有效属性快照
+  CharacterEffectiveAttribute effective_attribute = 2; // 变化后的完整有效属性快照
+}
+
+// 战斗换装持久化成功后的私有角色档案快照. 只发送给装备所属账号.
+message CharacterEquipmentChanged {
+  ItemContainerRecord item_bag = 1;
+  CharacterEquipmentRecord equipment = 2;
+  CharacterEffectiveAttribute effective_attribute = 3;
 }
 
 //0x001009#client->gateway#修改角色设置-请求
 message CharacterSettingSetReq {
   uint64 character_uuid = 1; // 角色 UUID, 必须属于当前账号
-  bool team_enabled = 2; // 是否允许组队
-  bool duel_enabled = 3; // 是否允许决斗
+
+  // 每次请求只提交一个设置动作, oneof 保证动作互斥.
+  oneof action {
+    bool team_enabled = 2; // 是否允许组队
+    bool duel_enabled = 3; // 是否允许决斗
+  }
 }
+
 
 //0x00100A#gateway->client#修改角色设置-回复
 message CharacterSettingSetRes {
   uint64 character_uuid = 1; // 已修改设置的角色 UUID
-  bool team_enabled = 2; // 当前登录会话中是否允许组队
-  bool duel_enabled = 3; // 当前登录会话中是否允许决斗
+
+  // 回复本次动作对应的设置项及其权威值, 与请求 action 一一对应.
+  oneof action {
+    bool team_enabled = 2; // 是否允许组队
+    bool duel_enabled = 3; // 是否允许决斗
+  }
 }
 
 //0x00100B#client->gateway#增加角色基础属性-请求
